@@ -1,0 +1,25 @@
+[
+  {
+    // Peoples share the lineage "people". They do not breed in the game yet: newcomers arrive in town.
+    "id": "human", "name": "Human", "lineage": "people", "family": "people",
+    "description": "Weak at birth, stubborn afterwards. Learns faster than anyone.",
+    "symbol": "@", "color": "#9887ef", "name_list": "human", "named_at_birth": true, "uses_items": true, "slayer_title": "Manslayer", "skills": ["adaptable", "human_ambition"], "arrival_weight": 6,
+    "attributes": { "strength": 8, "endurance": 9, "agility": 8, "magic": 6, "mind": 18, "spirit": 7 },
+    "speed": 3.2, "sight": 9, "max_energy": 100, "hunger_per_day": 13, "body_energy": 75, "level_cap": 30, "mana_affinity": 0.4,
+    "drops": { "bone": 1.5 }, "maturity_days": 640, "lifespan_days": 2600, "social": 0.5,
+    "diet": { "prey": { "rat": 0.6, "slime": 0.6, "goblin": 0.2, "ant": 0.2, "undead": 0.6, "dragon": 0.25 } },
+    "reproduction": { "mode": "none", "crowd_limit": 999, "crowd_radius": 6 }
+  },
+  {
+    "id": "elf", "skills": ["elven_echo"], "copy_from": "human", "name": "Elf", "name_list": "elf", "arrival_weight": 2, "slayer_title": "Elfslayer",
+    "description": "Remembers when this dungeon was a crack in the ground.",
+    "attributes": { "strength": 6, "endurance": 7, "agility": 11, "magic": 11, "mind": 21, "spirit": 11 },
+    "speed": 3.4, "sight": 11, "maturity_days": 1600, "lifespan_days": 16000, "mana_affinity": 0.8
+  },
+  {
+    "id": "dwarf", "skills": ["dwarven_grit"], "copy_from": "human", "name": "Dwarf", "name_list": "dwarf", "arrival_weight": 2.5, "slayer_title": "Dwarfslayer",
+    "description": "Listens to the stone, and the stone answers.",
+    "attributes": { "strength": 11, "endurance": 13, "agility": 6, "magic": 4, "mind": 17, "spirit": 7 },
+    "speed": 2.9, "sight": 8, "maturity_days": 1000, "lifespan_days": 7000, "mana_affinity": 0.3
+  }
+]

@@ -1,0 +1,4 @@
+[
+  { "id": "book_to_forbidden", "from": "walking_grimoire", "to": "forbidden_volume", "level": 5, "tolls": { "pages": 14 }, "bravery": 0.5 },
+  { "id": "book_to_library", "from_any": ["walking_grimoire", "forbidden_volume"], "to": "living_library", "level": 9, "tolls": { "pages": 26 } }
+]

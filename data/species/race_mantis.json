@@ -1,0 +1,38 @@
+[
+  {
+    "id": "mantis", "name": "Mantis", "lineage": "mantis", "family": "insect",
+    "description": "Stands very still and thinks about distance.",
+    "symbol": "y", "color": "#7fc45a", "name_list": "mantis", "slayer_title": "Mantisbane", "skills": ["folded_hands"],
+    "attributes": { "strength": 11, "endurance": 9, "agility": 15, "magic": 2, "mind": 9, "spirit": 7 },
+    "speed": 3.4, "sight": 11, "max_energy": 95, "hunger_per_day": 8, "body_energy": 32, "camouflage": 0.8, "uses_burrows": true, "can_rise": false, "social": 0,
+    "drops": { "chitin": 1, "mantis_blade": 0.15 }, "maturity_days": 12, "lifespan_days": 200, "level_cap": 12,
+    "forms": { "how": "drift", "per_day": 0.08, "most": 3, "count_min": 2, "count_max": 2, "from_floor": 2 },
+    "diet": { "corpses": 0.4, "prey": { "rat": 0.8, "insect": 0.9, "ant": 0.35, "wasp": 0.1, "beetle": 0.25, "beast": 0.5, "goblin": 0.2, "people": 0.3 } },
+    "hunted_by": { "goblin": 0.2, "people": 0.2, "dragon": 0.4, "undead": 0.3, "ant": 0.4, "beast": 0.3, "rat": 0 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 2, "gestation_days": 5, "cooldown_days": 55, "min_energy": 0.7, "crowd_limit": 2, "crowd_radius": 40 }
+  },
+  {
+    // From here on it looks for worthy opponents, hungry or not.
+    "id": "blade_mantis", "copy_from": "mantis", "forms": null, "name": "Blade Mantis", "tier": 1, "offspring": "mantis", "level_cap": 20,
+    "description": "Bows before it attacks. Those who bow back get a better fight, not a longer one.",
+    "symbol": "z", "slayer_title": "Winner of the First Bout",
+    "attributes": { "strength": 18, "endurance": 14, "agility": 23, "magic": 4, "mind": 14, "spirit": 12 },
+    "speed": 3.9, "sight": 12, "max_energy": 115, "hunger_per_day": 11, "body_energy": 48, "camouflage": 0.6, "lifespan_days": 380, "drops": { "chitin": 1.5, "mantis_blade": 0.6 },
+    "enemies": ["hobgoblin", "ogre", "goblin_warlord", "night_stalker", "dire_rat", "plague_rat", "ant_vanguard", "ant_colossus", "venom_lancer", "hornet", "hornet_knight", "horned_beetle", "hundred_blades"]
+  },
+  {
+    "id": "ghost_mantis", "copy_from": "blade_mantis", "name": "Ghost Mantis", "tier": 2, "level_cap": 35,
+    "description": "The leaf on the left. No, the other left.",
+    "symbol": "g", "slayer_title": "Who Struck the Empty Air", "skills": ["folded_hands", "pale_outline"],
+    "attributes": { "strength": 29, "endurance": 22, "agility": 42, "magic": 14, "mind": 24, "spirit": 24 },
+    "speed": 4.6, "sight": 14, "max_energy": 140, "hunger_per_day": 14, "body_energy": 60, "camouflage": 0.95, "lifespan_days": 700, "drops": { "chitin": 2, "mantis_blade": 1.2 }
+  },
+  {
+    "id": "mantis_saint", "copy_from": "ghost_mantis", "name": "Mantis Saint", "tier": 3, "level_cap": 50,
+    "description": "Has not drawn its blades in thirty years. The last nine opponents did not notice.",
+    "symbol": "S", "slayer_title": "The Second Best Blade", "skills": ["folded_hands", "pale_outline", "there_is_no_mantis"],
+    "attributes": { "strength": 58, "endurance": 42, "agility": 80, "magic": 30, "mind": 52, "spirit": 58 },
+    "speed": 5.4, "sight": 18, "max_energy": 210, "hunger_per_day": 20, "body_energy": 90, "lifespan_days": 6000, "drops": { "chitin": 4, "mantis_blade": 2, "mana_crystal": 3 },
+    "enemies": ["ogre_lord", "mountain_titan", "goblin_king", "goblin_emperor", "shadow_reaper", "behemoth_rat", "world_gnawer", "plague_lord", "siege_ant", "sky_tyrant", "mountain_beetle", "abyss_centipede", "storm_wyvern", "true_dragon", "elder_dragon"]
+  }
+]

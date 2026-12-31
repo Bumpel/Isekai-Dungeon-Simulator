@@ -1,0 +1,37 @@
+WHAT IS IN ALPHA 0.2
+
+NEW SINCE 0.1
+- Dungeons can grow to 20 floors instead of 12, and new worlds have larger
+  floors. Choose normal, large or huge.
+- 15 landscapes, from the Moss Garden to the Quiet. Each has its own look,
+  its own rules, and creatures that are at home there.
+- The deeper, the denser the mana. Strong monsters need it and move down.
+  Waves of mana rise from the depths like a tide and bring them up again.
+  Most turn after a few floors. The strongest reach the town.
+- Waystones on every fifth floor that adventurers can step through.
+- 42 new forms, and changes to another form without a higher tier.
+- Spirits and elementals are different beings now. Spirits are parts of
+  concepts such as time, fire or luck, and there is only one of each.
+- Spirits make contracts with creatures and adventurers. They lend their
+  power and take a price.
+- 27 new classes for adventurers, among them monks, bards, alchemists and
+  spearmen, each with an outfit of its own.
+- Creatures that died out come back in groups and mostly stay.
+- The chronicle only calls something great when it is.
+- Fixed: people on the deep floors did not find the way home, stood still
+  and starved. Strong heroes now also hunt alone.
+
+ALL IN ALL
+- Three worlds: the Deep Dungeon with a town, the Living Cave, and the
+  Forgotten Crypt.
+- 39 lineages with more than 280 forms. Every new dungeon
+  starts with its own mix, and others arrive later.
+- More than 560 skills that are learned, inherited, merged and taught.
+- 80 classes in five tiers, a guild, quests and parties.
+- A town that grows over the years, with families, trades and seasons.
+- A dungeon core with a temperament, guardians, keepers, chests and traps.
+- Memory: grudges, revenge, feuds, and friendships between species.
+- Special stories, such as rumours that come true, a book on legs, a cat
+  with nine lives, and somebody who keeps count.
+- God mode and a workshop for your own beings.
+- Rules you can choose for each world. Mods as plain text files.

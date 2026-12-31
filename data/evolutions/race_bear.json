@@ -1,0 +1,8 @@
+[
+  // Bears. Slow in everything, and thorough.
+  { "id": "bear_to_cave_bear", "from": "bear", "to": "cave_bear", "level": 6, "deeds": { "corpses_eaten": 8 } },
+  { "id": "cave_to_armored", "from": "cave_bear", "to": "armored_bear", "level": 6, "parts": { "hide": 2 } },
+  { "id": "cave_to_armored_earth", "from": "cave_bear", "to": "armored_bear", "level": 6, "attuned": "earth" },
+  { "id": "armored_to_mountain_king", "from": "armored_bear", "to": "mountain_king_bear", "level": 13, "parts": { "bear_claws": 5 }, "min_core": 3 },
+  { "id": "bear_bones_to_giant", "from_any": ["skeleton", "zombie"], "origin": ["cave_bear", "armored_bear", "mountain_king_bear"], "to": "bone_giant", "level": 12 }
+]

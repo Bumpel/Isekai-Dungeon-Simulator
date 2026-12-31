@@ -1,0 +1,6 @@
+[
+  { "id": "spike_pit", "name": "Spike Pit", "color": "#c9ccd6", "effect": "damage", "power": 9, "cost": 30, "weight": 2 },
+  { "id": "snare", "name": "Snare", "color": "#d8b878", "effect": "snare", "power": 12, "cost": 20, "weight": 1.5 },
+  { "id": "poison_darts", "name": "Poison Dart Trap", "color": "#a8e063", "effect": "poison", "power": 11, "cost": 40, "from_floor": 2 },
+  { "id": "fire_rune", "name": "Fire Rune", "color": "#ff9a4d", "effect": "fire", "power": 15, "cost": 60, "from_floor": 3, "rearm_days": 1 }
+]

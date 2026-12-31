@@ -1,0 +1,4 @@
+[
+  { "id": "mimic_to_greater", "from": "mimic", "to": "greater_mimic", "level": 5, "deeds": { "kills": 4 }, "grants": ["many_teeth"] },
+  { "id": "mimic_to_horror", "from": "greater_mimic", "to": "treasure_horror", "level": 8, "deeds": { "kills": 14 }, "min_core": 2, "parts": { "lid_teeth": 3 }, "grants": ["treasure_fever"] }
+]

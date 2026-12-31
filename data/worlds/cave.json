@@ -1,0 +1,24 @@
+{
+  "id": "cave",
+  "name": "Living Cave",
+  "width": 96,
+  "height": 64,
+  "ticks_per_day": 600,
+  "days_per_year": 40,
+  "rock_share": 0.45,
+  "ley_lines": 7,
+  "base_mana": 0.35,
+  "burrows": 90,
+  "burrow_space": 4,
+  "moss_growth": 1.5,
+  "moss_spread": 0.12,
+  "moss_energy": 10,
+  "corpse_days": 3,
+  // Goblins that live long enough can hunt the last rat.
+  "wanderers": { "rat": 0.6, "goblin": 0.03, "rabbit": 0.5, "bat": 0.2 },
+  "smell_days": 0.08,
+  "gift_chance": 0.02,
+  "generations_to_inherit": 3,
+  "start_counts": { "seedling": 6, "wisp": 2, "rat": 130, "rabbit": 24, "bat": 10 },
+  "undead": { "natural_chance": 0.012, "natural_min_mana": 1.0, "dungeon_will": 0, "fresh": "zombie", "bones": "skeleton" }
+}

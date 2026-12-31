@@ -1,0 +1,50 @@
+[
+  {
+    "id": "beetle", "name": "Beetle", "lineage": "beetle", "family": "insect",
+    "description": "Walks through the dungeon as if it had an appointment next year.",
+    "symbol": "b", "color": "#5f7fa8", "name_list": "beetle", "slayer_title": "Shellcracker", "skills": ["folded_armour"],
+    "attributes": { "strength": 5, "endurance": 16, "agility": 3, "magic": 1, "mind": 2, "spirit": 3 },
+    "speed": 1.6, "sight": 6, "max_energy": 60, "hunger_per_day": 7, "body_energy": 28, "camouflage": 0.4, "can_rise": false, "social": 0.2,
+    "drops": { "beetle_shell": 0.8, "chitin": 0.3 }, "maturity_days": 9, "lifespan_days": 170,
+    "diet": { "moss": 0.8, "corpses": 0.9 },
+    "hunted_by": { "goblin": 0.15, "people": 0.2, "dragon": 0.4, "undead": 0.3, "ant": 0.2, "beast": 0.4, "rat": 0 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 4, "gestation_days": 3, "cooldown_days": 20, "min_energy": 0.7, "crowd_limit": 2, "crowd_radius": 28 }
+  },
+  {
+    "id": "horned_beetle", "copy_from": "beetle", "name": "Horned Beetle", "tier": 1, "offspring": "beetle", "level_cap": 20,
+    "description": "Settles every argument by getting underneath it and standing up.",
+    "symbol": "h", "slayer_title": "Hornbreaker", "skills": ["folded_armour", "horn_and_lever"],
+    "attributes": { "strength": 14, "endurance": 21, "agility": 5, "mind": 4, "spirit": 5 },
+    "speed": 1.9, "max_energy": 90, "hunger_per_day": 11, "body_energy": 60, "camouflage": 0.2, "lifespan_days": 260, "drops": { "beetle_shell": 2, "chitin": 0.6 }
+  },
+  {
+    "id": "bombardier", "copy_from": "beetle", "name": "Bombardier", "tier": 1, "offspring": "beetle", "level_cap": 20,
+    "description": "Always leaves with its back to you. That is not fear. That is aiming.",
+    "symbol": "o", "slayer_title": "Spark Snuffer", "skills": ["folded_armour", "boiling_retort"],
+    "attributes": { "strength": 7, "endurance": 16, "agility": 6, "magic": 9, "mind": 5, "spirit": 6 },
+    "speed": 1.9, "sight": 7, "max_energy": 80, "hunger_per_day": 10, "body_energy": 48, "lifespan_days": 230, "drops": { "beetle_shell": 1.2, "venom_gland": 0.4 }
+  },
+  {
+    "id": "iron_beetle", "copy_from": "horned_beetle", "name": "Iron Beetle", "tier": 2, "level_cap": 35,
+    "description": "It licks the ore veins. Three swords have broken on it, and it licked those too.",
+    "symbol": "i", "slayer_title": "Rustbringer", "skills": ["folded_armour", "horn_and_lever", "ore_for_breakfast"],
+    "attributes": { "strength": 25, "endurance": 42, "agility": 6, "magic": 3, "mind": 8, "spirit": 10 },
+    "speed": 1.8, "sight": 7, "max_energy": 140, "hunger_per_day": 15, "body_energy": 110, "lifespan_days": 600, "drops": { "beetle_shell": 4, "iron_ore": 5 }
+  },
+  {
+    // Left the food chain and joined the ley lines.
+    "id": "rune_scarab", "copy_from": "bombardier", "name": "Rune Scarab", "tier": 2, "level_cap": 35,
+    "description": "The signs on its back change when nobody looks. Yesterday they said \"patience\".",
+    "symbol": "s", "slayer_title": "Rune Eraser", "skills": ["folded_armour", "runes_on_the_wing_case"], "mana_affinity": 2,
+    "attributes": { "strength": 13, "endurance": 28, "agility": 10, "magic": 28, "mind": 20, "spirit": 24 },
+    "speed": 2.4, "sight": 9, "max_energy": 120, "hunger_per_day": 11, "body_energy": 70, "lifespan_days": 700,
+    "diet": { "moss": 0.4, "corpses": 0.4, "mana": 18 }, "drops": { "beetle_shell": 2, "mana_crystal": 1.5 }
+  },
+  {
+    "id": "mountain_beetle", "copy_from": "iron_beetle", "name": "Mountain Beetle", "tier": 3, "level_cap": 50,
+    "description": "Two maps show it as a hill. One of them is out of date.",
+    "symbol": "M", "slayer_title": "Mover of Mountains", "skills": ["folded_armour", "horn_and_lever", "ore_for_breakfast", "the_hill_gets_up"],
+    "attributes": { "strength": 50, "endurance": 96, "agility": 7, "magic": 14, "mind": 22, "spirit": 30 },
+    "speed": 1.6, "sight": 9, "max_energy": 320, "hunger_per_day": 26, "body_energy": 340, "camouflage": 0.6, "lifespan_days": 4000, "drops": { "beetle_shell": 12, "iron_ore": 8, "mana_crystal": 2 }
+  }
+]

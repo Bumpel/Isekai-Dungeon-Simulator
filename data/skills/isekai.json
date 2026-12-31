@@ -1,0 +1,6 @@
+[
+  // Held only by souls that have lived before, in another world. It is never inherited, absorbed or born by chance.
+  { "id": "otherworlder", "name": "Otherworlder", "rarity": "legendary", "trained_by": "levels", "train_amount": 3,
+    "description": "A soul that remembers another life under another sky. It thinks in words, learns fast, and sometimes hums songs that nobody knows.",
+    "effects": { "xp": 0.12, "mind": 0.06, "spirit": 0.03, "trap_sense": 0.02 } }
+]

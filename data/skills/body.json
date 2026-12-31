@@ -1,0 +1,21 @@
+[
+  // Learned by living. "effects" are per level, "learn" says what has to be done and how often.
+  { "id": "sharp_teeth", "name": "Sharp Teeth", "description": "Bites hit harder.", "rarity": "common", "effects": { "damage": 0.04 }, "learn": { "deed": "hits", "amount": 25 } },
+  { "id": "tough_hide", "name": "Tough Hide", "description": "Skin hardened by many wounds.", "rarity": "common", "effects": { "armor": 0.15, "max_hp": 0.01 }, "learn": { "deed": "hurt", "amount": 2 } },
+  { "id": "quick_dodge", "name": "Quick Dodge", "description": "Slips away from attacks.", "rarity": "common", "effects": { "dodge": 0.02 }, "learn": { "deed": "dodged", "amount": 8 } },
+  { "id": "fleet_foot", "name": "Fleet Foot", "description": "Runs faster after a lifetime of running away.", "rarity": "common", "effects": { "speed": 0.02 }, "learn": { "deed": "fled", "amount": 45 } },
+  { "id": "stealth", "name": "Stealth", "description": "Harder to notice.", "rarity": "common", "effects": { "stealth": 0.04 }, "learn": { "deed": "hidden", "amount": 40 } },
+  { "id": "hunters_eye", "name": "Hunter's Eye", "description": "Sees prey from further away.", "rarity": "common", "effects": { "sight": 0.3, "damage": 0.01 }, "learn": { "deed": "kills", "amount": 12 } },
+  { "id": "hunger_tolerance", "name": "Hunger Tolerance", "description": "Needs less food after having starved.", "rarity": "common", "effects": { "hunger": -0.03 }, "learn": { "deed": "starved", "amount": 0.7 } },
+  { "id": "grazer", "name": "Efficient Grazer", "description": "Gets by on very little.", "rarity": "common", "effects": { "hunger": -0.02 }, "learn": { "deed": "moss_eaten", "amount": 45 }, "only_for": ["rat"] },
+  { "id": "gravefeeder", "name": "Gravefeeder", "description": "Gains more from the dead.", "rarity": "common", "effects": { "corpse_food": 0.05 }, "learn": { "deed": "corpses_eaten", "amount": 5 } },
+  { "id": "poison_resistance", "name": "Poison Resistance", "description": "The body has learned to live with poison.", "rarity": "uncommon", "effects": { "poison_resistance": 0.07 }, "learn": { "deed": "poisoned", "amount": 0.5 } },
+  { "id": "pain_tolerance", "name": "Pain Tolerance", "description": "Keeps going when others would fall.", "rarity": "uncommon", "effects": { "max_hp": 0.03, "regeneration": 0.05 }, "learn": { "deed": "near_death", "amount": 2 } },
+  { "id": "grave_calm", "name": "Grave Calm", "description": "Has seen so many die that death has lost its terror.", "rarity": "uncommon", "effects": { "spirit": 0.06, "mind": 0.02 }, "learn": { "deed": "deaths_witnessed", "amount": 20, "min_mind": 8 } },
+  { "id": "command", "name": "Command", "description": "Kin nearby fight harder.", "rarity": "uncommon", "effects": { "leadership": 0.03 }, "learn": { "deed": "followers", "amount": 60, "min_mind": 12 } },
+
+  // Merged from others, which are used up.
+  { "id": "iron_body", "name": "Iron Body", "description": "Wounds that would kill others barely leave a mark.", "rarity": "rare", "effects": { "armor": 0.35, "max_hp": 0.05, "regeneration": 0.05 }, "merged_from": { "tough_hide": 4, "pain_tolerance": 3 }, "trained_by": "hurt", "train_amount": 3 },
+  { "id": "shadow_step", "name": "Shadow Step", "description": "Gone before the attack lands.", "rarity": "epic", "effects": { "dodge": 0.04, "speed": 0.03, "stealth": 0.05 }, "merged_from": { "fleet_foot": 4, "stealth": 4 }, "trained_by": "escaped", "train_amount": 10 },
+  { "id": "killing_instinct", "name": "Killing Instinct", "description": "Every strike finds a vital spot.", "rarity": "rare", "effects": { "damage": 0.08, "sight": 0.2 }, "merged_from": { "sharp_teeth": 4, "hunters_eye": 4 }, "trained_by": "kills", "train_amount": 20 }
+]

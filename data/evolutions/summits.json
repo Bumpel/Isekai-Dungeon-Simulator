@@ -1,0 +1,86 @@
+[
+  // Side roads and last forms. Conditions are measured in long simulations: tier 1 and 2 happen every year somewhere, tier 4 once in a lifetime of a world.
+
+  // ---- Bears
+  { "id": "bear_to_moss", "from": "bear", "to": "moss_bear", "level": 6, "deeds": { "moss_eaten": 20 }, "bravery": -0.4, "weight": 1.3 },
+  { "id": "bears_to_thunderpaw", "from_any": ["cave_bear", "moss_bear"], "to": "thunderpaw", "level": 6, "deeds": { "hits": 25 }, "bravery": 0.5 },
+  { "id": "bears_to_thunderpaw_wind", "from_any": ["cave_bear", "moss_bear"], "to": "thunderpaw", "level": 6, "attuned": "wind", "weight": 3 },
+  { "id": "moss_to_armored", "from": "moss_bear", "to": "armored_bear", "level": 6, "parts": { "hide": 2 }, "bravery": -0.3 },
+  { "id": "thunderpaw_to_mountain_king", "from": "thunderpaw", "to": "mountain_king_bear", "level": 14, "parts": { "bear_claws": 5 }, "min_core": 3 },
+  { "id": "mountain_king_to_winter", "from": "mountain_king_bear", "to": "old_winter", "level": 22, "deeds": { "kills": 180 }, "min_core": 4, "grants": ["dread_aura"] },
+  { "id": "old_bones_to_giant", "from_any": ["skeleton", "zombie"], "origin": ["moss_bear", "thunderpaw", "old_winter"], "to": "bone_giant", "level": 12 },
+
+  // ---- Deer
+  { "id": "deer_to_thorn", "from": "deer", "to": "thorn_buck", "level": 6, "deeds": { "hurt": 1 }, "bravery": 0.3 },
+  { "id": "stags_to_pale", "from_any": ["great_stag", "thorn_buck"], "to": "pale_hart", "level": 7, "deeds": { "escaped": 20 }, "bravery": -0.6, "weight": 1.3 },
+  { "id": "thorn_to_crystal", "from": "thorn_buck", "to": "crystal_stag", "level": 7, "attuned": "any" },
+  { "id": "pale_to_seasons", "from": "pale_hart", "to": "stag_of_seasons", "level": 16, "attuned": "any", "parts": { "antlers": 5 }, "min_core": 3 },
+  { "id": "seasons_to_morning", "from": "stag_of_seasons", "to": "first_morning", "level": 22, "deeds": { "mana_days": 120 }, "min_mind": 50, "min_core": 4, "grants": ["mana_heart"] },
+
+  // ---- Foxes
+  { "id": "fox_to_magpie", "from": "fox", "to": "magpie_fox", "level": 6, "deeds": { "hidden": 20 } },
+  { "id": "foxes_to_masked", "from_any": ["ember_fox", "mist_fox", "magpie_fox"], "to": "masked_fox", "level": 8, "min_mind": 20, "deeds": { "hits": 60 }, "bravery": 0.5 },
+  { "id": "magpie_to_three_tails", "from": "magpie_fox", "to": "three_tailed_fox", "level": 8, "min_mind": 20, "deeds": { "kills": 30 } },
+  { "id": "masked_to_nine_tails", "from": "masked_fox", "to": "nine_tailed_fox", "level": 18, "min_mind": 60, "parts": { "fox_tails": 6 }, "min_core": 3 },
+  { "id": "nine_to_no_tails", "from": "nine_tailed_fox", "to": "fox_of_no_tails", "level": 24, "min_mind": 100, "deeds": { "skills_used": 200 }, "min_core": 4, "grants": ["mana_heart"] },
+
+  // ---- Mantises: now there are two roads, and both are narrow
+  { "id": "mantis_to_blossom", "from": "mantis", "to": "blossom_mantis", "level": 6, "deeds": { "kills": 8 }, "bravery": -0.6, "weight": 1.4 },
+  { "id": "mantises_to_harvester", "from_any": ["blade_mantis", "blossom_mantis"], "to": "red_harvester", "level": 9, "deeds": { "kills": 45 }, "bravery": 0.5 },
+  { "id": "blossom_to_ghost", "from": "blossom_mantis", "to": "ghost_mantis", "level": 9, "deeds": { "kills": 40 }, "bravery": -0.4 },
+  { "id": "harvester_to_saint", "from": "red_harvester", "to": "mantis_saint", "level": 18, "deeds": { "kills": 260 }, "parts": { "scythe_arms": 6 }, "min_core": 3, "grants": ["the_answer_comes_first"] },
+  { "id": "saint_to_empty_hand", "from": "mantis_saint", "to": "empty_hand", "level": 24, "deeds": { "kills": 380 }, "min_mind": 60, "min_core": 4 },
+
+  // ---- Centipedes
+  { "id": "centipedes_to_glass", "from_any": ["venom_centipede", "tunnel_centipede"], "to": "glass_centipede", "level": 8, "deeds": { "mana_days": 15 }, "bravery": -0.4 },
+  { "id": "centipedes_to_kiln", "from_any": ["venom_centipede", "tunnel_centipede"], "to": "kiln_crawler", "level": 7, "attuned": "fire", "weight": 3 },
+  { "id": "centipedes_to_abyss", "from_any": ["glass_centipede", "kiln_crawler"], "to": "abyss_centipede", "level": 18, "deeds": { "kills": 160 }, "min_core": 3, "grants": ["the_long_embrace"] },
+  { "id": "abyss_to_road", "from": "abyss_centipede", "to": "endless_road", "level": 24, "deeds": { "kills": 380 }, "parts": { "body_rings": 6 }, "min_core": 4 },
+
+  // ---- Mimics
+  { "id": "mimic_to_barrel", "from": "mimic", "to": "thirsty_barrel", "level": 4, "deeds": { "mana_days": 12 }, "bravery": -0.4, "grants": ["patience"] },
+  { "id": "mimics_to_wardrobe", "from_any": ["greater_mimic", "thirsty_barrel"], "to": "walking_wardrobe", "level": 7, "deeds": { "kills": 10 }, "grants": ["arm_in_the_sleeve"] },
+  { "id": "barrel_to_horror", "from": "thirsty_barrel", "to": "treasure_horror", "level": 8, "deeds": { "kills": 14 }, "min_core": 2, "parts": { "lid_teeth": 3 }, "grants": ["treasure_fever"] },
+  { "id": "mimics_to_dead_end", "from_any": ["treasure_horror", "walking_wardrobe"], "to": "dead_end", "level": 14, "deeds": { "kills": 40 }, "min_core": 3 },
+  { "id": "dead_end_to_inn", "from": "dead_end", "to": "friendly_inn", "level": 21, "deeds": { "kills": 90 }, "min_core": 4 },
+
+  // ---- Spiders
+  { "id": "spider_to_trapdoor", "from": "spider", "to": "trapdoor_spider", "level": 5, "deeds": { "hidden": 6 }, "bravery": -0.3 },
+  { "id": "spiders_to_widow", "from_any": ["huntsman_spider", "web_weaver", "trapdoor_spider"], "to": "grey_widow", "level": 7, "deeds": { "kills": 30, "children": 4 } },
+  { "id": "widow_to_arachne", "from": "grey_widow", "to": "arachne", "level": 15, "parts": { "silk_glands": 5 }, "min_core": 3, "min_mind": 30, "grants": ["mana_control"] },
+  { "id": "arachne_to_weaver", "from": "arachne", "to": "tomorrow_weaver", "level": 32, "deeds": { "kills": 450 }, "min_mind": 90, "min_core": 5, "grants": ["mana_heart"] },
+
+  // ---- Moths
+  { "id": "larva_to_silk", "from": "moth_larva", "to": "silk_moth", "level": 3, "deeds": { "hidden": 2 }, "bravery": -0.4, "weight": 1.3 },
+  { "id": "silk_to_moon", "from": "silk_moth", "to": "moon_moth", "level": 7, "deeds": { "mana_days": 22 }, "min_core": 1 },
+  { "id": "moths_to_skull", "from_any": ["dust_moth", "silk_moth", "lantern_moth"], "to": "skull_moth", "level": 7, "deeds": { "deaths_witnessed": 6 }, "bravery": 0.2 },
+  { "id": "moths_to_skull_dark", "from_any": ["dust_moth", "silk_moth", "lantern_moth"], "to": "skull_moth", "level": 6, "attuned": "dark", "weight": 3 },
+  { "id": "skull_to_dream", "from": "skull_moth", "to": "dream_moth", "level": 15, "deeds": { "mana_days": 50 }, "min_mind": 30, "min_core": 3, "grants": ["a_very_long_afternoon"] },
+  { "id": "dream_to_light", "from": "dream_moth", "to": "last_light", "level": 22, "deeds": { "mana_days": 120 }, "attuned": "any", "min_core": 4 },
+
+  // ---- Goblins
+  { "id": "goblin_to_tinker", "from": "goblin", "to": "goblin_tinker", "level": 7, "deeds": { "items_crafted": 1 }, "min_mind": 16, "weight": 0.8, "grants": ["toolmaking"] },
+  { "id": "goblins_to_rider", "from_any": ["hobgoblin", "goblin_scout", "goblin_tinker"], "to": "boar_rider", "level": 8, "deeds": { "kills": 45 }, "bravery": 0.6, "weight": 0.9 },
+  { "id": "tinker_to_delver", "from": "goblin_tinker", "to": "goblin_delver", "level": 7, "deeds": { "tiles_dug": 12 }, "min_core": 2, "grants": ["rock_reader"] },
+  { "id": "tinker_to_warlord", "from": "goblin_tinker", "to": "goblin_warlord", "level": 10, "deeds": { "followers": 70 }, "grants": ["command"] },
+  { "id": "rider_to_lord", "from": "boar_rider", "to": "ogre_lord", "level": 18, "deeds": { "kills": 220 }, "min_core": 3 },
+  { "id": "rider_to_king", "from": "boar_rider", "to": "goblin_king", "level": 17, "deeds": { "followers": 200 }, "grants": ["dread_aura"] },
+
+  // ---- Wolves
+  { "id": "wolf_to_runner", "from": "wolf", "to": "grey_runner", "level": 6, "deeds": { "hits": 25 }, "grants": ["long_chase"] },
+  { "id": "wolves_to_den_mother", "from_any": ["dire_wolf", "shadow_wolf", "grey_runner"], "to": "den_mother", "level": 7, "deeds": { "children": 4 }, "weight": 1.2 },
+  { "id": "runner_to_alpha", "from": "grey_runner", "to": "alpha_wolf", "level": 8, "deeds": { "followers": 70 }, "grants": ["gathering_howl"] },
+  { "id": "runner_to_winter", "from": "grey_runner", "to": "winter_wolf", "level": 7, "attuned": "water", "weight": 1.5, "grants": ["rime_breath"] },
+  { "id": "den_mother_to_moon_devourer", "from": "den_mother", "to": "moon_devourer", "level": 16, "deeds": { "kills": 150 }, "parts": { "wolf_fangs": 5 }, "min_core": 3 },
+  { "id": "moon_devourer_to_door", "from": "moon_devourer", "to": "wolf_at_the_door", "level": 24, "deeds": { "kills": 320 }, "min_core": 4, "grants": ["dread_aura"] },
+
+  // ---- The other last forms
+  { "id": "siege_to_city", "from": "siege_ant", "to": "marching_city", "level": 22, "deeds": { "kills": 200 }, "min_core": 4 },
+  { "id": "roost_to_night", "from": "lord_of_the_roost", "to": "night_itself", "level": 22, "deeds": { "kills": 200 }, "min_core": 4, "grants": ["shadow_step"] },
+  { "id": "mountain_to_sun", "from": "mountain_beetle", "to": "sun_roller", "level": 22, "deeds": { "mana_days": 90 }, "min_core": 4 },
+  { "id": "scarab_to_sun", "from": "rune_scarab", "to": "sun_roller", "level": 32, "attuned": "light", "deeds": { "mana_days": 150 }, "min_core": 5 },
+  { "id": "forest_to_plough", "from": "forest_lord", "to": "world_plough", "level": 22, "deeds": { "hits": 500 }, "parts": { "boar_tusks": 8 }, "min_core": 4 },
+  { "id": "jade_to_moon", "from": "jade_hare", "to": "moon_bringer", "level": 22, "deeds": { "mana_days": 120 }, "min_core": 4, "grants": ["mana_heart"] },
+  { "id": "rats_to_emperor", "from_any": ["world_gnawer", "void_rat", "plague_lord"], "to": "emperor_of_leftovers", "level": 23, "deeds": { "followers": 200 }, "min_core": 4, "grants": ["command"] },
+  { "id": "tyrant_to_summer", "from": "sky_tyrant", "to": "black_summer", "level": 22, "deeds": { "kills": 320 }, "min_core": 4 }
+]

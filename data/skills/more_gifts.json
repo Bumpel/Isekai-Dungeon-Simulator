@@ -1,0 +1,24 @@
+[
+  // Gifts from birth. Uncommon
+  { "id": "born_lucky", "name": "Born Lucky", "description": "The stone falls exactly where it was standing a moment ago.", "rarity": "uncommon", "gift": true, "effects": { "dodge": 0.008, "trap_sense": 0.02 } },
+  { "id": "feather_bones", "name": "Feather Bones", "description": "Hollow, light, and always a little ahead of itself.", "rarity": "uncommon", "gift": true, "effects": { "speed": 0.02, "agility": 0.02, "armor": -0.06 } },
+  // Rare
+  { "id": "twin_soul", "name": "Twin Soul", "description": "It speaks to someone in its sleep, and someone answers.", "rarity": "rare", "gift": true, "effects": { "spirit": 0.06, "max_mana": 0.07, "mind": 0.02 } },
+  { "id": "echo_ear", "name": "Echo Ear", "description": "Hears the shape of a room before entering it.", "rarity": "rare", "gift": true, "effects": { "sight": 0.45, "trap_sense": 0.04, "dodge": 0.005 } },
+  { "id": "bitter_blood", "name": "Bitter Blood", "description": "Whatever bites it, regrets it.", "rarity": "rare", "gift": true, "effects": { "acid": 0.25, "poison_resistance": 0.05 } },
+  { "id": "grave_marked", "name": "Grave-Marked", "description": "Born with a pale handprint. The dead look away.", "rarity": "rare", "gift": true, "effects": { "undead_ward": 0.06, "spirit": 0.04 } },
+  // Epic
+  { "id": "stone_heart", "name": "Heart of Stone", "description": "It beats four times a day.", "rarity": "epic", "gift": true, "effects": { "armor": 0.4, "endurance": 0.04, "speed": -0.01 }, "trained_by": "hurt", "train_amount": 2 },
+  { "id": "moon_shadow", "name": "Second Shadow", "description": "It casts two shadows, and one of them scouts ahead.", "rarity": "epic", "gift": true, "effects": { "stealth": 0.06, "dodge": 0.018, "magic": 0.03 } },
+  { "id": "silver_tongue", "name": "Silver Tongue", "description": "Even its squeaks sound reasonable.", "rarity": "epic", "gift": true, "effects": { "leadership": 0.045, "mind": 0.06, "xp": 0.04 } },
+  { "id": "candle_at_both_ends", "name": "Candle at Both Ends", "description": "Learns twice as fast, and breaks twice as easily.", "rarity": "epic", "gift": true, "effects": { "xp": 0.2, "damage": 0.04, "armor": -0.15, "hunger": 0.06 } },
+  // Legendary
+  { "id": "fallen_star", "name": "Splinter of a Star", "description": "Something fell from the sky, and it was born where it landed.", "rarity": "legendary", "gift": true, "active": { "kind": "bolt", "element": "light", "mana": 8, "range": 8, "cooldown_ticks": 40, "power": 13 }, "effects": { "magic": 0.08, "max_mana": 0.12 }, "train_amount": 10 },
+  { "id": "seed_of_ages", "name": "Seed of Ages", "description": "Slow to wake. Everything that is old was once this.", "rarity": "legendary", "gift": true, "effects": { "max_hp": 0.08, "strength": 0.05, "magic": 0.05, "regeneration": 0.1, "xp": -0.02, "hunger": 0.03 } },
+  { "id": "unwritten_fate", "name": "Unwritten Fate", "description": "The fortune teller turned the card over, and it was blank.", "rarity": "legendary", "gift": true, "effects": { "xp": 0.14, "dodge": 0.02, "trap_sense": 0.03, "spirit": 0.05 } },
+  // Unique: one holder at a time, in the whole world
+  { "id": "other_sky", "name": "Memory of Another Sky", "description": "It dreams of glass towers and small glowing windows, and wakes up with ideas. Only one being can hold this power.", "rarity": "unique", "gift": true, "effects": { "mind": 0.25, "xp": 0.18, "trap_sense": 0.03 } },
+  { "id": "door_that_stays_open", "name": "The Door That Stays Open", "description": "It has died before, and keeps leaving the door ajar. Only one being can hold this power.", "rarity": "unique", "gift": true, "effects": { "regeneration": 0.9, "max_hp": 0.08, "spirit": 0.08, "undead_ward": 0.03 }, "trained_by": "hurt", "train_amount": 2 },
+  { "id": "ink_of_the_world", "name": "Ink of the World", "description": "What it says in anger is found carved into the rock. Only one being can hold this power.", "rarity": "unique", "gift": true, "effects": { "magic": 0.18, "max_mana": 0.2, "mind": 0.08, "strength": -0.02 } },
+  { "id": "uncounted", "name": "The Uncounted", "description": "Every census, every trap and every god has missed it so far. Only one being can hold this power.", "rarity": "unique", "gift": true, "effects": { "stealth": 0.08, "dodge": 0.03, "trap_sense": 0.09, "leadership": -0.02 } }
+]

@@ -1,0 +1,5 @@
+[
+  { "id": "borrowed_shell", "name": "Borrowed Shell", "description": "It is as strong as the thing it lives in.", "rarity": "rare", "effects": { "armor": 0.55, "max_hp": 0.05 }, "only_for": ["crab"], "train_amount": 1000000 },
+  { "id": "second_soul", "name": "Second Soul", "description": "Two opinions, one pair of hands, and finally somebody to talk to.", "rarity": "epic", "effects": { "mind": 0.05, "xp": 0.04, "regeneration": 0.08, "max_mana": 0.06 }, "train_amount": 1000000 },
+  { "id": "second_heart", "name": "Second Heart", "description": "It beats so loudly that whole floors have begun to walk in step.", "rarity": "legendary", "effects": { "max_hp": 0.3, "armor": 0.6, "leadership": 0.05, "regeneration": 0.1 }, "train_amount": 1000000 }
+]

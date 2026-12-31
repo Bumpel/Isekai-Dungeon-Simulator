@@ -1,0 +1,13 @@
+[
+  // "repair_per_day" lets an item mend itself.
+  { "id": "mending", "name": "of Mending", "rarity": "uncommon", "weight": 1.4, "repair_per_day": 0.05, "description": "Scratches close overnight." },
+  { "id": "renewal", "name": "of Renewal", "rarity": "epic", "repair_per_day": 0.4, "effects": { "regeneration": 0.2 }, "description": "Neither the item nor its owner stays broken for long." },
+  { "id": "sharpness", "name": "of Sharpness", "rarity": "uncommon", "slots": ["weapon"], "effects": { "damage": 0.1 }, "description": "Cuts the light in half." },
+  { "id": "venom", "name": "of Venom", "rarity": "rare", "slots": ["weapon"], "effects": { "venom": 1.2 }, "description": "The blade is always wet." },
+  { "id": "slaying", "name": "of Slaying", "rarity": "epic", "slots": ["weapon"], "effects": { "damage": 0.25, "fear": 0.1 }, "description": "It knows where to strike." },
+  { "id": "warding", "name": "of Warding", "rarity": "uncommon", "slots": ["armor"], "effects": { "armor": 0.6 }, "description": "Turns blows aside at the last moment." },
+  { "id": "embers", "name": "of Embers", "rarity": "rare", "slots": ["armor", "trinket"], "effects": { "fire_resistance": 0.5, "damage": 0.05 }, "description": "Keeps warm, and keeps the fire out." },
+  { "id": "last_rites", "name": "of Last Rites", "rarity": "rare", "slots": ["armor", "trinket"], "effects": { "undead_ward": 0.35 }, "description": "The dead hesitate before it." },
+  { "id": "swiftness", "name": "of Swiftness", "rarity": "rare", "slots": ["armor", "trinket"], "effects": { "speed": 0.06, "dodge": 0.03 }, "description": "Weighs less than nothing." },
+  { "id": "titan", "name": "of the Titan", "rarity": "legendary", "effects": { "strength": 0.2, "max_hp": 0.15 }, "repair_per_day": 0.05, "description": "Made for larger hands." }
+]

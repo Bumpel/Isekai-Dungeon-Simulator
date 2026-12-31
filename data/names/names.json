@@ -1,0 +1,58 @@
+[
+  {
+    "id": "beast",
+    "start": ["Ash", "Bram", "Crook", "Dusk", "Fen", "Gnash", "Grey", "Hollow", "Moss", "Nib", "Old", "Quick", "Rust", "Scar", "Snag", "Thorn", "Vex", "Whisk"],
+    "end": ["back", "bite", "claw", "ear", "eye", "fang", "foot", "hide", "jaw", "maw", "paw", "snout", "tail", "tooth", "whisker"]
+  },
+  {
+    "id": "goblin",
+    "start": ["Bog", "Drak", "Fiz", "Gar", "Gob", "Grik", "Hab", "Jag", "Krag", "Lug", "Mog", "Nar", "Rik", "Skar", "Snik", "Tog", "Urg", "Vark", "Yag", "Zib"],
+    "end": ["a", "bat", "dush", "ek", "gash", "gul", "ik", "ka", "la", "mog", "nak", "ob", "rat", "ruk", "sha", "tik", "uk", "za", "zig"]
+  },
+  {
+    "id": "human",
+    "start": ["Al", "Ber", "Cat", "Dor", "Ed", "Fre", "Gar", "Han", "Is", "Jor", "Kat", "Leo", "Mar", "Nor", "Os", "Pet", "Ros", "Sel", "Tho", "Wil"],
+    "end": ["a", "an", "bert", "da", "dric", "en", "gar", "ia", "in", "la", "len", "mund", "na", "or", "rick", "ris", "ta", "ton", "win"]
+  },
+  {
+    "id": "elf",
+    "start": ["Ael", "Cael", "Ela", "Fae", "Ily", "Lae", "Lir", "Mae", "Nae", "Sil", "Tha", "Vae", "Yl"],
+    "end": ["dir", "driel", "lian", "lith", "mir", "nor", "rion", "riel", "sar", "thil", "wen", "wyn"]
+  },
+  {
+    "id": "dwarf",
+    "start": ["Bal", "Bor", "Dag", "Dur", "Gim", "Grun", "Hil", "Kor", "Mag", "Orr", "Rag", "Thra", "Ulf"],
+    "end": ["da", "din", "dor", "gar", "grim", "hild", "ik", "li", "na", "nar", "rik", "run", "sten"]
+  },
+  {
+    "id": "dragon",
+    "start": ["Aur", "Bal", "Cyr", "Drav", "Ery", "Fyr", "Gor", "Ign", "Kaz", "Mor", "Nyx", "Or", "Rha", "Syr", "Tyr", "Vael", "Xar", "Zol"],
+    "end": ["aethor", "andrax", "arion", "assa", "athar", "axes", "eon", "ethys", "ion", "ithra", "ixa", "oghar", "orax", "ryn", "thas", "ultra", "voss", "yrr"]
+  },
+  {
+    "id": "town",
+    "start": ["Amber", "Ash", "Black", "Bright", "Deep", "Grey", "High", "Iron", "Lantern", "Last", "Moss", "Stone"],
+    "end": ["bridge", "fall", "field", "ford", "gate", "haven", "hold", "hollow", "mouth", "rest", "watch", "well"]
+  },
+  {
+    "id": "weapon",
+    "start": ["Ash", "Bitter", "Blood", "Bone", "Dawn", "Dusk", "Frost", "Gloom", "Grim", "Hollow", "Last", "Night", "Pale", "Red", "Silent", "Storm", "Widow", "Worm"],
+    "end": ["bite", "breaker", "cleaver", "edge", "fang", "kiss", "maker", "reaper", "sever", "sorrow", "song", "spite", "thorn", "tongue", "whisper", "word"]
+  },
+  {
+    "id": "ant",
+    "start": ["Aki", "Chi", "Dre", "Ezi", "Iri", "Kha", "Kri", "Myr", "Nix", "Ori", "Rhi", "Ski", "Tik", "Vri", "Xan", "Zhi"],
+    "end": ["dra", "ka", "lix", "mira", "na", "phe", "ra", "ris", "sha", "tara", "tha", "vex", "xa", "zara"]
+  },
+  {
+    "id": "slime",
+    "start": ["Bub", "Drip", "Gel", "Glo", "Jel", "Lum", "Mur", "Ooz", "Plo", "Pud", "Shim", "Vis", "Wob"],
+    "end": ["ba", "bi", "dle", "el", "fa", "lo", "mi", "na", "opo", "ra", "ru", "ula", "zu"]
+  },
+  {
+    // Families of the town.
+    "id": "family",
+    "start": ["Alder", "Barley", "Bell", "Birch", "Black", "Bram", "Brook", "Copper", "Dale", "Elder", "Fair", "Gold", "Green", "Hazel", "Hill", "Long", "Mill", "Oak", "Red", "Sand", "Silver", "Thistle", "Under", "Water", "White", "Winter"],
+    "end": ["born", "brook", "bush", "croft", "field", "foot", "hand", "hill", "hollow", "horn", "leaf", "man", "root", "shaw", "stone", "well", "wick", "wood"]
+  }
+]

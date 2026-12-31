@@ -1,0 +1,35 @@
+ISEKAI DUNGEON SIMULATOR
+Alpha 0.2
+
+START
+  Double-click "Isekai Dungeon Simulator.exe". Nothing has to be installed.
+  It needs 64-bit Windows 10 or 11.
+  Windows may warn you, because the program is new and not signed.
+  Keep all folders together. To move the game, move the whole folder.
+
+THE IDEA
+  The world runs by itself. Monsters hunt, have young, learn, evolve and
+  remember. People build a town above the dungeon and send adventurers down.
+  You watch, and stories happen. In God mode you can take part.
+
+KEYS
+  Left click            Open the card of a creature
+  Right drag, wheel     Move, zoom
+  Space, 1 2 3 4        Pause, speed
+  E                     Run until something important happens
+  F                     Follow the selected creature
+  Page Up, Page Down    Other floors
+  P  L  T  C  N         Creatures, chronicle, town, dungeon core, book
+  H                     God mode
+  M  G  Home            Mana, letters, whole floor
+  F1                    How to play
+  F5, F9, F11           Save, load, full screen
+  Escape                Close whatever is open
+
+YOUR WORLDS
+  The game saves every ten minutes and when you close it. The saves are in
+  %APPDATA%\Godot\app_userdata\Isekai Dungeon Simulator\saves
+
+MODS
+  Creatures, skills, items and worlds are plain text files. See MODDING.md.
+  Your own additions belong into game\mods.

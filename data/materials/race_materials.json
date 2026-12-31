@@ -1,0 +1,8 @@
+[
+  { "id": "wolf_pelt", "name": "Wolf Pelt", "value": 5, "description": "Still raises its hackles when a dog walks by." },
+  { "id": "moon_fang", "name": "Moon Fang", "value": 120, "description": "Grows and shrinks a little in the course of a month." },
+  { "id": "bear_hide", "name": "Bear Hide", "value": 14, "description": "Two people can sleep under it. One had to sleep in it first." },
+  { "id": "bear_claw", "name": "Bear Claw", "value": 9, "description": "As long as a hand. Buyers always hold theirs next to it." },
+  { "id": "spider_silk", "name": "Spider Silk", "value": 7, "description": "Lighter than a promise, and it holds longer." },
+  { "id": "orc_tusk", "name": "Orc Tusk", "value": 11, "description": "The rings carved into it are victories. Count them before you haggle." }
+]

@@ -1,0 +1,51 @@
+[
+  {
+    // Undead do not eat. Mana keeps them moving, and away from the ley lines they slowly fall apart.
+    "id": "skeleton", "name": "Skeleton", "lineage": "undead", "family": "undead", "undead": true, "uses_items": true,
+    "description": "Bones held together by mana. Attacks everything that lives. Slimes are its natural enemy.",
+    "pattern": { "name": "{0} Skeleton", "strength": 1.0, "endurance": 0.9, "agility": 0.85, "magic": 1.0, "mind": 0.5, "spirit": 0.8, "speed": 0.85, "keeps_items": true },
+    "symbol": "k", "color": "#e24d8b", "name_list": "goblin", "slayer_title": "Gravekeeper", "skills": ["undying"],
+    "attributes": { "strength": 8, "endurance": 7, "agility": 6, "magic": 3, "mind": 2, "spirit": 2 },
+    "speed": 2.4, "sight": 8, "max_energy": 80, "hunger_per_day": 14, "body_energy": 4, "can_rise": false, "drops": { "bone": 1, "grave_dust": 0.7 }, "mana_affinity": 1.5,
+    "hates_living": true, "bound_to_mana": 0.95, "enemies": ["slime"], "life_drain": 0.25, "maturity_days": 0.01, "lifespan_days": 400,
+    "diet": { "mana": 17, "prey": { "rat": 0.5, "goblin": 1.0, "ant": 0.5, "people": 1.0, "dragon": 0.6 } },
+    "reproduction": { "mode": "none", "crowd_radius": 8 }
+  },
+  {
+    "id": "zombie", "copy_from": "skeleton", "name": "Zombie", "uses_items": false,
+    "pattern": { "name": "{0} Zombie", "strength": 1.2, "endurance": 1.45, "agility": 0.5, "magic": 0.7, "mind": 0.3, "spirit": 0.6, "speed": 0.6, "keeps_items": false },
+    "description": "A body that has not noticed its own death. Slow, strong and always hungry.",
+    "symbol": "Z", "body_energy": 30,
+    "attributes": { "strength": 10, "endurance": 11, "agility": 3, "mind": 1 },
+    "speed": 1.8, "lifespan_days": 60, "hunger_per_day": 16,
+    "diet": { "corpses": 0.6 }
+  },
+  {
+    "id": "skeleton_knight", "copy_from": "skeleton", "pattern": null, "name": "Skeleton Knight", "tier": 1,
+    "description": "Remembers how to fight, but not for whom.",
+    "symbol": "K", "slayer_title": "Knightfall", "level_cap": 20,
+    "attributes": { "strength": 17, "endurance": 16, "agility": 10, "magic": 4, "mind": 8, "spirit": 5 },
+    "speed": 2.8, "max_energy": 120
+  },
+  {
+    "id": "death_knight", "copy_from": "skeleton_knight", "name": "Death Knight", "tier": 2,
+    "description": "The memory of its last battle has become its whole world. It never loses that battle again.",
+    "symbol": "D", "slayer_title": "Knightbreaker", "level_cap": 35,
+    "attributes": { "strength": 26, "endurance": 28, "agility": 13, "magic": 10, "mind": 14, "spirit": 10 },
+    "speed": 3.1, "sight": 10, "max_energy": 170, "bound_to_mana": 0.8, "drops": { "bone": 2, "grave_dust": 4 }
+  },
+  {
+    "id": "wraith", "skills": ["cold_hearth"], "copy_from": "skeleton", "pattern": null, "name": "Wraith", "tier": 1, "uses_items": false,
+    "description": "What remains when even the bones have given up. Blades find little to hit.",
+    "symbol": "w", "slayer_title": "Wraithbane", "level_cap": 20, "body_energy": 1,
+    "attributes": { "strength": 8, "endurance": 11, "agility": 17, "magic": 14, "mind": 8, "spirit": 16 },
+    "speed": 3.6, "sight": 11, "bound_to_mana": 0.8, "life_drain": 0.5, "drops": { "grave_dust": 3 }
+  },
+  {
+    "id": "lich", "copy_from": "skeleton", "pattern": null, "name": "Lich", "tier": 3,
+    "description": "It traded everything it was for more time, and is still counting it.",
+    "symbol": "L", "slayer_title": "Lichbane", "level_cap": 50,
+    "attributes": { "strength": 13, "endurance": 26, "agility": 10, "magic": 34, "mind": 42, "spirit": 34 },
+    "speed": 2.6, "sight": 12, "max_energy": 220, "lifespan_days": 4000, "bound_to_mana": 0.8, "drops": { "bone": 1, "grave_dust": 8, "mana_crystal": 3 }
+  }
+]

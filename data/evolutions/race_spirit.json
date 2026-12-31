@@ -1,0 +1,14 @@
+[
+  // Spirits grow by becoming one with other parts of themselves. "reunited" counts them.
+  { "id": "wisp_to_spirit", "from": "wisp", "to": "spirit", "level": 5, "deeds": { "reunited": 1 } },
+  { "id": "wisp_to_spirit_alone", "from": "wisp", "to": "spirit", "level": 8, "deeds": { "mana_days": 40 }, "weight": 0.6 },
+  { "id": "spirit_to_high", "from": "spirit", "to": "high_spirit", "level": 9, "deeds": { "reunited": 3 }, "min_core": 2 },
+  { "id": "high_to_great_spirit", "from": "high_spirit", "to": "spirit_lord", "level": 15, "deeds": { "reunited": 6 }, "min_core": 3, "grants": ["elder_presence"] },
+  { "id": "spirit_lord_to_monarch", "from": "spirit_lord", "to": "spirit_monarch", "level": 26, "deeds": { "reunited": 12 }, "min_core": 4, "grants": ["first_word"] },
+
+  // Elementals only need more of what they are.
+  { "id": "mote_to_elemental", "from": "elemental_mote", "to": "elemental", "level": 5, "deeds": { "mana_days": 12 } },
+  { "id": "elemental_to_greater", "from": "elemental", "to": "greater_elemental", "level": 10, "min_core": 3, "parts": { "essence_core": 2 } },
+  { "id": "greater_to_prince", "from": "greater_elemental", "to": "elemental_prince", "level": 16, "min_core": 4, "deeds": { "kills": 60 }, "grants": ["elder_presence"] },
+  { "id": "prince_to_sovereign", "from": "elemental_prince", "to": "elemental_sovereign", "level": 28, "min_core": 5, "parts": { "essence_core": 7 }, "deeds": { "kills": 160 } }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "centipede", "name": "Centipede", "lineage": "centipede", "family": "insect",
+    "description": "Lives alone under the only stone you were about to pick up.",
+    "symbol": "c", "color": "#b8503a", "name_list": "centipede", "slayer_title": "Legcounter", "skills": ["one_hundred_feet"],
+    "attributes": { "strength": 8, "endurance": 8, "agility": 9, "magic": 1, "mind": 3, "spirit": 2 },
+    "speed": 3.2, "sight": 7, "max_energy": 85, "hunger_per_day": 7, "body_energy": 26, "camouflage": 0.7, "uses_burrows": true, "rests_in_burrows": true, "can_rise": false, "social": 0,
+    "drops": { "chitin": 0.8, "venom_gland": 0.2 }, "maturity_days": 9, "lifespan_days": 170,
+    "forms": { "how": "drift", "per_day": 0.06, "most": 4, "count_min": 2, "count_max": 2, "from_floor": 2 },
+    "diet": { "corpses": 0.6, "prey": { "rat": 1.0, "insect": 0.7, "beetle": 0.25, "wasp": 0.1, "beast": 0.5, "slime": 0.15, "goblin": 0.25, "people": 0.3 } },
+    "hunted_by": { "goblin": 0.25, "people": 0.2, "dragon": 0.4, "undead": 0.3, "ant": 0.5, "beast": 0.4, "rat": 0 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 4, "gestation_days": 4, "cooldown_days": 24, "min_energy": 0.7, "crowd_limit": 2, "crowd_radius": 22 }
+  },
+  {
+    "id": "venom_centipede", "copy_from": "centipede", "forms": null, "name": "Venom Centipede", "tier": 1, "offspring": "centipede", "level_cap": 20,
+    "description": "Bright red, so that nobody can say they were not warned.",
+    "symbol": "v", "slayer_title": "Drinker of Antidotes", "skills": ["one_hundred_feet", "cold_fangs"],
+    "attributes": { "strength": 13, "endurance": 13, "agility": 14, "magic": 3, "mind": 6, "spirit": 5 },
+    "speed": 3.6, "sight": 8, "max_energy": 105, "hunger_per_day": 10, "body_energy": 44, "camouflage": 0.4, "lifespan_days": 260, "drops": { "chitin": 1.5, "venom_gland": 1 }
+  },
+  {
+    "id": "tunnel_centipede", "copy_from": "centipede", "forms": null, "name": "Tunnel Centipede", "tier": 1, "offspring": "centipede", "level_cap": 20,
+    "description": "New corridor? No. That is only where it has been.",
+    "symbol": "u", "slayer_title": "Tunnelsealer", "skills": ["one_hundred_feet", "asks_the_floor"],
+    "attributes": { "strength": 16, "endurance": 17, "agility": 10, "magic": 1, "mind": 5, "spirit": 5 },
+    "speed": 3.0, "max_energy": 120, "hunger_per_day": 11, "body_energy": 60, "lifespan_days": 280, "drops": { "chitin": 2.5, "iron_ore": 0.5 }
+  },
+  {
+    "id": "hundred_blades", "copy_from": "venom_centipede", "name": "Hundred Blades", "tier": 2, "level_cap": 35,
+    "description": "Runs past you once. You have time to wonder why it did not stop.",
+    "symbol": "X", "slayer_title": "Who Counted to a Hundred", "skills": ["one_hundred_feet", "hundred_small_appointments"],
+    "attributes": { "strength": 27, "endurance": 25, "agility": 26, "magic": 6, "mind": 13, "spirit": 12 },
+    "speed": 4.4, "sight": 10, "max_energy": 160, "hunger_per_day": 18, "body_energy": 100, "lifespan_days": 460, "drops": { "chitin": 6, "venom_gland": 1.5 }
+  },
+  {
+    "id": "abyss_centipede", "copy_from": "hundred_blades", "name": "Abyss Centipede", "tier": 3, "level_cap": 50,
+    "description": "The front of it arrived on Tuesday.",
+    "symbol": "A", "slayer_title": "Who Saw the Other End", "skills": ["one_hundred_feet", "hundred_small_appointments", "no_other_end"],
+    "attributes": { "strength": 56, "endurance": 58, "agility": 36, "magic": 24, "mind": 28, "spirit": 28 },
+    "speed": 4.8, "sight": 13, "max_energy": 330, "hunger_per_day": 34, "body_energy": 320, "camouflage": 0.6, "uses_burrows": false, "rests_in_burrows": false, "lifespan_days": 2400, "drops": { "chitin": 16, "venom_gland": 4, "mana_crystal": 3 }
+  }
+]

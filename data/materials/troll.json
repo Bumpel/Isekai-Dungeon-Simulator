@@ -1,0 +1,4 @@
+[
+  { "id": "troll_heartstone", "name": "Troll Heartstone", "value": 60, "description": "Beats once an hour. Do not wait for it." },
+  { "id": "gold_nugget", "name": "Gold Nugget", "value": 18, "description": "Somebody's toll." }
+]

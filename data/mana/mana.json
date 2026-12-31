@@ -1,0 +1,21 @@
+[
+  // Every ley line carries pure mana or one of these. "effects" count for everyone inside, "attuned" stays with those it has shaped.
+  { "id": "fire", "name": "Fire", "color": "#ff7a3c", "moss_growth": 0.65, "harm_per_day": 0.12, "undead_harm_per_day": 0.1,
+    "description": "The air shimmers and the stone is hot. Little grows here, and what lives here burns brighter.",
+    "effects": { "damage": 0.06 }, "undead_effects": {}, "attuned": { "damage": 0.12, "fire_resistance": 0.6, "hunger": 0.05 }, "skill": "ember_burst" },
+  { "id": "water", "name": "Water", "color": "#45a6ff", "moss_growth": 1.5,
+    "description": "Everything drips. Moss grows thick, and wounds close faster.",
+    "effects": { "regeneration": 0.4 }, "undead_effects": { "speed": -0.05 }, "attuned": { "regeneration": 0.4, "max_hp": 0.08, "fire_resistance": 0.2 }, "skill": "water_lance" },
+  { "id": "earth", "name": "Earth", "color": "#b98a4e",
+    "description": "Heavy and quiet. Skin turns hard as stone.",
+    "effects": { "armor": 0.4 }, "undead_effects": { "armor": 0.4 }, "attuned": { "armor": 0.9, "endurance": 0.08, "speed": -0.03, "dig": 0.15 }, "skill": "stone_shot" },
+  { "id": "wind", "name": "Wind", "color": "#a6ecd2",
+    "description": "A draught that never ends. Steps become light.",
+    "effects": { "speed": 0.08 }, "undead_effects": { "speed": 0.04 }, "attuned": { "speed": 0.1, "dodge": 0.05 }, "skill": "wind_blade" },
+  { "id": "light", "name": "Light", "color": "#ffe9a3", "moss_growth": 1.25, "undead_harm_per_day": 0.6, "rising": 0, "weight": 0.7,
+    "description": "A warm glow without a source. The dead do not rise here, and undead burn.",
+    "effects": { "regeneration": 0.3, "spirit": 0.1 }, "undead_effects": { "damage": -0.2 }, "attuned": { "spirit": 0.2, "undead_ward": 0.3, "regeneration": 0.2 }, "skill": "light_lance" },
+  { "id": "dark", "name": "Dark", "color": "#9a5cff", "moss_growth": 0.75, "harm_per_day": 0.05, "rising": 2.5, "weight": 0.7,
+    "description": "Cold shadows that move on their own. Corpses do not stay down for long.",
+    "effects": { "stealth": 0.08, "regeneration": -0.3 }, "undead_effects": { "damage": 0.5, "max_hp": 0.3, "armor": 1.2, "regeneration": 2 }, "attuned": { "stealth": 0.12, "fear": 0.12, "magic": 0.1 }, "skill": "shadow_bolt" }
+]

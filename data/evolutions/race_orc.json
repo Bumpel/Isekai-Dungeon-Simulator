@@ -1,0 +1,16 @@
+[
+  // Orcs. Raiders are made by fighting, shamans by mana, leaders by those who follow them.
+  { "id": "orc_to_raider", "from": "orc", "to": "orc_raider", "level": 7, "deeds": { "kills": 12 }, "weight": 1.4, "bravery": 0.4 },
+  { "id": "orc_to_shaman", "from": "orc", "to": "orc_shaman", "level": 7, "skills": { "mana_sense": 2 }, "weight": 0.8, "bravery": -0.4, "grants": ["healing_touch"] },
+  { "id": "raider_to_berserker", "from": "orc_raider", "to": "orc_berserker", "level": 6, "deeds": { "near_death": 1, "kills": 40 }, "bravery": 0.8, "grants": ["red_haze"] },
+  { "id": "raider_to_chieftain", "from": "orc_raider", "to": "orc_chieftain", "level": 7, "deeds": { "followers": 45 }, "weight": 1.5, "grants": ["war_drum_heart"] },
+  { "id": "shaman_to_spiritcaller", "from": "orc_shaman", "to": "orc_spiritcaller", "level": 7, "deeds": { "deaths_witnessed": 3 }, "skills": { "mana_control": 1 }, "grants": ["ghost_axe"] },
+  { "id": "berserker_to_high_orc", "from": "orc_berserker", "to": "high_orc", "level": 14, "deeds": { "kills": 160 }, "min_core": 3, "grants": ["avalanche_of_one"] },
+  { "id": "spiritcaller_to_high_orc", "from": "orc_spiritcaller", "to": "high_orc", "level": 15, "deeds": { "skills_used": 100 }, "min_core": 3, "grants": ["mana_heart"] },
+  { "id": "chieftain_to_warchief", "from": "orc_chieftain", "to": "orc_warchief", "level": 14, "deeds": { "followers": 160 }, "parts": { "tusks": 3 }, "grants": ["under_one_banner"] },
+  { "id": "orcs_to_overlord", "from_any": ["high_orc", "orc_warchief"], "to": "orc_overlord", "level": 26, "deeds": { "followers": 450, "kills": 350 }, "min_core": 4, "grants": ["dread_aura"] },
+  // Dead orcs find their way into the forms that dead soldiers have.
+  { "id": "orc_bones_to_knight", "from": "skeleton", "origin": ["orc"], "to": "skeleton_knight", "level": 6, "deeds": { "kills": 15 } },
+  { "id": "dead_orc_to_ghoul", "from": "zombie", "origin": ["orc"], "to": "ghoul", "level": 6, "deeds": { "kills": 12 } },
+  { "id": "dead_orc_to_wraith", "from_any": ["skeleton", "zombie"], "origin": ["orc_shaman", "orc_spiritcaller"], "to": "wraith", "level": 7, "attuned": "dark", "weight": 2, "grants": ["shadow_bolt"] }
+]

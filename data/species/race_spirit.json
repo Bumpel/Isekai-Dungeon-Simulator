@@ -1,0 +1,43 @@
+[
+  // Spirits. Each is a part of one concept, such as time or fire. For every concept there is only one spirit in the world, but it has
+  // split itself again and again. Parts that meet become one again. See data/concepts and Sim/World.Spirits.cs.
+  {
+    "id": "wisp", "name": "Wisp", "lineage": "spirit", "family": "spirit", "conceptual": true, "concept_name": "Wisp of {0}",
+    "description": "A thought that the world had, and did not finish.",
+    "symbol": "'", "color": "#7fd8e6", "name_list": "spirit", "slayer_title": "Wispcatcher", "can_rise": false, "bloodless": true,
+    "skills": ["bodiless"], "forms": { "how": "mana", "mana": "", "min_mana": 0.7, "per_day": 0.16, "most": 14, "count_min": 1, "count_max": 2 },
+    "attributes": { "strength": 4, "endurance": 7, "agility": 14, "magic": 10, "mind": 6, "spirit": 10 },
+    "speed": 3.0, "sight": 9, "max_energy": 50, "hunger_per_day": 12, "body_energy": 3, "mana_affinity": 1.5, "social": 0.4,
+    "drops": { "spirit_essence": 0.6 }, "maturity_days": 4, "lifespan_days": 400,
+    "hunted_by": { "people": 0.05, "dragon": 0.2 },
+    "diet": { "mana": 40 },
+    "reproduction": { "mode": "none", "crowd_limit": 6, "crowd_radius": 4 }
+  },
+  {
+    "id": "spirit", "copy_from": "wisp", "name": "Lesser Spirit", "concept_name": "Lesser Spirit of {0}", "tier": 1, "level_cap": 20, "offspring": "wisp", "forms": null,
+    "description": "It has found out what it is. It is still finding out what to do about it.",
+    "symbol": "s", "slayer_title": "Spiritbane", "skills": ["bodiless", "spirit_surge"],
+    "attributes": { "strength": 9, "endurance": 14, "agility": 16, "magic": 19, "mind": 15, "spirit": 21 },
+    "speed": 3.1, "sight": 10, "max_energy": 90, "hunger_per_day": 24, "body_energy": 4, "lifespan_days": 1200, "drops": { "spirit_essence": 1.5 },
+    "diet": { "mana": 75 }
+  },
+  {
+    "id": "high_spirit", "copy_from": "spirit", "name": "Spirit", "concept_name": "Spirit of {0}", "tier": 2, "level_cap": 35,
+    "description": "People build small shrines for these, and leave rice cakes, and never ask who eats them.",
+    "symbol": "S", "slayer_title": "Shrinebreaker", "attributes": { "strength": 18, "endurance": 28, "agility": 23, "magic": 38, "mind": 32, "spirit": 42 },
+    "speed": 3.2, "sight": 12, "max_energy": 150, "hunger_per_day": 45, "body_energy": 7, "lifespan_days": 8000, "drops": { "spirit_essence": 4, "mana_crystal": 1 },
+    "diet": { "mana": 170 }
+  },
+  {
+    "id": "spirit_lord", "copy_from": "high_spirit", "name": "Great Spirit", "concept_name": "Great Spirit of {0}", "tier": 3, "level_cap": 50,
+    "description": "It was asked for its name and answered with a landslide, politely.",
+    "symbol": "L", "slayer_title": "Bane of the Great Spirit", "attributes": { "strength": 36, "endurance": 60, "agility": 32, "magic": 72, "mind": 56, "spirit": 74 },
+    "speed": 3.3, "sight": 14, "max_energy": 260, "body_energy": 14, "lifespan_days": 40000, "drops": { "spirit_essence": 8, "mana_crystal": 4 }
+  },
+  {
+    "id": "spirit_monarch", "copy_from": "spirit_lord", "name": "The Concept Itself", "concept_name": "{0} Itself", "tier": 4, "level_cap": 75, "only_one": true,
+    "description": "Every part of it has come home. There is nobody left whom it could ask for directions.",
+    "symbol": "M", "slayer_title": "Who Ended It", "attributes": { "strength": 66, "endurance": 104, "agility": 50, "magic": 134, "mind": 120, "spirit": 140 },
+    "speed": 3.8, "sight": 18, "max_energy": 460, "body_energy": 24, "lifespan_days": 400000, "drops": { "spirit_essence": 18, "mana_crystal": 12 }
+  }
+]

@@ -1,0 +1,51 @@
+[
+  {
+    // A living ceiling. Bats pick insects out of the dark and lick the moss off the walls between them.
+    "id": "bat", "name": "Bat", "lineage": "bat", "family": "beast",
+    "description": "The ceiling has just moved. All of it.",
+    "symbol": "v", "color": "#6d5a78", "name_list": "bat", "slayer_title": "Batswatter", "skills": ["leathern_flutter"],
+    "attributes": { "strength": 3, "endurance": 3, "agility": 14, "magic": 1, "mind": 3, "spirit": 2 },
+    "speed": 4.4, "sight": 9, "max_energy": 36, "hunger_per_day": 9, "body_energy": 13, "camouflage": 0.3, "social": 0.8,
+    "drops": { "bat_wing": 0.8 }, "maturity_days": 5, "lifespan_days": 90,
+    "diet": { "moss": 0.6, "corpses": 0.3, "prey": { "insect": 0.8, "ant": 0.2, "rat": 0.2, "rabbit": 0.2 } },
+    "hunted_by": { "goblin": 0.28, "wolf": 0.2, "orc": 0.2, "bear": 0.2, "spider": 0.5, "dragon": 0.4, "people": 0.2, "undead": 0.3, "demon": 0.4, "snapvine": 0.8, "strangler_vine": 0.7, "dire_rat": 0.4, "plague_rat": 0.4, "behemoth_rat": 0.3, "plague_lord": 0.3 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 2, "gestation_days": 2, "cooldown_days": 14, "min_energy": 0.7, "crowd_limit": 4, "crowd_radius": 22 }
+  },
+  {
+    "id": "blood_bat", "copy_from": "bat", "name": "Blood Bat", "tier": 1, "offspring": "bat", "level_cap": 20,
+    "description": "Very polite. It waits until you are asleep.",
+    "symbol": "b", "slayer_title": "Neckguard", "skills": ["leathern_flutter", "small_red_thirst"], "life_drain": 0.3, "drops": { "bat_wing": 1.5 },
+    "attributes": { "strength": 9, "endurance": 8, "agility": 18, "magic": 3, "mind": 6, "spirit": 6 },
+    "speed": 4.6, "sight": 10, "max_energy": 60, "hunger_per_day": 13, "body_energy": 24, "lifespan_days": 190,
+    "diet": { "corpses": 0.6, "prey": { "rat": 0.8, "rabbit": 0.8, "deer": 0.15, "boar": 0.1, "goblin": 0.2, "people": 0.4 } }
+  },
+  {
+    "id": "echo_bat", "copy_from": "bat", "name": "Echo Bat", "tier": 1, "offspring": "bat", "level_cap": 20,
+    "description": "Shouts at the dark, and the dark tells it everything.",
+    "symbol": "e", "slayer_title": "Silencer", "skills": ["leathern_flutter", "map_made_of_echoes"], "drops": { "bat_wing": 1.5 },
+    "attributes": { "strength": 6, "endurance": 7, "agility": 21, "magic": 7, "mind": 10, "spirit": 8 },
+    "speed": 4.8, "sight": 13, "max_energy": 56, "hunger_per_day": 11, "body_energy": 20, "lifespan_days": 210,
+    "diet": { "prey": { "rat": 0.4, "rabbit": 0.4 } }
+  },
+  {
+    "id": "night_duke", "copy_from": "blood_bat", "name": "Night Duke", "tier": 2, "level_cap": 35,
+    "description": "Hangs in the great hall by its feet and finds the guests upside down.",
+    "symbol": "D", "slayer_title": "Uninvited Guest", "skills": ["leathern_flutter", "small_red_thirst", "midnight_manners"], "life_drain": 0.5, "drops": { "bat_wing": 3, "bone": 1 },
+    "attributes": { "strength": 22, "endurance": 20, "agility": 29, "magic": 14, "mind": 19, "spirit": 18 },
+    "speed": 4.8, "sight": 12, "max_energy": 120, "hunger_per_day": 20, "body_energy": 60, "lifespan_days": 700
+  },
+  {
+    "id": "storm_wing", "copy_from": "echo_bat", "name": "Storm Wing", "tier": 2, "level_cap": 35,
+    "description": "The draught in this tunnel has teeth.",
+    "symbol": "S", "slayer_title": "Galebreaker", "skills": ["leathern_flutter", "gust_from_nowhere"], "drops": { "bat_wing": 3, "mana_crystal": 0.5 },
+    "attributes": { "strength": 17, "endurance": 18, "agility": 35, "magic": 25, "mind": 17, "spirit": 18 },
+    "speed": 5.4, "sight": 14, "max_energy": 110, "hunger_per_day": 17, "body_energy": 50, "mana_affinity": 1.6, "lifespan_days": 600
+  },
+  {
+    "id": "lord_of_the_roost", "copy_from": "night_duke", "name": "Lord of the Roost", "tier": 3, "level_cap": 50,
+    "description": "When it opens its wings, evening falls on the whole floor.",
+    "symbol": "L", "slayer_title": "Who Let the Morning In", "skills": ["leathern_flutter", "small_red_thirst", "court_of_ten_thousand"], "drops": { "bat_wing": 8, "bone": 3, "mana_crystal": 1.5 },
+    "attributes": { "strength": 46, "endurance": 44, "agility": 48, "magic": 38, "mind": 42, "spirit": 42 },
+    "speed": 5.2, "sight": 16, "max_energy": 220, "hunger_per_day": 30, "body_energy": 130, "lifespan_days": 5000
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "id": "emberborn",
+    "name": "the Emberborn",
+    "description": "A family whose eyes glow like coals once its power awakens.",
+    "only_for": ["goblin"],
+    "start_carriers": 2,
+    "stages": [
+      { "skill": "ember_sight", "deed": "near_death", "amount": 1, "min_blood": 0.25 },
+      { "skill": "ember_sight_2", "deed": "deaths_witnessed", "amount": 15, "min_blood": 0.5 },
+      { "skill": "ember_sight_3", "deed": "strong_kills", "amount": 12, "min_blood": 0.75 }
+    ]
+  },
+  {
+    "id": "stonevow",
+    "name": "the Stonevow",
+    "description": "A family that swore never to run. Its skin remembers the oath.",
+    "only_for": ["goblin"],
+    "start_carriers": 2,
+    "stages": [
+      { "skill": "stone_vow", "deed": "hurt", "amount": 2, "min_blood": 0.25 },
+      { "skill": "stone_vow_2", "deed": "hurt", "amount": 8, "min_blood": 0.6 }
+    ]
+  },
+  {
+    "id": "veyr",
+    "name": "House Veyr",
+    "description": "Humans whose eyes can see the flow of mana, and in the end unravel it. Every generation pays for it with its sight.",
+    "only_for": ["human"],
+    "stages": [
+      { "skill": "ember_sight", "deed": "near_death", "amount": 1, "min_blood": 0.25 },
+      { "skill": "ember_sight_2", "deed": "kills", "amount": 40, "min_blood": 0.5 },
+      { "skill": "ember_sight_3", "deed": "strong_kills", "amount": 10, "min_blood": 0.7 }
+    ]
+  }
+]

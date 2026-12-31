@@ -1,0 +1,6 @@
+{
+  // An existing id changes only what is written here. Goblins now also hunt spiders,
+  // but values below 0.3 mean "only when very hungry".
+  "id": "goblin",
+  "diet": { "prey": { "cave_spider": 0.1 } }
+}

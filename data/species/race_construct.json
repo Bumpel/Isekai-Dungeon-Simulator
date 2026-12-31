@@ -1,0 +1,70 @@
+[
+  // Constructs have no hunger except for mana, and stay where it flows. They attack intruders, because that is what they are for.
+  {
+    "id": "clay_golem", "name": "Clay Golem", "lineage": "construct", "family": "construct", "bloodless": true, "can_rise": false,
+    "description": "Still has the fingerprints of the dungeon on its back.",
+    "symbol": "c", "color": "#b08a63", "name_list": "construct", "slayer_title": "Potbreaker",
+    "skills": ["no_heart"], "forms": { "how": "built", "min_mana": 0.7, "per_day": 0.1, "most": 9, "from_floor": 2, "cost": 90 },
+    "attributes": { "strength": 11, "endurance": 16, "agility": 4, "magic": 4, "mind": 3, "spirit": 4 },
+    "speed": 1.9, "sight": 8, "max_energy": 90, "hunger_per_day": 12, "body_energy": 6, "bound_to_mana": 0.65, "hates_living": true, "mana_affinity": 1.5,
+    "drops": { "golem_core": 0.3 }, "maturity_days": 1, "lifespan_days": 600,
+    "hunted_by": { "people": 0.5 },
+    "diet": { "mana": 32, "prey": { "people": 0.5 } },
+    "reproduction": { "mode": "none", "crowd_limit": 6, "crowd_radius": 5 }
+  },
+  {
+    "id": "living_armor", "copy_from": "clay_golem", "name": "Living Armor", "uses_items": true,
+    "description": "Nobody is inside. It checks every evening.",
+    "symbol": "m", "color": "#9aa6b8", "slayer_title": "Tinbreaker",
+    "forms": { "how": "mana", "mana": "dark", "min_mana": 0.85, "per_day": 0.05, "most": 9, "from_floor": 2, "cost": 0 },
+    "attributes": { "strength": 10, "endurance": 13, "agility": 8, "magic": 4, "mind": 4, "spirit": 6 },
+    "speed": 2.6, "drops": { "golem_core": 0.2, "iron_ore": 2 }
+  },
+  {
+    "id": "stone_golem", "copy_from": "clay_golem", "name": "Stone Golem", "tier": 1, "level_cap": 20,
+    "description": "The clay cracked, and something harder was standing underneath.",
+    "symbol": "g", "slayer_title": "Stonebreaker", "forms": { "per_day": 0.02, "most": 6, "from_floor": 5, "cost": 200 },
+    "attributes": { "strength": 19, "endurance": 28, "agility": 5, "magic": 6, "mind": 5, "spirit": 7 },
+    "max_energy": 140, "hunger_per_day": 20, "lifespan_days": 2000, "drops": { "golem_core": 0.8 },
+    "diet": { "mana": 70 }
+  },
+  {
+    "id": "haunted_armor", "copy_from": "living_armor", "name": "Haunted Armor", "tier": 1, "level_cap": 20, "forms": null,
+    "description": "It has begun to remember a duel, and does not like how it ends.",
+    "symbol": "a", "slayer_title": "Mailbreaker", "skills": ["no_heart", "remembered_drill"],
+    "attributes": { "strength": 18, "endurance": 21, "agility": 13, "magic": 10, "mind": 9, "spirit": 13 },
+    "speed": 2.9, "max_energy": 130, "hunger_per_day": 20, "lifespan_days": 2000, "drops": { "golem_core": 0.6, "iron_ore": 3 },
+    "diet": { "mana": 70 }
+  },
+  {
+    "id": "iron_golem", "copy_from": "stone_golem", "name": "Iron Golem", "tier": 2, "level_cap": 35, "forms": null,
+    "description": "Rings like a bell when struck. The bell strikes back.",
+    "symbol": "I", "color": "#8f98a3", "slayer_title": "Ironbreaker", "attributes": { "strength": 36, "endurance": 45, "agility": 7, "magic": 8, "mind": 8, "spirit": 11 },
+    "speed": 1.8, "max_energy": 220, "lifespan_days": 9000, "drops": { "golem_core": 1.5, "iron_ore": 8 }
+  },
+  {
+    "id": "crystal_golem", "copy_from": "stone_golem", "name": "Crystal Golem", "tier": 2, "level_cap": 35, "forms": null,
+    "description": "Mana grew through the cracks until there was more mana than golem.",
+    "symbol": "C", "color": "#8fc7e8", "slayer_title": "Prismbreaker", "skills": ["no_heart", "crystal_beam"], "mana_affinity": 3,
+    "attributes": { "strength": 23, "endurance": 36, "agility": 9, "magic": 31, "mind": 14, "spirit": 23 },
+    "speed": 2.0, "sight": 10, "max_energy": 200, "lifespan_days": 9000, "drops": { "golem_core": 1.5, "mana_crystal": 3 }
+  },
+  {
+    "id": "cursed_champion", "copy_from": "haunted_armor", "name": "Cursed Champion", "tier": 2, "level_cap": 35,
+    "description": "It won. Nobody told it that the tournament is over.",
+    "symbol": "X", "color": "#7d6f9c", "slayer_title": "Championsbane", "attributes": { "strength": 34, "endurance": 34, "agility": 21, "magic": 18, "mind": 18, "spirit": 21 },
+    "speed": 3.1, "sight": 10, "max_energy": 190, "lifespan_days": 9000, "drops": { "golem_core": 1.2, "iron_ore": 5 }
+  },
+  {
+    "id": "ancient_guardian", "copy_from": "iron_golem", "name": "Ancient Guardian", "tier": 3, "level_cap": 50,
+    "description": "The door it guards is gone. So is the wall. It is still on duty.",
+    "symbol": "A", "color": "#a99f7c", "slayer_title": "Bane of the Ancient Guardian", "attributes": { "strength": 62, "endurance": 88, "agility": 13, "magic": 34, "mind": 34, "spirit": 42 },
+    "speed": 2.1, "sight": 12, "max_energy": 380, "lifespan_days": 90000, "drops": { "golem_core": 4, "iron_ore": 8, "mana_crystal": 2 }
+  },
+  {
+    "id": "colossus_of_ages", "copy_from": "ancient_guardian", "name": "Colossus of Ages", "tier": 4, "level_cap": 75,
+    "description": "Someone built it to outlast the world. So far it is ahead.",
+    "symbol": "O", "slayer_title": "Bane of the Colossus", "attributes": { "strength": 118, "endurance": 172, "agility": 14, "magic": 60, "mind": 58, "spirit": 78 },
+    "speed": 2.0, "sight": 14, "max_energy": 700, "lifespan_days": 900000, "drops": { "golem_core": 10, "iron_ore": 20, "mana_crystal": 8 }
+  }
+]

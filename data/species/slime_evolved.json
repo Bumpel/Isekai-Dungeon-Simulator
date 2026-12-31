@@ -1,0 +1,38 @@
+[
+  {
+    "id": "acid_slime", "copy_from": "slime", "name": "Acid Slime", "lineage": "slime", "tier": 1, "offspring": "slime",
+    "description": "Has dissolved so many bodies that it became acid itself.",
+    "symbol": "a", "slayer_title": "Acidproof",
+    "attributes": { "strength": 9, "endurance": 20, "agility": 4, "magic": 6, "mind": 3, "spirit": 5 },
+    "speed": 1.6, "max_energy": 90, "lifespan_days": 240, "level_cap": 20
+  },
+  {
+    "id": "mana_slime", "copy_from": "slime", "name": "Mana Slime", "lineage": "slime", "tier": 1, "offspring": "slime",
+    "description": "Glows softly with stored mana and mends its kin.",
+    "symbol": "m", "slayer_title": "Glowbreaker",
+    "attributes": { "strength": 5, "endurance": 18, "agility": 3, "magic": 14, "mind": 5, "spirit": 12 },
+    "max_energy": 80, "lifespan_days": 280, "level_cap": 20
+  },
+  {
+    "id": "chimera_slime", "copy_from": "slime", "name": "Chimera Slime", "lineage": "slime", "tier": 2, "offspring": "slime",
+    "description": "Carries pieces of everyone it has ever absorbed. Nobody knows what it will become.",
+    "symbol": "X", "slayer_title": "Chimera Slayer",
+    "attributes": { "strength": 16, "endurance": 28, "agility": 10, "magic": 14, "mind": 16, "spirit": 14 },
+    "speed": 2.6, "sight": 9, "max_energy": 140, "hunger_per_day": 20, "lifespan_days": 600, "level_cap": 35
+  },
+  {
+    "id": "crystal_slime", "copy_from": "mana_slime", "name": "Crystal Slime", "tier": 2,
+    "description": "Its core has grown through its whole body. Blades break on it.",
+    "symbol": "C", "slayer_title": "Crystalbreaker",
+    "attributes": { "strength": 12, "endurance": 34, "agility": 4, "magic": 24, "mind": 14, "spirit": 22 },
+    "max_energy": 130, "lifespan_days": 700, "level_cap": 35
+  },
+  {
+    "id": "elemental_slime", "copy_from": "slime", "name": "Elemental Slime", "lineage": "slime", "tier": 1, "offspring": "slime",
+    "element_name": "{0} Slime",
+    "description": "Has drunk one kind of mana for so long that it became a living piece of it.",
+    "symbol": "e", "slayer_title": "Elementbreaker",
+    "attributes": { "strength": 8, "endurance": 19, "agility": 5, "magic": 14, "mind": 5, "spirit": 10 },
+    "speed": 1.8, "max_energy": 85, "lifespan_days": 280, "level_cap": 20, "drops": { "slime_gel": 2, "mana_crystal": 0.4 }
+  }
+]

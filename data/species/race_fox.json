@@ -1,0 +1,44 @@
+[
+  {
+    // Small hunters with large plans. They keep rats and rabbits awake at night.
+    "id": "fox", "name": "Fox", "lineage": "fox", "family": "beast",
+    "description": "It was never here, and you never owned a chicken.",
+    "symbol": "f", "color": "#d9772f", "name_list": "fox", "slayer_title": "Foxcatcher", "skills": ["second_thought"],
+    "attributes": { "strength": 5.5, "endurance": 5, "agility": 13, "magic": 2, "mind": 9, "spirit": 5 },
+    "speed": 3.9, "sight": 11, "max_energy": 95, "hunger_per_day": 11, "body_energy": 35, "camouflage": 0.5, "uses_burrows": true, "social": 0.2,
+    "drops": { "fox_tail": 0.8, "bone": 0.7 }, "maturity_days": 8, "lifespan_days": 170,
+    "diet": { "moss": 0.1, "corpses": 0.7, "prey": { "rabbit": 1.0, "rat": 0.8, "bat": 0.6, "insect": 0.3, "ant": 0.2 } },
+    "hunted_by": { "goblin": 0.2, "wolf": 0.2, "orc": 0.15, "bear": 0.2, "spider": 0.15, "dragon": 0.4, "people": 0.2, "undead": 0.4, "demon": 0.3, "strangler_vine": 0.5, "ant_soldier": 0.35, "ant_vanguard": 0.35, "ant_colossus": 0.35, "ant_stinger": 0.35, "venom_lancer": 0.35, "siege_ant": 0.35, "behemoth_rat": 0.3, "world_gnawer": 0.5, "plague_lord": 0.3 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 3, "gestation_days": 3, "cooldown_days": 22, "min_energy": 0.7, "crowd_limit": 3, "crowd_radius": 32 }
+  },
+  {
+    "id": "ember_fox", "copy_from": "fox", "name": "Ember Fox", "tier": 1, "offspring": "fox", "level_cap": 20,
+    "description": "The tail glows brighter when it lies. It is usually very bright.",
+    "symbol": "e", "slayer_title": "Sparkstamper", "skills": ["second_thought", "lantern_tail"], "drops": { "fox_tail": 1 },
+    "attributes": { "strength": 9, "endurance": 9, "agility": 17, "magic": 12, "mind": 13, "spirit": 10 },
+    "speed": 4.1, "sight": 12, "max_energy": 110, "hunger_per_day": 12, "body_energy": 45, "lifespan_days": 300
+  },
+  {
+    "id": "mist_fox", "copy_from": "fox", "name": "Mist Fox", "tier": 1, "offspring": "fox", "level_cap": 20,
+    "description": "You followed it for an hour. It has been sitting behind you for two.",
+    "symbol": "m", "slayer_title": "Fogclearer", "skills": ["second_thought", "face_in_the_mist"], "drops": { "fox_tail": 1 },
+    "attributes": { "strength": 8, "endurance": 8, "agility": 21, "magic": 10, "mind": 16, "spirit": 11 },
+    "speed": 4.2, "sight": 12, "max_energy": 110, "hunger_per_day": 11, "body_energy": 42, "camouflage": 0.7, "lifespan_days": 320
+  },
+  {
+    "id": "three_tailed_fox", "copy_from": "mist_fox", "name": "Three-Tailed Fox", "tier": 2, "level_cap": 35,
+    "description": "One tail for the truth, one for the lie, and one to keep them apart.",
+    "symbol": "T", "slayer_title": "Tailbinder", "skills": ["second_thought", "three_answers"], "drops": { "fox_tail": 3, "mana_crystal": 0.5 },
+    "attributes": { "strength": 16, "endurance": 17, "agility": 31, "magic": 26, "mind": 32, "spirit": 24 },
+    "speed": 4.5, "sight": 14, "max_energy": 150, "hunger_per_day": 15, "body_energy": 60, "mana_affinity": 1.8, "lifespan_days": 900,
+    "diet": { "mana": 6 }
+  },
+  {
+    "id": "nine_tailed_fox", "copy_from": "three_tailed_fox", "name": "Nine-Tailed Fox", "tier": 3, "level_cap": 50,
+    "description": "Has forgotten more secrets than the town has ever kept from it.",
+    "symbol": "N", "slayer_title": "Counter of Nine Tails", "skills": ["second_thought", "three_answers", "ninth_secret"], "drops": { "fox_tail": 9, "mana_crystal": 3 },
+    "attributes": { "strength": 32, "endurance": 36, "agility": 52, "magic": 64, "mind": 74, "spirit": 56 },
+    "speed": 4.9, "sight": 17, "max_energy": 220, "hunger_per_day": 20, "body_energy": 90, "lifespan_days": 9000,
+    "diet": { "mana": 14 }
+  }
+]

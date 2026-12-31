@@ -1,0 +1,28 @@
+{
+  "id": "goblin",
+  "name": "Goblin",
+  "description": "Small, clever and always hungry. Hunts rats, breaks slimes, and lives in loose groups.",
+  "family": "goblinoid",
+  "symbol": "g",
+  "color": "#199e70",
+  "name_list": "goblin",
+  "named_at_birth": true,
+  "uses_items": true,
+  "slayer_title": "Goblin Slayer",
+  "start_count": 8,
+  "attributes": { "strength": 8, "endurance": 7, "agility": 7, "magic": 2, "mind": 10, "spirit": 3 },
+  "speed": 3.4,
+  "sight": 10,
+  "max_energy": 110,
+  "hunger_per_day": 20,
+  "body_energy": 80,
+  "social": 0.6,
+  "drops": { "bone": 1.5, "goblin_ear": 1 },
+  "maturity_days": 11,
+  "lifespan_days": 220,
+  "diet": { "moss": 0.05, "corpses": 0.9, "prey": { "rat": 1.0, "slime": 0.1, "ant": 0.2, "people": 0.8 } },
+  "reproduction": {
+    "mode": "birth", "litter_min": 2, "litter_max": 3, "gestation_days": 4,
+    "cooldown_days": 8.8, "min_energy": 0.75, "crowd_limit": 6, "crowd_radius": 16
+  }
+}

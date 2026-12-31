@@ -1,0 +1,9 @@
+[
+  // Wolves. The brave grow large, the careful grow dark, and the mana they sleep in does the rest.
+  { "id": "wolf_to_dire", "from": "wolf", "to": "dire_wolf", "level": 6, "deeds": { "kills": 15 }, "weight": 1.6, "bravery": 0.7 },
+  { "id": "wolf_to_shadow", "from": "wolf", "to": "shadow_wolf", "level": 6, "deeds": { "fled": 30 }, "bravery": -0.7, "grants": ["stealth"] },
+  { "id": "wolves_to_alpha", "from_any": ["dire_wolf", "shadow_wolf"], "to": "alpha_wolf", "level": 8, "deeds": { "followers": 70 }, "grants": ["gathering_howl"] },
+  { "id": "dire_to_hellhound", "from": "dire_wolf", "to": "hellhound", "level": 6, "attuned": "fire", "weight": 3, "grants": ["cinder_breath"] },
+  { "id": "wolves_to_winter", "from_any": ["dire_wolf", "shadow_wolf"], "to": "winter_wolf", "level": 7, "attuned": "water", "weight": 1.5, "grants": ["rime_breath"] },
+  { "id": "wolves_to_moon_devourer", "from_any": ["alpha_wolf", "hellhound", "winter_wolf"], "to": "moon_devourer", "level": 16, "deeds": { "kills": 150 }, "parts": { "wolf_fangs": 5 }, "min_core": 3 }
+]

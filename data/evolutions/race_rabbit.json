@@ -1,0 +1,9 @@
+[
+  // Rabbits. The bold grow a horn, the quiet ones learn to drink moonlight. Very old ones turn to jade.
+  { "id": "rabbit_to_horned", "from": "rabbit", "to": "horned_rabbit", "level": 4, "deeds": { "hurt": 0.4 }, "weight": 1.5, "bravery": 0.8 },
+  { "id": "rabbit_to_moon", "from": "rabbit", "to": "moon_rabbit", "level": 4, "deeds": { "mana_days": 12 }, "bravery": -0.5 },
+  { "id": "horned_to_war_hare", "from": "horned_rabbit", "to": "war_hare", "level": 6, "deeds": { "hits": 25 }, "weight": 1.5, "bravery": 0.6, "grants": ["hind_kick"] },
+  { "id": "rabbits_to_burrow_king", "from_any": ["horned_rabbit", "moon_rabbit"], "to": "burrow_king", "level": 6, "deeds": { "followers": 60 }, "bravery": -0.3 },
+  { "id": "rabbits_to_jade", "from_any": ["burrow_king", "war_hare"], "to": "jade_hare", "level": 13, "deeds": { "mana_days": 50 }, "min_core": 2 },
+  { "id": "moon_to_jade", "from": "moon_rabbit", "to": "jade_hare", "level": 18, "attuned": "any", "min_core": 3 }
+]

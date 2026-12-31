@@ -1,0 +1,13 @@
+[
+  // Where everyone starts: tier 1. Higher tiers are in advanced.json.
+  { "id": "warrior", "name": "Warrior", "weight": 1.6, "role": "front", "weapons": ["sword", "axe", "club", "spear"], "armors": ["light", "heavy"],
+    "effects": { "max_hp": 0.25, "damage": 0.1, "armor": 0.6 }, "skills": ["tough_hide", "weapon_drill"], "start_items": ["stone_club", "leather_vest"], "description": "Stands in front, and is proud of the scars." },
+  { "id": "ranger", "name": "Ranger", "weight": 1.2, "role": "back", "weapons": ["bow", "dagger", "spear"], "armors": ["light"],
+    "effects": { "sight": 2, "dodge": 0.05, "trap_sense": 0.3 }, "skills": ["hunters_eye", "bow_art"], "start_items": ["short_bow", "leather_vest"], "description": "Sees the monster before the monster sees the party." },
+  { "id": "mage", "name": "Mage", "weight": 0.9, "role": "back", "weapons": ["staff", "dagger"], "armors": ["cloth"],
+    "effects": { "magic": 0.6, "max_mana": 0.6 }, "skills": ["fire_bolt", "mana_control", "staff_art"], "start_items": ["oak_staff", "cloth_robe"], "description": "Has read everything about dungeons. Now comes the practical part." },
+  { "id": "priest", "name": "Priest", "weight": 0.9, "role": "healer", "weapons": ["club", "staff"], "armors": ["cloth", "light"],
+    "effects": { "spirit": 0.4, "max_mana": 0.6, "magic": 0.3, "undead_ward": 0.2 }, "skills": ["healing_touch", "light_lance", "first_aid"], "start_items": ["oak_staff", "cloth_robe"], "description": "Brings everyone home, one way or another." },
+  { "id": "rogue", "name": "Rogue", "weight": 1, "role": "front", "weapons": ["dagger", "sword", "bow"], "armors": ["light", "cloth"],
+    "effects": { "dodge": 0.12, "speed": 0.06, "stealth": 0.15, "trap_sense": 0.6 }, "skills": ["quick_dodge", "trap_sense", "dagger_art"], "start_items": ["iron_dagger", "leather_vest"], "description": "Knows where the traps are. Usually." }
+]

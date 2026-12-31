@@ -1,0 +1,9 @@
+[
+  { "id": "rabbit_fur", "name": "Rabbit Fur", "value": 2, "description": "So soft that buyers forget to haggle." },
+  { "id": "rabbit_foot", "name": "Rabbit Foot", "value": 7, "description": "Brings luck to everyone except the rabbit." },
+  { "id": "boar_hide", "name": "Boar Hide", "value": 5, "description": "Stiff as a door, and it smells of the last argument." },
+  { "id": "boar_tusk", "name": "Boar Tusk", "value": 7, "description": "Curved towards whoever holds it wrong." },
+  { "id": "antler", "name": "Antler", "value": 7, "description": "Dropped every year, and never once missed." },
+  { "id": "fox_tail", "name": "Fox Tail", "value": 9, "description": "Makes a fine collar. Do not ask it for advice." },
+  { "id": "bat_wing", "name": "Bat Wing", "value": 3, "description": "Folds up small and rustles at night." }
+]

@@ -1,0 +1,25 @@
+{
+  // A new id adds a new species. Fields you leave out use default values.
+  "id": "cave_spider",
+  "name": "Cave Spider",
+  "description": "A patient ambush hunter that lives on rats.",
+  "family": "beast",
+  "symbol": "x",
+  "color": "#b07be0",
+  "slayer_title": "Spiderbane",
+  "start_count": 16,
+  "attributes": { "strength": 6, "endurance": 4, "agility": 8, "mind": 2 },
+  "speed": 3.0,
+  "sight": 7,
+  "max_energy": 60,
+  "hunger_per_day": 8,
+  "social": 0.3,
+  "body_energy": 30,
+  "uses_burrows": true,
+  "maturity_days": 8,
+  "lifespan_days": 90,
+  // Spiders compete with goblins for rats and usually die out after two or three years.
+  // Can you change the numbers so that they last?
+  "diet": { "mana": 9, "corpses": 0.5, "prey": { "rat": 1.0 } },
+  "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 4, "cooldown_days": 14, "min_energy": 0.75, "crowd_limit": 3, "crowd_radius": 14 }
+}

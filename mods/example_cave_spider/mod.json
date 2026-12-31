@@ -1,0 +1,9 @@
+{
+  "id": "example_cave_spider",
+  "name": "Example: Cave Spider",
+  "version": "1.0",
+  "author": "Isekai Dungeon Simulator",
+  "description": "Shows how to add a species and change an existing one. Set enabled to true to try it.",
+  "enabled": false,
+  "order": 100
+}

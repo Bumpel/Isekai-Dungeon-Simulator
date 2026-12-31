@@ -1,0 +1,3 @@
+[
+  { "id": "ash", "name": "Pile of Warm Ash", "slot": "trinket", "rarity": "rare", "value": 60, "effects": { "fire_resistance": 0.2, "regeneration": 0.2 }, "durability": 5000, "in_chests": false, "description": "Somebody should really clean this up. It is warm, and sometimes it sighs." }
+]

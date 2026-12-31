@@ -1,0 +1,8 @@
+[
+  // Foxes. The tails are not grown, they are earned.
+  { "id": "fox_to_ember", "from": "fox", "to": "ember_fox", "level": 6, "deeds": { "kills": 15 }, "bravery": 0.6 },
+  { "id": "fox_to_ember_fire", "from": "fox", "to": "ember_fox", "level": 5, "attuned": "fire", "weight": 3 },
+  { "id": "fox_to_mist", "from": "fox", "to": "mist_fox", "level": 6, "deeds": { "escaped": 15 }, "bravery": -0.6 },
+  { "id": "foxes_to_three_tails", "from_any": ["ember_fox", "mist_fox"], "to": "three_tailed_fox", "level": 8, "min_mind": 20, "deeds": { "kills": 30 } },
+  { "id": "three_to_nine_tails", "from": "three_tailed_fox", "to": "nine_tailed_fox", "level": 18, "min_mind": 60, "deeds": { "skills_used": 60 }, "parts": { "fox_tails": 6 }, "min_core": 3 }
+]

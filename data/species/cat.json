@@ -1,0 +1,7 @@
+{
+  "id": "dungeon_cat", "name": "Dungeon Cat", "description": "It was always here. It has nine lives, counts them, and chooses its own people.",
+  "family": "beast", "lineage": "cat", "symbol": "c", "color": "#d8c9a8", "start_count": 1, "slayer_title": "Shameless",
+  "attributes": { "strength": 16, "endurance": 14, "agility": 26, "magic": 8, "mind": 22, "spirit": 20 },
+  "speed": 4.5, "sight": 12, "max_energy": 40, "hunger_per_day": 1, "body_energy": 0, "maturity_days": 0.5, "lifespan_days": 70,
+  "lives": 9, "untouchable": true, "can_rise": false, "level_cap": 40, "reproduction": { "mode": "none" }
+}

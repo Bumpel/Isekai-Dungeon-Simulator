@@ -1,0 +1,53 @@
+[
+  // "copy_from" takes over everything from an earlier entry. Only the differences are listed.
+  {
+    "id": "hobgoblin", "copy_from": "goblin", "name": "Hobgoblin", "lineage": "goblin", "tier": 1, "offspring": "goblin",
+    "description": "Taller, stronger and calmer than a goblin. Others follow it without being asked.",
+    "symbol": "H", "slayer_title": "Hobgoblin Slayer",
+    "attributes": { "strength": 14, "endurance": 12, "agility": 9, "magic": 3, "mind": 14, "spirit": 5 },
+    "max_energy": 150, "hunger_per_day": 34, "body_energy": 120, "lifespan_days": 320, "level_cap": 20,
+    "reproduction": { "cooldown_days": 20 }
+  },
+  {
+    "id": "goblin_shaman", "copy_from": "goblin", "name": "Goblin Shaman", "lineage": "goblin", "tier": 1, "offspring": "goblin",
+    "description": "Speaks to the mana in the stone. Heals its kin and burns its enemies.",
+    "symbol": "S", "slayer_title": "Shaman Slayer",
+    "attributes": { "strength": 8, "endurance": 9, "agility": 8, "magic": 12, "mind": 18, "spirit": 12 },
+    "diet": { "mana": 8 }, "lifespan_days": 340, "level_cap": 20
+  },
+  {
+    "id": "goblin_scout", "copy_from": "goblin", "name": "Goblin Scout", "lineage": "goblin", "tier": 1, "offspring": "goblin",
+    "description": "Quick, quiet and careful. Lives longest of all goblins.",
+    "symbol": "c", "slayer_title": "Scout Slayer",
+    "attributes": { "strength": 9, "endurance": 9, "agility": 15, "magic": 3, "mind": 13, "spirit": 5 },
+    "speed": 3.7, "sight": 11, "lifespan_days": 320, "level_cap": 20
+  },
+  {
+    "id": "ogre", "copy_from": "hobgoblin", "name": "Ogre", "tier": 2,
+    "description": "A mountain of muscle that empties whole tunnels when it is hungry.",
+    "symbol": "O", "slayer_title": "Ogre Slayer", "drops": { "bone": 4, "goblin_ear": 0, "ogre_tusk": 1.6 },
+    "attributes": { "strength": 30, "endurance": 28, "agility": 8, "magic": 3, "mind": 11, "spirit": 7 },
+    "speed": 3.1, "max_energy": 260, "hunger_per_day": 55, "body_energy": 260, "lifespan_days": 420, "level_cap": 35
+  },
+  {
+    "id": "goblin_warlord", "copy_from": "hobgoblin", "name": "Goblin Warlord", "tier": 2,
+    "description": "Turns a hungry mob into a tribe.",
+    "symbol": "W", "slayer_title": "Kingslayer",
+    "attributes": { "strength": 20, "endurance": 18, "agility": 12, "magic": 5, "mind": 26, "spirit": 12 },
+    "lifespan_days": 420, "level_cap": 35
+  },
+  {
+    "id": "goblin_necromancer", "copy_from": "goblin_shaman", "name": "Goblin Necromancer", "tier": 2,
+    "description": "Has watched too many die, and decided to do something about it.",
+    "symbol": "N", "slayer_title": "Bane of Necromancers",
+    "attributes": { "strength": 9, "endurance": 12, "agility": 9, "magic": 22, "mind": 28, "spirit": 20 },
+    "lifespan_days": 480, "level_cap": 35
+  },
+  {
+    "id": "goblin_delver", "copy_from": "goblin_scout", "name": "Goblin Delver", "tier": 2,
+    "description": "Follows veins of mana through solid rock, and comes back richer every time.",
+    "symbol": "D", "slayer_title": "Delverbane",
+    "attributes": { "strength": 18, "endurance": 16, "agility": 14, "magic": 8, "mind": 20, "spirit": 9 },
+    "lifespan_days": 400, "level_cap": 35
+  }
+]

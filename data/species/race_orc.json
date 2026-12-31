@@ -1,0 +1,70 @@
+[
+  {
+    // Orcs: fewer, bigger and prouder than goblins. "hunted_by" adds them to the menu of others without touching those files.
+    "id": "orc", "name": "Orc", "lineage": "orc", "family": "goblinoid",
+    "description": "Knocks before it breaks the door down. It was raised properly.",
+    "symbol": "o", "color": "#8a9a3a", "name_list": "orc", "named_at_birth": true, "uses_items": true, "slayer_title": "Orcsplitter", "skills": ["thick_skull"],
+    "attributes": { "strength": 12, "endurance": 11, "agility": 7, "magic": 2, "mind": 11, "spirit": 6 },
+    "speed": 3.3, "sight": 10, "max_energy": 170, "hunger_per_day": 22, "body_energy": 115, "social": 0.7, "mana_affinity": 0.8,
+    "drops": { "bone": 2, "orc_tusk": 1 }, "maturity_days": 14, "lifespan_days": 280,
+    "diet": { "moss": 0.2, "corpses": 0.9, "prey": { "rat": 1.0, "goblin": 0.15, "slime": 0.1, "ant": 0.25, "wolf": 0.25, "bear": 0.2, "spider": 0.2, "people": 0.8, "undead": 0.35 } },
+    "hunted_by": { "goblin": 0.2, "ogre": 0.5, "ogre_lord": 0.6, "mountain_titan": 0.6, "people": 0.35, "wyrmling": 0.25, "drake": 0.28, "wyvern": 0.28, "dragon": 0.5, "undead": 1.0, "ant_soldier": 0.4, "ant_vanguard": 0.4, "ant_colossus": 0.4, "ant_stinger": 0.4, "venom_lancer": 0.4, "siege_ant": 0.4, "behemoth_rat": 0.15, "world_gnawer": 0.5 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 2, "gestation_days": 5, "cooldown_days": 20, "min_energy": 0.7, "crowd_limit": 4, "crowd_radius": 26 }
+  },
+  {
+    "id": "orc_raider", "copy_from": "orc", "name": "Orc Raider", "tier": 1, "offspring": "orc", "level_cap": 20,
+    "description": "Travels light, and comes home heavy.",
+    "symbol": "r", "slayer_title": "Raidbreaker",
+    "attributes": { "strength": 17, "endurance": 15, "agility": 11, "magic": 2, "mind": 14, "spirit": 8 },
+    "speed": 3.6, "sight": 11, "max_energy": 200, "hunger_per_day": 26, "body_energy": 135, "lifespan_days": 380
+  },
+  {
+    "id": "orc_shaman", "copy_from": "orc", "name": "Orc Shaman", "tier": 1, "offspring": "orc", "level_cap": 20,
+    "description": "Asks the smoke for advice, and argues with the answer.",
+    "symbol": "s", "slayer_title": "Smokescatterer", "skills": ["thick_skull", "ancestor_smoke"],
+    "attributes": { "strength": 12, "endurance": 13, "agility": 8, "magic": 13, "mind": 19, "spirit": 15 },
+    "diet": { "mana": 8 }, "lifespan_days": 420
+  },
+  {
+    "id": "orc_berserker", "copy_from": "orc_raider", "name": "Orc Berserker", "tier": 2, "level_cap": 35,
+    "description": "Stopped counting its wounds when it ran out of fingers.",
+    "symbol": "b", "slayer_title": "Calm After the Storm",
+    "attributes": { "strength": 31, "endurance": 26, "agility": 15, "magic": 3, "mind": 13, "spirit": 14 },
+    "speed": 3.8, "max_energy": 240, "hunger_per_day": 38, "body_energy": 190, "lifespan_days": 420, "drops": { "bone": 3, "orc_tusk": 2 }
+  },
+  {
+    "id": "orc_chieftain", "copy_from": "orc_raider", "name": "Orc Chieftain", "tier": 2, "level_cap": 35,
+    "description": "Wears the teeth of every rival. The necklace has become quite heavy.",
+    "symbol": "c", "slayer_title": "Chiefbreaker",
+    "attributes": { "strength": 24, "endurance": 24, "agility": 13, "magic": 5, "mind": 27, "spirit": 17 },
+    "max_energy": 230, "hunger_per_day": 33, "body_energy": 180, "lifespan_days": 520, "drops": { "bone": 3, "orc_tusk": 2 }
+  },
+  {
+    "id": "orc_spiritcaller", "copy_from": "orc_shaman", "name": "Orc Spiritcaller", "tier": 2, "level_cap": 35,
+    "description": "Never dines alone. Its guests have been dead for centuries.",
+    "symbol": "p", "slayer_title": "Seance Ender",
+    "attributes": { "strength": 15, "endurance": 20, "agility": 10, "magic": 28, "mind": 34, "spirit": 32 },
+    "max_energy": 190, "body_energy": 135, "lifespan_days": 700, "drops": { "bone": 2, "orc_tusk": 1.5, "mana_crystal": 0.5 }
+  },
+  {
+    "id": "high_orc", "copy_from": "orc_berserker", "name": "High Orc", "tier": 3, "level_cap": 50,
+    "description": "What the old songs meant by orc, before the singers grew afraid of them.",
+    "symbol": "H", "slayer_title": "Bane of the High Orcs",
+    "attributes": { "strength": 50, "endurance": 48, "agility": 24, "magic": 26, "mind": 44, "spirit": 42 },
+    "speed": 4.0, "sight": 13, "max_energy": 340, "hunger_per_day": 46, "body_energy": 280, "lifespan_days": 1600, "drops": { "bone": 5, "orc_tusk": 4 }
+  },
+  {
+    "id": "orc_warchief", "copy_from": "orc_chieftain", "name": "Orc Warchief", "tier": 3, "level_cap": 50,
+    "description": "Nine tribes agree on nothing, except on who is speaking now.",
+    "symbol": "W", "slayer_title": "Breaker of the Nine Tribes",
+    "attributes": { "strength": 47, "endurance": 47, "agility": 18, "magic": 10, "mind": 52, "spirit": 36 },
+    "speed": 3.8, "sight": 13, "max_energy": 340, "hunger_per_day": 46, "body_energy": 280, "lifespan_days": 1000, "drops": { "bone": 5, "orc_tusk": 4 }
+  },
+  {
+    "id": "orc_overlord", "copy_from": "high_orc", "name": "Orc Overlord", "tier": 4, "level_cap": 75,
+    "description": "The drums fall silent when it stands up. So does everything else.",
+    "symbol": "O", "slayer_title": "Who Silenced the Drums",
+    "attributes": { "strength": 94, "endurance": 94, "agility": 32, "magic": 40, "mind": 92, "spirit": 78 },
+    "speed": 4.0, "sight": 16, "max_energy": 520, "hunger_per_day": 80, "body_energy": 480, "lifespan_days": 5000, "drops": { "bone": 9, "orc_tusk": 9 }
+  }
+]

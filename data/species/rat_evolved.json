@@ -1,0 +1,24 @@
+[
+  {
+    "id": "dire_rat", "copy_from": "rat", "name": "Dire Rat", "lineage": "rat", "tier": 1, "offspring": "rat",
+    "description": "As large as a goblin and no longer afraid of them.",
+    "symbol": "R", "slayer_title": "Direbane", "drops": { "rat_hide": 2, "bone": 1.5 }, "skills": ["pack_terror"],
+    "attributes": { "strength": 10, "endurance": 9, "agility": 11, "magic": 0, "mind": 4, "spirit": 3 },
+    "max_energy": 60, "hunger_per_day": 24, "body_energy": 60, "lifespan_days": 110, "level_cap": 20,
+    "diet": { "corpses": 0.9, "prey": { "people": 0.35, "slime": 0.35 } }
+  },
+  {
+    "id": "shade_rat", "copy_from": "rat", "name": "Shade Rat", "lineage": "rat", "tier": 1, "offspring": "rat",
+    "description": "More a shadow than a rat. Few have ever seen one twice.",
+    "symbol": "h", "slayer_title": "Shadowbane",
+    "attributes": { "strength": 4, "endurance": 5, "agility": 18, "magic": 4, "mind": 5, "spirit": 5 },
+    "speed": 4.2, "sight": 11, "lifespan_days": 120, "level_cap": 20
+  },
+  {
+    "id": "plague_rat", "copy_from": "dire_rat", "name": "Plague Rat", "tier": 2,
+    "description": "Whatever it bites dies later, somewhere else, and feeds its young.",
+    "symbol": "P", "slayer_title": "Plaguebane", "drops": { "venom_gland": 1.5 }, "skills": ["pack_terror"],
+    "attributes": { "strength": 14, "endurance": 15, "agility": 14, "magic": 5, "mind": 8, "spirit": 6 },
+    "lifespan_days": 160, "level_cap": 35
+  }
+]

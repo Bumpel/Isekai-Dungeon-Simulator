@@ -1,0 +1,16 @@
+[
+  { "id": "feathers", "name": "Feathers", "families": ["angel"], "grows_with": "hits", "effects": { "speed": 0.01, "damage": 0.012 },
+    "mutations": [
+      { "id": "blade_feathers", "name": "Blade Feathers", "at": 5, "bravery": 0.6, "effects": { "damage": 0.14 } },
+      { "id": "shield_feathers", "name": "Shield Feathers", "at": 5, "bravery": -0.4, "effects": { "armor": 0.8, "dodge": 0.02 } },
+      { "id": "dawn_feathers", "name": "Dawn Feathers", "at": 10, "effects": { "speed": 0.12, "dodge": 0.08 } } ] },
+  { "id": "inner_light", "name": "Inner Light", "families": ["angel"], "grows_with": "mana_drunk", "effects": { "magic": 0.02, "spirit": 0.02 },
+    "mutations": [
+      { "id": "warm_light", "name": "Warm Light", "at": 5, "bravery": -0.3, "effects": { "regeneration": 0.5 } },
+      { "id": "stern_light", "name": "Stern Light", "at": 5, "bravery": 0.3, "effects": { "undead_ward": 0.2, "fear": 0.08 } },
+      { "id": "morning_star", "name": "Morning Star", "at": 10, "effects": { "magic": 0.3, "max_mana": 0.4 } } ] },
+  { "id": "vigilant_eyes", "name": "Vigilant Eyes", "families": ["angel"], "grows_with": "dodged", "effects": { "sight": 0.2, "dodge": 0.004 },
+    "mutations": [
+      { "id": "wheel_of_eyes", "name": "Wheel of Eyes", "at": 5, "effects": { "sight": 2, "trap_sense": 0.3 } },
+      { "id": "eye_of_truth", "name": "Eye of Truth", "at": 10, "effects": { "mind": 0.2, "dodge": 0.08 } } ] }
+]

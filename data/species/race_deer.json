@@ -1,0 +1,37 @@
+[
+  {
+    // Herds that see everything first. Hard to catch, and worth the trouble.
+    "id": "deer", "name": "Deer", "lineage": "deer", "family": "beast",
+    "description": "It has already seen you. It is deciding what that says about you.",
+    "symbol": "y", "color": "#b5804a", "name_list": "deer", "slayer_title": "Herdscatterer", "skills": ["ears_turn_first"],
+    "attributes": { "strength": 5, "endurance": 8, "agility": 14, "magic": 1, "mind": 4, "spirit": 4 },
+    "speed": 4.3, "sight": 13, "max_energy": 110, "hunger_per_day": 17, "body_energy": 90, "camouflage": 0.3, "social": 0.9,
+    "drops": { "antler": 0.6, "bone": 2 }, "maturity_days": 8, "lifespan_days": 200,
+    "diet": { "moss": 0.9, "prey": { "insect": 0 } },
+    "hunted_by": { "wolf": 0.8, "goblin": 0.25, "orc": 0.7, "bear": 0.4, "dragon": 0.8, "spider": 0.15, "people": 0.15, "undead": 0.4, "demon": 0.5, "strangler_vine": 0.7, "ant_soldier": 0.4, "ant_vanguard": 0.4, "ant_colossus": 0.4, "ant_stinger": 0.4, "venom_lancer": 0.4, "siege_ant": 0.4, "behemoth_rat": 0.4, "world_gnawer": 0.5, "plague_lord": 0.5 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 3, "gestation_days": 5, "cooldown_days": 17, "min_energy": 0.7, "crowd_limit": 4, "crowd_radius": 26 }
+  },
+  {
+    "id": "great_stag", "copy_from": "deer", "name": "Great Stag", "tier": 1, "offspring": "deer", "level_cap": 20,
+    "description": "Enters every room antlers first, and every room makes space.",
+    "symbol": "Y", "slayer_title": "Stagfeller", "skills": ["ears_turn_first", "lowered_antlers"], "drops": { "antler": 2, "bone": 3 },
+    "attributes": { "strength": 15, "endurance": 15, "agility": 17, "magic": 2, "mind": 9, "spirit": 11 },
+    "speed": 4.3, "sight": 13, "max_energy": 160, "hunger_per_day": 19, "body_energy": 140, "camouflage": 0.1, "lifespan_days": 380
+  },
+  {
+    "id": "crystal_stag", "copy_from": "great_stag", "name": "Crystal Stag", "tier": 2, "level_cap": 35,
+    "description": "Something clear grows between its antlers and hums when it is about to rain.",
+    "symbol": "C", "slayer_title": "Chandelier Thief", "skills": ["ears_turn_first", "lowered_antlers", "light_in_the_branches"], "drops": { "antler": 3, "bone": 3, "mana_crystal": 2 },
+    "attributes": { "strength": 21, "endurance": 26, "agility": 24, "magic": 26, "mind": 19, "spirit": 25 },
+    "speed": 4.5, "sight": 14, "max_energy": 200, "hunger_per_day": 21, "body_energy": 160, "mana_affinity": 2, "lifespan_days": 900,
+    "diet": { "mana": 8 }
+  },
+  {
+    "id": "stag_of_seasons", "greens": true, "copy_from": "crystal_stag", "name": "Stag of Seasons", "tier": 3, "level_cap": 50,
+    "description": "Behind it, last week's snow and next week's flowers are arguing about today.",
+    "symbol": "S", "slayer_title": "Who Ended the Year", "skills": ["ears_turn_first", "light_in_the_branches", "a_year_in_every_step"], "drops": { "antler": 6, "bone": 5, "mana_crystal": 4 },
+    "attributes": { "strength": 42, "endurance": 54, "agility": 40, "magic": 54, "mind": 46, "spirit": 62 },
+    "speed": 4.8, "sight": 17, "max_energy": 320, "hunger_per_day": 30, "body_energy": 260, "lifespan_days": 12000,
+    "diet": { "mana": 18 }
+  }
+]

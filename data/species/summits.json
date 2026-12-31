@@ -1,0 +1,272 @@
+[
+  // The last forms of the animals and insects, and side roads on the way there.
+  // Files are read in alphabetical order, so this one has to come after race_*.json. "copy_from" takes over food, enemies and everything else.
+
+  // ---- Side roads: tier 1 and 2
+  {
+    "id": "moss_bear", "copy_from": "bear", "name": "Moss Bear", "tier": 1, "offspring": "bear", "level_cap": 20,
+    "description": "Stood still for one spring too long. Birds have made plans with it.",
+    "symbol": "m", "slayer_title": "Hedgecutter", "skills": ["winter_fat", "a_spring_too_long"], "drops": { "bear_hide": 2, "bone": 4 },
+    "attributes": { "strength": 21, "endurance": 34, "agility": 7, "magic": 6, "mind": 9, "spirit": 13 },
+    "speed": 3.1, "max_energy": 350, "hunger_per_day": 23, "body_energy": 270, "camouflage": 0.5, "lifespan_days": 1200, "diet": { "moss": 1.0 }
+  },
+  {
+    "id": "thunderpaw", "copy_from": "cave_bear", "name": "Thunderpaw", "tier": 2, "level_cap": 35,
+    "description": "Claps once. The applause is the weather.",
+    "symbol": "T", "slayer_title": "Who Clapped Back", "skills": ["winter_fat", "single_applause"], "drops": { "bear_hide": 3, "bone": 6, "bear_claw": 3, "mana_crystal": 1 },
+    "attributes": { "strength": 44, "endurance": 36, "agility": 14, "magic": 16, "mind": 12, "spirit": 16 },
+    "speed": 3.6, "sight": 10, "max_energy": 400, "hunger_per_day": 36, "body_energy": 340, "lifespan_days": 1500
+  },
+  {
+    "id": "thorn_buck", "copy_from": "deer", "name": "Thorn Buck", "tier": 1, "offspring": "deer", "level_cap": 20,
+    "description": "Everyone wanted a bite of it. So it grew a fence.",
+    "symbol": "t", "slayer_title": "Who Leaned on the Hedge", "skills": ["ears_turn_first", "hedge_with_legs"], "drops": { "antler": 1.5, "bone": 3 },
+    "attributes": { "strength": 12, "endurance": 21, "agility": 14, "magic": 3, "mind": 8, "spirit": 11 },
+    "speed": 4.1, "max_energy": 160, "hunger_per_day": 18, "body_energy": 135, "camouflage": 0.4, "lifespan_days": 360
+  },
+  {
+    "id": "pale_hart", "copy_from": "great_stag", "name": "Pale Hart", "tier": 2, "level_cap": 35,
+    "description": "Whoever follows it gets lost. It is lost as well, and glad of the company.",
+    "symbol": "H", "slayer_title": "Who Found the Way Back", "skills": ["ears_turn_first", "lowered_antlers", "follow_me_said_nobody"], "drops": { "antler": 3, "bone": 3, "spirit_essence": 1 },
+    "attributes": { "strength": 19, "endurance": 22, "agility": 34, "magic": 18, "mind": 22, "spirit": 28 },
+    "speed": 5.0, "sight": 15, "max_energy": 190, "hunger_per_day": 19, "body_energy": 150, "camouflage": 0.6, "mana_affinity": 1.5, "lifespan_days": 1100, "diet": { "mana": 6 }
+  },
+  {
+    "id": "magpie_fox", "copy_from": "fox", "name": "Magpie Fox", "tier": 1, "offspring": "fox", "level_cap": 20,
+    "description": "Owns eleven keys. Has no idea what a lock is.",
+    "symbol": "k", "slayer_title": "Lost Property Clerk", "skills": ["second_thought", "sticky_paws"], "drops": { "fox_tail": 1, "mana_crystal": 0.3 },
+    "attributes": { "strength": 8, "endurance": 9, "agility": 19, "magic": 5, "mind": 18, "spirit": 8 },
+    "speed": 4.2, "sight": 14, "max_energy": 105, "hunger_per_day": 11, "body_energy": 42, "lifespan_days": 310
+  },
+  {
+    "id": "masked_fox", "copy_from": "mist_fox", "name": "Masked Fox", "tier": 2, "level_cap": 35, "uses_items": true,
+    "description": "The mask smiles. Nobody has asked about the face since the last one who did.",
+    "symbol": "M", "slayer_title": "Unmasker", "skills": ["second_thought", "face_in_the_mist", "the_other_smile"], "drops": { "fox_tail": 2, "mana_crystal": 0.5 },
+    "attributes": { "strength": 20, "endurance": 20, "agility": 29, "magic": 20, "mind": 36, "spirit": 20 },
+    "speed": 4.3, "sight": 14, "max_energy": 150, "hunger_per_day": 15, "body_energy": 62, "mana_affinity": 1.4, "lifespan_days": 900, "diet": { "mana": 4 }
+  },
+  {
+    "id": "blossom_mantis", "copy_from": "mantis", "name": "Blossom Mantis", "tier": 1, "offspring": "mantis", "level_cap": 20,
+    "description": "The prettiest flower in the room has been looking at you for a while.",
+    "symbol": "f", "slayer_title": "Who Did Not Smell It", "skills": ["folded_hands", "do_smell_this"], "drops": { "chitin": 1.2, "mantis_blade": 0.4 },
+    "attributes": { "strength": 14, "endurance": 14, "agility": 21, "magic": 7, "mind": 16, "spirit": 15 },
+    "speed": 3.6, "sight": 12, "max_energy": 115, "hunger_per_day": 9, "body_energy": 46, "camouflage": 0.95, "lifespan_days": 400
+  },
+  {
+    "id": "red_harvester", "copy_from": "blade_mantis", "name": "Red Harvester", "tier": 2, "level_cap": 35,
+    "description": "Works in straight rows, from left to right, and does not talk during the harvest.",
+    "symbol": "R", "slayer_title": "Who Stood Between the Rows", "drops": { "chitin": 2.5, "mantis_blade": 1.6 },
+    "attributes": { "strength": 40, "endurance": 27, "agility": 34, "magic": 6, "mind": 20, "spirit": 20 },
+    "speed": 4.3, "sight": 13, "max_energy": 160, "hunger_per_day": 17, "body_energy": 66, "camouflage": 0.4, "lifespan_days": 680
+  },
+  {
+    "id": "glass_centipede", "copy_from": "venom_centipede", "name": "Glass Centipede", "tier": 2, "level_cap": 35,
+    "description": "You can see everything it has eaten today. There is still room.",
+    "symbol": "g", "slayer_title": "Glazier", "skills": ["one_hundred_feet", "clear_conscience"], "drops": { "chitin": 3, "mana_crystal": 2, "venom_gland": 1 },
+    "attributes": { "strength": 21, "endurance": 20, "agility": 30, "magic": 20, "mind": 16, "spirit": 18 },
+    "speed": 4.4, "sight": 10, "max_energy": 150, "hunger_per_day": 15, "body_energy": 80, "camouflage": 0.85, "mana_affinity": 1.6, "lifespan_days": 520, "diet": { "mana": 6 }
+  },
+  {
+    "id": "kiln_crawler", "copy_from": "tunnel_centipede", "name": "Kiln Crawler", "tier": 2, "level_cap": 35,
+    "description": "Every joint is a small oven door, and something is always just about done.",
+    "symbol": "K", "slayer_title": "Fire Inspector", "skills": ["one_hundred_feet", "something_in_the_oven"], "drops": { "chitin": 5, "iron_ore": 2, "venom_gland": 0.5 },
+    "attributes": { "strength": 30, "endurance": 33, "agility": 17, "magic": 16, "mind": 11, "spirit": 13 },
+    "speed": 3.8, "sight": 10, "max_energy": 170, "hunger_per_day": 18, "body_energy": 105, "lifespan_days": 480
+  },
+  {
+    "id": "thirsty_barrel", "copy_from": "mimic", "name": "Thirsty Barrel", "tier": 1, "level_cap": 20, "offspring": "mimic", "forms": null,
+    "description": "Half full. It is an optimist, and it is thinking of you.",
+    "symbol": "o", "slayer_title": "Cooper", "skills": ["treasure_guise", "gluey_tongue", "last_round"], "drops": { "mimic_tongue": 1.2 },
+    "attributes": { "strength": 20, "endurance": 32, "agility": 8, "magic": 10, "mind": 10, "spirit": 10 },
+    "speed": 1.9, "sight": 8, "max_energy": 220, "hunger_per_day": 7, "body_energy": 80, "lifespan_days": 2500, "diet": { "mana": 5 }
+  },
+  {
+    "id": "walking_wardrobe", "copy_from": "greater_mimic", "name": "Walking Wardrobe", "tier": 2, "level_cap": 35,
+    "description": "Everything in it fits you perfectly. That should have been the first warning.",
+    "symbol": "W", "slayer_title": "Who Had Nothing to Wear", "drops": { "mimic_tongue": 3, "mana_crystal": 1 },
+    "attributes": { "strength": 34, "endurance": 40, "agility": 24, "magic": 12, "mind": 26, "spirit": 16 },
+    "speed": 2.8, "sight": 10, "max_energy": 280, "hunger_per_day": 13, "body_energy": 150, "lifespan_days": 8000
+  },
+  {
+    "id": "trapdoor_spider", "copy_from": "spider", "name": "Trapdoor Spider", "tier": 1, "offspring": "spider", "level_cap": 20,
+    "description": "The floor has hinges. You noticed that half a step too late.",
+    "symbol": "u", "slayer_title": "Who Knocked First", "skills": ["needle_bite", "the_floor_has_hinges"], "drops": { "spider_silk": 2, "venom_gland": 0.4 },
+    "attributes": { "strength": 14, "endurance": 14, "agility": 12, "magic": 2, "mind": 8, "spirit": 6 },
+    "speed": 3.3, "sight": 9, "max_energy": 100, "hunger_per_day": 8, "body_energy": 48, "camouflage": 0.85, "lifespan_days": 280
+  },
+  {
+    "id": "grey_widow", "copy_from": "huntsman_spider", "name": "Grey Widow", "tier": 2, "level_cap": 35,
+    "description": "Has been married eleven times. The wedding dinners were lovely.",
+    "symbol": "w", "slayer_title": "The Twelfth", "skills": ["needle_bite", "till_supper_do_us_part"], "drops": { "spider_silk": 4, "venom_gland": 2 },
+    "attributes": { "strength": 27, "endurance": 22, "agility": 24, "magic": 12, "mind": 24, "spirit": 18 },
+    "speed": 4.2, "sight": 12, "max_energy": 150, "hunger_per_day": 15, "body_energy": 75, "lifespan_days": 560
+  },
+  {
+    "id": "silk_moth", "copy_from": "moth_larva", "forms": null, "name": "Silk Moth", "tier": 1, "offspring": "moth_larva", "level_cap": 20,
+    "description": "Kept its cradle and wears it to every occasion.",
+    "symbol": "s", "slayer_title": "Tailor's Friend", "skills": ["drawn_to_the_glow", "never_left_the_cradle"], "drops": { "moth_dust": 0.8, "spider_silk": 2 },
+    "attributes": { "strength": 5, "endurance": 15, "agility": 9, "magic": 9, "mind": 8, "spirit": 13 },
+    "speed": 3.1, "sight": 9, "max_energy": 62, "hunger_per_day": 7, "body_energy": 28, "camouflage": 0.5, "lifespan_days": 190, "diet": { "mana": 10 }
+  },
+  {
+    "id": "skull_moth", "copy_from": "dust_moth", "name": "Skull Moth", "tier": 2, "level_cap": 35,
+    "description": "The face on its back is not a warning. It is a portrait.",
+    "symbol": "S", "slayer_title": "Who Sat for the Portrait", "skills": ["drawn_to_the_glow", "sleeping_dust", "portrait_of_a_guest"], "drops": { "moth_dust": 4, "spirit_essence": 1 },
+    "attributes": { "strength": 14, "endurance": 23, "agility": 22, "magic": 26, "mind": 20, "spirit": 26 },
+    "speed": 3.9, "sight": 12, "max_energy": 95, "hunger_per_day": 10, "body_energy": 50, "camouflage": 0.5, "lifespan_days": 520, "diet": { "mana": 15, "corpses": 0.4 }
+  },
+  {
+    "id": "goblin_tinker", "copy_from": "goblin", "lineage": "goblin", "name": "Goblin Tinker", "tier": 1, "offspring": "goblin", "level_cap": 20,
+    "description": "It works. Please stand a little further back.",
+    "symbol": "t", "slayer_title": "Who Pulled the Lever", "skills": ["one_screw_left_over"], "drops": { "bone": 1, "goblin_ear": 1, "iron_ore": 1.5 },
+    "attributes": { "strength": 9, "endurance": 10, "agility": 11, "magic": 6, "mind": 22, "spirit": 7 },
+    "speed": 3.4, "sight": 11, "hunger_per_day": 19, "lifespan_days": 340
+  },
+  {
+    "id": "boar_rider", "copy_from": "hobgoblin", "name": "Boar Rider", "tier": 2, "level_cap": 35,
+    "description": "Neither of them is steering.",
+    "symbol": "B", "slayer_title": "Who Stepped Aside", "skills": ["neither_is_steering"], "drops": { "bone": 3, "goblin_ear": 1, "boar_tusk": 2, "boar_hide": 1 },
+    "attributes": { "strength": 25, "endurance": 24, "agility": 22, "magic": 3, "mind": 15, "spirit": 10 },
+    "speed": 4.5, "sight": 11, "max_energy": 220, "hunger_per_day": 42, "body_energy": 210, "lifespan_days": 420
+  },
+  {
+    "id": "grey_runner", "copy_from": "wolf", "name": "Grey Runner", "tier": 1, "offspring": "wolf", "level_cap": 20,
+    "description": "Nobody has ever seen it arrive. It is simply already there.",
+    "symbol": "g", "slayer_title": "Who Was Faster Once", "drops": { "wolf_pelt": 1.5, "bone": 2 },
+    "attributes": { "strength": 11, "endurance": 12, "agility": 20, "magic": 1, "mind": 9, "spirit": 7 },
+    "speed": 5.0, "sight": 14, "max_energy": 180, "hunger_per_day": 15, "body_energy": 70, "lifespan_days": 280
+  },
+  {
+    "id": "den_mother", "copy_from": "dire_wolf", "name": "Den Mother", "tier": 2, "level_cap": 35,
+    "description": "Has never lost a cub. The forest has lost several bears.",
+    "symbol": "D", "slayer_title": "Enemy of Small Things", "skills": ["pack_sense", "count_them_again"], "drops": { "wolf_pelt": 4, "bone": 4 },
+    "attributes": { "strength": 26, "endurance": 32, "agility": 20, "magic": 4, "mind": 22, "spirit": 24 },
+    "speed": 4.2, "sight": 14, "max_energy": 250, "hunger_per_day": 26, "body_energy": 150, "lifespan_days": 700,
+    "reproduction": { "litter_min": 3, "litter_max": 5 }
+  },
+
+  // ---- Mimics learn from what people walk into without thinking
+  {
+    "id": "dead_end", "copy_from": "treasure_horror", "name": "Dead End", "tier": 3, "level_cap": 50,
+    "description": "There was no door here yesterday. There will be no you here tomorrow.",
+    "symbol": "#", "slayer_title": "Who Closed the Door", "skills": ["treasure_guise", "gluey_tongue", "no_door_here_yesterday"], "drops": { "mimic_tongue": 6, "mana_crystal": 4, "iron_ore": 6 },
+    "attributes": { "strength": 58, "endurance": 88, "agility": 14, "magic": 36, "mind": 44, "spirit": 38 },
+    "speed": 1.8, "sight": 11, "max_energy": 480, "hunger_per_day": 18, "body_energy": 320, "lifespan_days": 30000
+  },
+
+  // ---- The last forms: tier 4
+  {
+    "id": "friendly_inn", "copy_from": "dead_end", "name": "The Friendly Inn", "tier": 4, "level_cap": 75,
+    "description": "Warm light, soft beds, excellent soup. Nobody has ever complained afterwards.",
+    "symbol": "&", "slayer_title": "Who Asked for the Bill", "skills": ["treasure_guise", "gluey_tongue", "no_door_here_yesterday", "breakfast_is_included"], "drops": { "mimic_tongue": 12, "mana_crystal": 10, "heartwood": 6 },
+    "attributes": { "strength": 92, "endurance": 160, "agility": 16, "magic": 66, "mind": 90, "spirit": 72 },
+    "speed": 1.8, "sight": 14, "max_energy": 700, "hunger_per_day": 26, "body_energy": 700, "lifespan_days": 200000
+  },
+  {
+    "id": "old_winter", "copy_from": "mountain_king_bear", "name": "Old Winter", "tier": 4, "level_cap": 75,
+    "description": "Has slept through three kingdoms. Please lower your voice.",
+    "symbol": "W", "slayer_title": "Who Brought the Spring", "skills": ["winter_fat", "stone_back", "crown_of_moss", "three_kingdoms_asleep"], "drops": { "bear_hide": 12, "bone": 16, "bear_claw": 10, "mana_crystal": 8 },
+    "attributes": { "strength": 108, "endurance": 136, "agility": 20, "magic": 62, "mind": 58, "spirit": 84 },
+    "speed": 3.2, "sight": 14, "max_energy": 900, "hunger_per_day": 66, "body_energy": 1000, "lifespan_days": 60000
+  },
+  {
+    "id": "first_morning", "copy_from": "stag_of_seasons", "name": "First Morning", "tier": 4, "level_cap": 75,
+    "description": "Where it steps it is early, there is dew, and nothing has gone wrong yet.",
+    "symbol": "I", "slayer_title": "Who Made It Late", "skills": ["ears_turn_first", "light_in_the_branches", "a_year_in_every_step", "nothing_has_gone_wrong_yet"], "drops": { "antler": 10, "bone": 6, "mana_crystal": 12 },
+    "attributes": { "strength": 68, "endurance": 92, "agility": 62, "magic": 102, "mind": 82, "spirit": 116 },
+    "speed": 5.0, "sight": 20, "max_energy": 460, "hunger_per_day": 30, "body_energy": 320, "lifespan_days": 150000
+  },
+  {
+    "id": "fox_of_no_tails", "copy_from": "nine_tailed_fox", "name": "Fox of No Tails", "tier": 4, "level_cap": 75,
+    "description": "Gave all nine away. Ask yourself what it was given for them.",
+    "symbol": "O", "slayer_title": "Who Returned the Tenth", "skills": ["second_thought", "three_answers", "ninth_secret", "nine_receipts"], "drops": { "fox_tail": 1, "mana_crystal": 14 },
+    "attributes": { "strength": 54, "endurance": 66, "agility": 86, "magic": 118, "mind": 138, "spirit": 102 },
+    "speed": 5.2, "sight": 20, "max_energy": 320, "hunger_per_day": 22, "body_energy": 120, "lifespan_days": 120000, "diet": { "mana": 20 }
+  },
+  {
+    "id": "empty_hand", "copy_from": "mantis_saint", "name": "Empty Hand", "tier": 4, "level_cap": 75,
+    "description": "Put the blades down years ago. Things still come apart when it looks at them.",
+    "symbol": "H", "slayer_title": "Who Was Not Looked At", "skills": ["folded_hands", "pale_outline", "there_is_no_mantis", "put_the_blades_down"], "drops": { "chitin": 6, "mantis_blade": 9, "mana_crystal": 8 },
+    "attributes": { "strength": 98, "endurance": 74, "agility": 132, "magic": 58, "mind": 94, "spirit": 108 },
+    "speed": 5.8, "sight": 22, "max_energy": 280, "hunger_per_day": 18, "body_energy": 110, "lifespan_days": 80000
+  },
+  {
+    "id": "endless_road", "copy_from": "abyss_centipede", "name": "Endless Road", "tier": 4, "level_cap": 75,
+    "description": "You have been walking on it since noon.",
+    "symbol": "E", "slayer_title": "Who Arrived", "skills": ["one_hundred_feet", "hundred_small_appointments", "no_other_end", "since_noon"], "drops": { "chitin": 30, "venom_gland": 6, "mana_crystal": 8 },
+    "attributes": { "strength": 100, "endurance": 112, "agility": 52, "magic": 48, "mind": 48, "spirit": 56 },
+    "speed": 4.8, "sight": 15, "max_energy": 560, "hunger_per_day": 40, "body_energy": 640, "lifespan_days": 40000
+  },
+  {
+    "id": "last_light", "copy_from": "dream_moth", "name": "Last Light", "tier": 4, "level_cap": 75,
+    "description": "It flew into the flame. The flame apologised.",
+    "symbol": "L", "slayer_title": "Who Blew It Out", "skills": ["drawn_to_the_glow", "someone_left_a_light_on", "moonlit_mending", "guests_from_a_dream", "you_are_being_dreamt", "the_flame_apologised"], "drops": { "moth_dust": 16, "mana_crystal": 14 },
+    "attributes": { "strength": 40, "endurance": 78, "agility": 68, "magic": 130, "mind": 98, "spirit": 112 },
+    "speed": 5.0, "sight": 20, "max_energy": 260, "hunger_per_day": 18, "body_energy": 110, "lifespan_days": 60000, "diet": { "mana": 34 }
+  },
+  {
+    "id": "wolf_at_the_door", "copy_from": "moon_devourer", "name": "Wolf at the Door", "tier": 4, "level_cap": 75,
+    "description": "You were warned about it all your life. It is very polite. It knocks.",
+    "symbol": "A", "slayer_title": "Who Opened", "skills": ["pack_sense", "swallowed_moon", "it_knocks"], "drops": { "wolf_pelt": 14, "bone": 10, "moon_fang": 3 },
+    "attributes": { "strength": 104, "endurance": 98, "agility": 76, "magic": 58, "mind": 66, "spirit": 76 },
+    "speed": 5.2, "sight": 20, "max_energy": 560, "hunger_per_day": 50, "body_energy": 480, "lifespan_days": 40000
+  },
+  {
+    // A soldier for good: it still belongs to its colony, and by now the colony belongs to it as well.
+    "id": "marching_city", "copy_from": "siege_ant", "name": "Marching City", "tier": 4, "level_cap": 75,
+    "description": "Nobody moved out of the nest. The nest moved out.",
+    "symbol": "C", "slayer_title": "Who Took the City", "skills": ["burrowing", "nobody_moved_out"], "drops": { "chitin": 28, "mana_crystal": 5 },
+    "attributes": { "strength": 96, "endurance": 150, "agility": 16, "magic": 22, "mind": 52, "spirit": 46 },
+    "speed": 3.0, "sight": 11, "max_energy": 380, "hunger_per_day": 44, "body_energy": 480, "lifespan_days": 12000,
+    "diet": { "prey": { "boar": 0.3, "deer": 0.3 } }
+  },
+  {
+    "id": "night_itself", "copy_from": "lord_of_the_roost", "name": "Night Itself", "tier": 4, "level_cap": 75,
+    "description": "There used to be a sky above this floor. It has folded its wings.",
+    "symbol": "N", "slayer_title": "Who Lit the Lamp", "skills": ["leathern_flutter", "small_red_thirst", "court_of_ten_thousand", "somebody_folded_the_sky"], "drops": { "bat_wing": 14, "bone": 4, "mana_crystal": 10 },
+    "attributes": { "strength": 82, "endurance": 82, "agility": 90, "magic": 84, "mind": 74, "spirit": 86 },
+    "speed": 5.8, "sight": 24, "max_energy": 360, "hunger_per_day": 34, "body_energy": 180, "camouflage": 0.7, "lifespan_days": 100000
+  },
+  {
+    "id": "sun_roller", "copy_from": "mountain_beetle", "name": "Sun Roller", "tier": 4, "level_cap": 75,
+    "description": "Somebody has to push it up every morning. Nobody has ever said thank you.",
+    "symbol": "O", "slayer_title": "Who Said Thank You", "skills": ["folded_armour", "horn_and_lever", "ore_for_breakfast", "the_hill_gets_up", "every_single_morning"], "drops": { "beetle_shell": 16, "iron_ore": 8, "mana_crystal": 14 },
+    "attributes": { "strength": 90, "endurance": 160, "agility": 14, "magic": 78, "mind": 50, "spirit": 86 },
+    "speed": 2.2, "sight": 16, "max_energy": 480, "hunger_per_day": 28, "body_energy": 460, "camouflage": 0, "lifespan_days": 90000, "diet": { "mana": 12 }
+  },
+  {
+    "id": "world_plough", "copy_from": "forest_lord", "name": "World Plough", "tier": 4, "level_cap": 75,
+    "description": "The valley is its footprint. It was in a hurry.",
+    "symbol": "P", "slayer_title": "Who Stood in the Furrow", "skills": ["rooting_snout", "shoulders_of_the_forest", "the_valley_was_flat_before"], "drops": { "boar_hide": 14, "boar_tusk": 12, "bone": 14, "iron_ore": 10 },
+    "attributes": { "strength": 116, "endurance": 134, "agility": 26, "magic": 32, "mind": 40, "spirit": 66 },
+    "speed": 3.9, "sight": 13, "max_energy": 700, "hunger_per_day": 54, "body_energy": 900, "lifespan_days": 50000
+  },
+  {
+    "id": "moon_bringer", "copy_from": "jade_hare", "name": "Moon Bringer", "tier": 4, "level_cap": 75,
+    "description": "It was told to jump over the moon. It misunderstood, and brought it back.",
+    "symbol": "J", "slayer_title": "Who Put It Back", "skills": ["danger_thump", "moonlit_steps", "warren_voice", "breath_of_green_stone", "it_was_just_hanging_there"], "drops": { "rabbit_fur": 8, "rabbit_foot": 4, "mana_crystal": 12 },
+    "attributes": { "strength": 52, "endurance": 78, "agility": 84, "magic": 98, "mind": 80, "spirit": 110 },
+    "speed": 5.4, "sight": 19, "max_energy": 280, "hunger_per_day": 28, "body_energy": 140, "lifespan_days": 90000
+  },
+  {
+    "id": "emperor_of_leftovers", "copy_from": "world_gnawer", "name": "Emperor of Leftovers", "tier": 4, "level_cap": 75,
+    "description": "Empires fall. Somebody has to clean up, and it has kept the good chairs.",
+    "symbol": "E", "slayer_title": "Who Finished the Plate", "skills": ["pack_terror", "burrowing", "long_live_the_crumbs"], "drops": { "rat_hide": 16, "bone": 12, "mana_crystal": 8, "iron_ore": 4 },
+    "attributes": { "strength": 84, "endurance": 98, "agility": 58, "magic": 58, "mind": 88, "spirit": 68 },
+    "speed": 4.0, "sight": 14, "max_energy": 420, "hunger_per_day": 52, "body_energy": 340, "lifespan_days": 20000
+  },
+  {
+    "id": "tomorrow_weaver", "copy_from": "arachne", "name": "Weaver of Tomorrow", "tier": 4, "level_cap": 75,
+    "description": "Your thread is the short one on the left. No, the other left.",
+    "symbol": "Z", "slayer_title": "Who Cut the Pattern", "skills": ["needle_bite", "thousand_small_hands", "loom_of_fates", "the_short_one_on_the_left"], "drops": { "spider_silk": 24, "venom_gland": 5, "mana_crystal": 10 },
+    "attributes": { "strength": 72, "endurance": 88, "agility": 72, "magic": 104, "mind": 126, "spirit": 96 },
+    "speed": 4.4, "sight": 20, "max_energy": 440, "hunger_per_day": 38, "body_energy": 260, "lifespan_days": 90000
+  },
+  {
+    "id": "black_summer", "copy_from": "sky_tyrant", "name": "Black Summer", "tier": 4, "level_cap": 75,
+    "description": "The buzzing is not in your ears. It is in the walls, the floor and the plan.",
+    "symbol": "V", "slayer_title": "Who Ended the Heat", "skills": ["paper_masonry", "unkind_sting", "the_air_is_taken", "ten_thousand_opinions"], "drops": { "chitin": 18, "wasp_venom": 16, "mana_crystal": 8 },
+    "attributes": { "strength": 92, "endurance": 88, "agility": 98, "magic": 46, "mind": 54, "spirit": 56 },
+    "speed": 6.0, "sight": 18, "max_energy": 320, "hunger_per_day": 38, "body_energy": 260, "lifespan_days": 9000
+  }
+]

@@ -1,0 +1,42 @@
+[
+  // Elementals. No thoughts, no concept: a piece of the plane of fire, water, earth or wind that has begun to walk. They come through gates and stay what they are.
+  {
+    "id": "elemental_mote", "name": "Elemental Mote", "lineage": "elemental", "family": "elemental", "planar": true, "element_name": "{0} Mote",
+    "description": "It fell through a crack between the planes, and has been burning, dripping, crumbling or blowing about it ever since.",
+    "symbol": ",", "color": "#ff9a5c", "name_list": "spirit", "slayer_title": "Motesweeper", "can_rise": false, "bloodless": true,
+    "skills": ["made_of_it"], "forms": { "how": "plane", "min_mana": 0.6, "per_day": 0.09, "most": 14, "count_min": 2, "count_max": 4 },
+    "attributes": { "strength": 7, "endurance": 9, "agility": 9, "magic": 9, "mind": 2, "spirit": 6 },
+    "speed": 2.9, "sight": 8, "max_energy": 50, "hunger_per_day": 12, "body_energy": 3, "mana_affinity": 3, "social": 0.6,
+    "drops": { "spirit_essence": 0.4, "mana_crystal": 0.1 }, "maturity_days": 1, "lifespan_days": 260,
+    "hunted_by": { "people": 0.1, "dragon": 0.2 },
+    "diet": { "mana": 40 },
+    "reproduction": { "mode": "none", "crowd_limit": 6, "crowd_radius": 4 }
+  },
+  {
+    "id": "elemental", "copy_from": "elemental_mote", "name": "Elemental", "element_name": "{0} Elemental", "tier": 1, "level_cap": 20, "offspring": "elemental_mote", "forms": null,
+    "description": "The ley line got up and went for a walk.",
+    "symbol": "e", "slayer_title": "Elementbane", "skills": ["made_of_it", "spirit_surge"],
+    "attributes": { "strength": 16, "endurance": 21, "agility": 11, "magic": 19, "mind": 5, "spirit": 13 },
+    "speed": 2.8, "max_energy": 90, "hunger_per_day": 24, "body_energy": 5, "lifespan_days": 500, "drops": { "spirit_essence": 1, "mana_crystal": 0.4 },
+    "diet": { "mana": 75 }
+  },
+  {
+    "id": "greater_elemental", "copy_from": "elemental", "name": "Greater Elemental", "element_name": "Greater {0} Elemental", "tier": 2, "level_cap": 35,
+    "description": "Weather with a grudge and a good memory.",
+    "symbol": "E", "slayer_title": "Stormbreaker", "attributes": { "strength": 32, "endurance": 42, "agility": 16, "magic": 36, "mind": 10, "spirit": 25 },
+    "speed": 3.0, "sight": 11, "max_energy": 150, "hunger_per_day": 45, "body_energy": 8, "lifespan_days": 2500, "drops": { "spirit_essence": 3, "mana_crystal": 1.5 },
+    "diet": { "mana": 170 }
+  },
+  {
+    "id": "elemental_prince", "copy_from": "greater_elemental", "name": "Elemental Prince", "element_name": "Prince of the {0} Plane", "tier": 3, "level_cap": 50,
+    "description": "Fourth in line for a throne made of weather. It has decided to be first somewhere else.",
+    "symbol": "P", "slayer_title": "Bane of Princes", "attributes": { "strength": 58, "endurance": 82, "agility": 26, "magic": 68, "mind": 26, "spirit": 50 },
+    "speed": 3.2, "sight": 13, "max_energy": 260, "body_energy": 16, "lifespan_days": 20000, "drops": { "spirit_essence": 6, "mana_crystal": 5 }
+  },
+  {
+    "id": "elemental_sovereign", "copy_from": "elemental_prince", "name": "Elemental Sovereign", "element_name": "Sovereign of the {0} Plane", "tier": 4, "level_cap": 75, "only_one": true,
+    "description": "Where it stands, it is no longer quite this world.",
+    "symbol": "V", "slayer_title": "Who Closed the Gate", "attributes": { "strength": 104, "endurance": 146, "agility": 40, "magic": 124, "mind": 60, "spirit": 96 },
+    "speed": 3.6, "sight": 16, "max_energy": 460, "body_energy": 30, "lifespan_days": 200000, "drops": { "spirit_essence": 12, "mana_crystal": 14 }
+  }
+]

@@ -1,0 +1,16 @@
+[
+  { "id": "essence_core", "name": "Essence Core", "families": ["spirit", "elemental"], "grows_with": "mana_drunk", "effects": { "magic": 0.02, "mana_food": 0.015 },
+    "mutations": [
+      { "id": "dense_essence", "name": "Dense Essence", "at": 5, "effects": { "max_hp": 0.12, "armor": 0.5 } },
+      { "id": "restless_essence", "name": "Restless Essence", "at": 5, "bravery": 0.4, "effects": { "damage": 0.08, "magic": 0.12 } },
+      { "id": "pure_essence", "name": "Pure Essence", "at": 10, "effects": { "magic": 0.35, "max_mana": 0.4 } } ] },
+  { "id": "spirit_veil", "name": "Veil", "families": ["spirit", "elemental"], "grows_with": "hurt", "effects": { "dodge": 0.006, "armor": 0.05 },
+    "mutations": [
+      { "id": "mist_veil", "name": "Veil of Mist", "at": 5, "bravery": -0.5, "effects": { "stealth": 0.2, "dodge": 0.03 } },
+      { "id": "storm_veil", "name": "Veil of Storms", "at": 5, "bravery": 0.4, "effects": { "acid": 1.0 } },
+      { "id": "star_veil", "name": "Veil of Stars", "at": 10, "effects": { "dodge": 0.08, "spirit": 0.2 } } ] },
+  { "id": "inner_current", "name": "Inner Current", "families": ["spirit", "elemental"], "grows_with": "skills_used", "effects": { "speed": 0.01, "max_mana": 0.03 },
+    "mutations": [
+      { "id": "mending_current", "name": "Mending Current", "at": 5, "effects": { "regeneration": 0.6 } },
+      { "id": "racing_current", "name": "Racing Current", "at": 5, "bravery": -0.2, "effects": { "speed": 0.12 } } ] }
+]

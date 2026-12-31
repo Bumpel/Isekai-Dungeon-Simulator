@@ -1,0 +1,62 @@
+[
+  {
+    // A colony lives and dies with its queen. "colony" says what hatches from her eggs.
+    "id": "ant_queen", "name": "Ant Queen", "lineage": "ant", "family": "insect", "caste": "queen",
+    "description": "Mother of the colony. She never leaves the nest, and everything in it exists to feed her.",
+    "symbol": "Q", "color": "#d95926", "name_list": "ant", "slayer_title": "Queenslayer", "skills": ["burrowing", "hive_mind", "royal_jelly"],
+    "attributes": { "strength": 9, "endurance": 16, "agility": 3, "magic": 4, "mind": 12, "spirit": 8 },
+    "speed": 2.0, "sight": 6, "max_energy": 80, "hunger_per_day": 14, "body_energy": 60, "can_rise": false,
+    "maturity_days": 6, "lifespan_days": 600, "level_cap": 15,
+    "drops": { "chitin": 5, "venom_gland": 1 }, "diet": { "moss": 0.6, "corpses": 0.8, "prey": { "goblin": 0.3, "undead": 0.3, "people": 0.3 } },
+    "reproduction": { "mode": "colony", "crowd_limit": 999, "crowd_radius": 6 },
+    "colony": { "worker": "ant_worker", "soldier": "ant_soldier", "start_workers": 10, "start_soldiers": 3, "start_food": 100,
+                "egg_days": 0.35, "egg_cost": 9, "max_size": 70, "princess_at": 45, "princess_chance": 0.03 }
+  },
+  {
+    "id": "ant_worker", "name": "Ant Worker", "lineage": "ant", "family": "insect", "caste": "worker",
+    "description": "Digs, gathers and carries. Eats last.",
+    "symbol": "w", "color": "#d95926", "name_list": "ant", "slayer_title": "Antbane", "skills": ["burrowing"],
+    "attributes": { "strength": 4, "endurance": 5, "agility": 6, "magic": 0, "mind": 3, "spirit": 1 },
+    "speed": 3.0, "sight": 8, "max_energy": 24, "hunger_per_day": 6, "body_energy": 9, "can_rise": false, "carry_capacity": 10,
+    "maturity_days": 2, "lifespan_days": 60,
+    "diet": { "moss": 0.8, "corpses": 1.0 }, "mana_affinity": 0.7, "drops": { "chitin": 0.6 },
+    "reproduction": { "mode": "none", "crowd_limit": 999, "crowd_radius": 6 }
+  },
+  {
+    "id": "ant_soldier", "copy_from": "ant_worker", "name": "Ant Soldier", "caste": "soldier",
+    "description": "All jaws and armour. Alone it is prey, together they bring down ogres.",
+    "symbol": "t",
+    "attributes": { "strength": 8, "endurance": 8, "agility": 7, "mind": 3 },
+    "max_energy": 34, "hunger_per_day": 9, "body_energy": 16, "lifespan_days": 80,
+    "diet": { "moss": 0.4, "prey": { "rat": 0.6, "goblin": 0.5, "undead": 0.5, "people": 0.4 } }
+  },
+  {
+    "id": "ant_carver", "copy_from": "ant_worker", "name": "Ant Carver", "tier": 1,
+    "description": "Stone gives way to it like soil. The best tunnels carry its marks.",
+    "symbol": "v", "carry_capacity": 22, "level_cap": 20,
+    "attributes": { "strength": 9, "endurance": 9, "agility": 7, "mind": 6, "spirit": 2 },
+    "max_energy": 36, "hunger_per_day": 8, "lifespan_days": 140
+  },
+  {
+    "id": "ant_vanguard", "copy_from": "ant_soldier", "name": "Ant Vanguard", "tier": 1,
+    "description": "First out of the nest, last to return.",
+    "symbol": "T", "level_cap": 20,
+    "attributes": { "strength": 16, "endurance": 17, "agility": 10, "mind": 6, "spirit": 3 },
+    "max_energy": 60, "hunger_per_day": 14, "body_energy": 40, "lifespan_days": 160
+  },
+  {
+    "id": "ant_matriarch", "copy_from": "ant_queen", "name": "Ant Matriarch", "tier": 2,
+    "description": "A queen whose core has grown so bright that the whole nest glows with it.",
+    "symbol": "M", "level_cap": 35,
+    "attributes": { "strength": 16, "endurance": 30, "agility": 5, "magic": 16, "mind": 30, "spirit": 20 },
+    "max_energy": 140, "lifespan_days": 900,
+    "colony": { "egg_days": 0.25, "max_size": 100 }
+  },
+  {
+    "id": "ant_colossus", "copy_from": "ant_vanguard", "name": "Ant Colossus", "tier": 2,
+    "description": "A walking gate. When it stands in a tunnel, the tunnel is closed.",
+    "symbol": "O", "level_cap": 35,
+    "attributes": { "strength": 28, "endurance": 38, "agility": 8, "mind": 8, "spirit": 5 },
+    "max_energy": 110, "hunger_per_day": 24, "body_energy": 110, "lifespan_days": 260
+  }
+]

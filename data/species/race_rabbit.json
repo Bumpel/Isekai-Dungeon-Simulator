@@ -1,0 +1,51 @@
+[
+  {
+    // The gentle bottom of the food chain, next to the rats: quick, many, and at home underground.
+    "id": "rabbit", "name": "Rabbit", "lineage": "rabbit", "family": "beast",
+    "description": "Two ears, four feet, and nine places it could be by now.",
+    "symbol": "r", "color": "#c9b08a", "name_list": "rabbit", "slayer_title": "Terror of the Clover", "skills": ["danger_thump"],
+    "attributes": { "strength": 2.5, "endurance": 3, "agility": 12, "magic": 1, "mind": 3, "spirit": 2 },
+    "speed": 3.4, "sight": 8, "max_energy": 38, "hunger_per_day": 19, "body_energy": 36, "camouflage": 0.4, "uses_burrows": true, "rests_in_burrows": true, "social": 0.6,
+    "drops": { "rabbit_fur": 1, "rabbit_foot": 0.12, "bone": 0.5 }, "maturity_days": 6, "lifespan_days": 65,
+    "diet": { "moss": 1.0, "prey": { "insect": 0 } },
+    "hunted_by": { "goblin": 1.0, "wolf": 0.8, "orc": 0.5, "bear": 0.5, "spider": 0.8, "dragon": 0.6, "people": 0.2, "undead": 0.4, "demon": 0.5, "snapvine": 0.9, "strangler_vine": 0.9, "ant_soldier": 0.5, "ant_vanguard": 0.5, "ant_colossus": 0.5, "ant_stinger": 0.5, "venom_lancer": 0.5, "siege_ant": 0.5, "dire_rat": 0.4, "plague_rat": 0.5, "behemoth_rat": 0.5, "world_gnawer": 0.5, "plague_lord": 0.5 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 5, "gestation_days": 2, "cooldown_days": 9, "min_energy": 0.7, "crowd_limit": 4, "crowd_radius": 14 }
+  },
+  {
+    "id": "horned_rabbit", "copy_from": "rabbit", "name": "Horned Rabbit", "tier": 1, "offspring": "rabbit", "level_cap": 20,
+    "description": "Small, soft, and the reason the guild sells shin guards.",
+    "symbol": "h", "slayer_title": "Hornbiter", "skills": ["danger_thump", "horn_at_bay"], "drops": { "rabbit_fur": 1.5, "rabbit_foot": 0.3 },
+    "attributes": { "strength": 9, "endurance": 7, "agility": 15, "magic": 1, "mind": 5, "spirit": 5 },
+    "speed": 3.9, "sight": 10, "max_energy": 50, "hunger_per_day": 18, "body_energy": 40, "rests_in_burrows": false, "lifespan_days": 140
+  },
+  {
+    "id": "moon_rabbit", "copy_from": "rabbit", "name": "Moon Rabbit", "tier": 1, "offspring": "rabbit", "level_cap": 20,
+    "description": "Lands so softly that the dust has to be told about it.",
+    "symbol": "m", "slayer_title": "Moonsnuffer", "skills": ["danger_thump", "moonlit_steps"], "drops": { "rabbit_fur": 1.5, "rabbit_foot": 0.4, "mana_crystal": 0.1 },
+    "attributes": { "strength": 4, "endurance": 6, "agility": 19, "magic": 10, "mind": 9, "spirit": 10 },
+    "speed": 4.3, "sight": 11, "max_energy": 50, "body_energy": 36, "mana_affinity": 1.8, "lifespan_days": 180,
+    "diet": { "moss": 0.8, "mana": 10 }
+  },
+  {
+    "id": "war_hare", "copy_from": "horned_rabbit", "name": "War Hare", "tier": 2, "level_cap": 35,
+    "description": "Bows before the first punch. There has never been a third.",
+    "symbol": "w", "slayer_title": "Last One Standing", "skills": ["danger_thump", "horn_at_bay", "boxers_rhythm"], "drops": { "rabbit_fur": 3, "rabbit_foot": 0.8, "bone": 1.5 },
+    "attributes": { "strength": 21, "endurance": 17, "agility": 29, "magic": 3, "mind": 13, "spirit": 13 },
+    "speed": 4.6, "sight": 12, "max_energy": 100, "hunger_per_day": 24, "body_energy": 75, "uses_burrows": false, "lifespan_days": 320
+  },
+  {
+    "id": "burrow_king", "copy_from": "horned_rabbit", "name": "Burrow King", "tier": 2, "level_cap": 35,
+    "description": "Round, calm, and in command of four hundred emergency exits.",
+    "symbol": "k", "slayer_title": "Warrenbreaker", "skills": ["danger_thump", "warren_voice"], "drops": { "rabbit_fur": 4, "rabbit_foot": 1, "bone": 1.5 },
+    "attributes": { "strength": 16, "endurance": 25, "agility": 19, "magic": 7, "mind": 22, "spirit": 19 },
+    "speed": 3.8, "sight": 13, "max_energy": 120, "hunger_per_day": 24, "body_energy": 90, "lifespan_days": 420
+  },
+  {
+    "id": "jade_hare", "copy_from": "burrow_king", "name": "Jade Hare", "tier": 3, "level_cap": 50,
+    "description": "So old that the foxes bring it their questions, and their grandchildren.",
+    "symbol": "J", "slayer_title": "Who Broke the Green Peace", "skills": ["danger_thump", "moonlit_steps", "warren_voice", "breath_of_green_stone"], "drops": { "rabbit_fur": 5, "rabbit_foot": 2, "mana_crystal": 2 },
+    "attributes": { "strength": 26, "endurance": 42, "agility": 42, "magic": 50, "mind": 52, "spirit": 58 },
+    "speed": 4.6, "sight": 16, "max_energy": 180, "hunger_per_day": 26, "body_energy": 110, "mana_affinity": 2, "lifespan_days": 6000,
+    "diet": { "moss": 0.8, "mana": 20 }
+  }
+]

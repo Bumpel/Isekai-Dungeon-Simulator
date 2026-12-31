@@ -1,0 +1,9 @@
+[
+  // Bats. Some learn to bite, some learn to listen, and one of them learns to be listened to.
+  { "id": "bat_to_blood", "from": "bat", "to": "blood_bat", "level": 5, "deeds": { "corpses_eaten": 2 }, "weight": 2, "bravery": 0.7 },
+  { "id": "bat_to_echo", "from": "bat", "to": "echo_bat", "level": 6, "deeds": { "escaped": 45 }, "bravery": -0.6 },
+  { "id": "bats_to_night_duke", "from_any": ["blood_bat", "echo_bat"], "to": "night_duke", "level": 7, "deeds": { "kills": 20 }, "bravery": 0.4 },
+  { "id": "bats_to_storm_wing", "from_any": ["echo_bat", "blood_bat"], "to": "storm_wing", "level": 6, "attuned": "wind", "weight": 3 },
+  { "id": "echo_to_storm_wing_old", "from": "echo_bat", "to": "storm_wing", "level": 11, "deeds": { "mana_days": 25 } },
+  { "id": "bats_to_lord", "from_any": ["night_duke", "storm_wing"], "to": "lord_of_the_roost", "level": 14, "deeds": { "followers": 200 }, "min_core": 3 }
+]

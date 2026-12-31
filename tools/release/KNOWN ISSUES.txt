@@ -1,0 +1,15 @@
+KNOWN ISSUES IN ALPHA 0.2
+
+- Balance is rough. Some kinds of creatures still die out now and then.
+- The highest forms (tier 5) are rare. Some have never been seen in tests.
+- Some stories are very rare. You may play for years without seeing them.
+- Very deep dungeons with huge floors are slow. At 100 times speed they may
+  run much slower than that.
+- Worlds from version 0.1 can be loaded and get landscapes and deeper
+  floors, but their floors keep the old size.
+- Plague and poison from God mode do not affect the people of the town.
+- The fights between two dungeon hearts are only told in the chronicle.
+- The concept of a spirit cannot be chosen in the workshop yet.
+- There is no sound and no music yet.
+- Older saves should load, but saves from this version may not load in
+  later ones.

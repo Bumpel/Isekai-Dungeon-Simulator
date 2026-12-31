@@ -1,0 +1,6 @@
+.godot/
+bin/
+obj/
+*.translation
+__pycache__/
+*.isekai

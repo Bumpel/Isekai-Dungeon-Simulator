@@ -1,0 +1,16 @@
+[
+  { "id": "lid_teeth", "name": "Lid Teeth", "families": ["mimic"], "grows_with": "hits", "effects": { "damage": 0.022 },
+    "mutations": [
+      { "id": "nail_teeth", "name": "Rusty Nail Teeth", "at": 5, "bravery": -0.2, "effects": { "venom": 1.2 } },
+      { "id": "double_row", "name": "Second Row of Teeth", "at": 5, "bravery": 0.4, "effects": { "damage": 0.14 } },
+      { "id": "gold_teeth", "name": "Gold Teeth", "at": 10, "effects": { "damage": 0.2, "xp": 0.1 } } ] },
+  { "id": "false_wood", "name": "False Wood", "families": ["mimic"], "grows_with": "hurt", "effects": { "armor": 0.1, "max_hp": 0.012 },
+    "mutations": [
+      { "id": "iron_bands", "name": "Iron Bands", "at": 5, "effects": { "armor": 0.9 } },
+      { "id": "sticky_varnish", "name": "Sticky Varnish", "at": 5, "bravery": 0.2, "effects": { "acid": 1.0 } },
+      { "id": "vault_shell", "name": "Vault Shell", "at": 10, "effects": { "armor": 2 } } ] },
+  { "id": "long_tongue", "name": "Long Tongue", "families": ["mimic"], "grows_with": "corpses_eaten", "effects": { "strength": 0.01, "corpse_food": 0.02 },
+    "mutations": [
+      { "id": "forked_tongue", "name": "Forked Tongue", "at": 5, "effects": { "agility": 0.12, "damage": 0.05 } },
+      { "id": "tasting_tongue", "name": "Tasting Tongue", "at": 5, "weight": 0.7, "effects": { "absorb": 0.05, "mind": 0.1 } } ] }
+]

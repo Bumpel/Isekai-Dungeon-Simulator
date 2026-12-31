@@ -1,0 +1,6 @@
+[
+  // For those who eat monsters every day.
+  { "id": "diners_eyes", "name": "Glowing Eyes", "description": "Fourteen portions. Now the menu can be read in the dark.", "rarity": "uncommon", "effects": { "sight": 0.4 }, "only_for": ["people", "hollow"], "train_amount": 1000000 },
+  { "id": "diners_tail", "name": "Small Tail", "description": "Useful for balance, and very honest about moods.", "rarity": "uncommon", "effects": { "dodge": 0.03, "agility": 0.03 }, "only_for": ["people", "hollow"], "train_amount": 1000000 },
+  { "id": "diners_skin", "name": "Thick Skin", "description": "The doctor says it is nothing. The doctor has broken two needles.", "rarity": "uncommon", "effects": { "armor": 0.5, "max_hp": 0.03 }, "only_for": ["people", "hollow"], "train_amount": 1000000 }
+]

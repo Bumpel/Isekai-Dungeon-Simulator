@@ -1,0 +1,34 @@
+[
+  // Skills that use rules of their own:
+  //
+  // 1. "learn": { "wields": "sword" }   Kind of weapon that has to be in the hand at the moment of learning (as "wields" of a class).
+  // 2. "origin": ["rat"]                For undead only: species or lineages it must have belonged to in life (as "origin" of an evolution).
+  // 3. effect "craft"                   Per 0.01: +0.01 quality of everything it makes, and the same chance that the piece comes out enchanted.
+  // 4. effect "spell_power"             Share on top of the damage of its bolts and the healing of its healing spells.
+  // 5. active kind "ward"               Cast when an enemy is in sight and it or kin in range has no ward: swallows power * (0.8 + 0.2 * level) damage, for 100 ticks.
+  // 6. active kind "blast"              A bolt that also hits every other enemy within "radius" tiles of the target, with 60 percent of the damage.
+
+  // 1: weapons in the hand
+  { "id": "riposte", "name": "The Second Sentence", "description": "The parry was only the beginning of the answer.", "rarity": "rare", "effects": { "damage": 0.06, "dodge": 0.012 }, "learn": { "deed": "dodged", "amount": 8, "min_mind": 17, "wields": "sword" }, "trained_by": "dodged", "train_amount": 6 },
+  { "id": "felling_stroke", "name": "Felling Stroke", "description": "Trees, trolls, it makes no difference to the axe.", "rarity": "rare", "effects": { "damage": 0.09, "speed": -0.004 }, "learn": { "deed": "kills", "amount": 80, "min_mind": 13, "wields": "axe" }, "trained_by": "kills", "train_amount": 30 },
+
+  // 2: what the dead were
+  { "id": "nest_under_the_ribs", "name": "Nest Under the Ribs", "description": "Something small still lives in there, and it is loyal.", "rarity": "rare", "effects": { "dodge": 0.012, "corpse_food": 0.05, "fear": 0.03 }, "only_for": ["undead"], "origin": ["rat"], "learn": { "deed": "hurt", "amount": 2 }, "train_amount": 1.5 },
+  { "id": "last_march_of_the_colony", "name": "Last March of the Colony", "description": "The queen is silent, and still they walk in step.", "rarity": "rare", "effects": { "leadership": 0.04, "armor": 0.12 }, "only_for": ["undead"], "origin": ["ant"], "learn": { "deed": "hits", "amount": 10 }, "train_amount": 12 },
+
+  // 3: work of the hands
+  { "id": "steady_hammer", "name": "Steady Hammer", "description": "Every blow lands on the shoulder of the last one.", "rarity": "uncommon", "effects": { "craft": 0.015, "strength": 0.005 }, "learn": { "deed": "items_crafted", "amount": 5, "min_mind": 13, "requires": { "smithing": 1 } }, "train_amount": 3 },
+  { "id": "soul_of_the_steel", "name": "Soul of the Steel", "description": "Asks the metal what it would like to become, and is sometimes surprised.", "rarity": "epic", "effects": { "craft": 0.04, "magic": 0.03 }, "merged_from": { "steady_hammer": 4, "rune_scribe": 3 }, "trained_by": "items_crafted", "train_amount": 5 },
+
+  // 4: stronger spells
+  { "id": "clear_pronunciation", "name": "Clear Pronunciation", "description": "Most fireballs are lost to mumbling.", "rarity": "uncommon", "effects": { "spell_power": 0.03 }, "learn": { "deed": "skills_used", "amount": 45, "min_mind": 15 }, "train_amount": 25 },
+  { "id": "voice_before_the_word", "name": "The Voice Before the Word", "description": "The spell is finished before it has been begun.", "rarity": "epic", "effects": { "spell_power": 0.07, "magic": 0.05, "hunger": 0.02 }, "merged_from": { "clear_pronunciation": 5, "spell_memory": 3 }, "trained_by": "skills_used", "train_amount": 50 },
+
+  // 5: wards
+  { "id": "stone_skin_ward", "name": "Borrowed Bark", "description": "For a moment, the friend beside it is a tree.", "rarity": "uncommon", "active": { "kind": "ward", "element": "earth", "mana": 5, "range": 4, "cooldown_ticks": 90, "power": 6 }, "learn": { "deed": "healed", "amount": 6, "min_mind": 14 }, "train_amount": 8 },
+  { "id": "circle_of_salt", "name": "Circle of Salt", "description": "Drawn in a hurry, and still nobody steps over it.", "rarity": "epic", "active": { "kind": "ward", "element": "light", "mana": 10, "range": 6, "cooldown_ticks": 90, "power": 16 }, "effects": { "undead_ward": 0.02 }, "merged_from": { "stone_skin_ward": 5, "carried_names": 2 }, "train_amount": 15 },
+
+  // 6: spells for crowds
+  { "id": "popping_embers", "name": "Popping Embers", "description": "One for you, and one for everyone who came with you.", "rarity": "rare", "active": { "kind": "blast", "element": "fire", "mana": 8, "range": 6, "radius": 1, "cooldown_ticks": 45, "power": 7 }, "merged_from": { "coal_storm": 3, "spell_memory": 1 }, "train_amount": 12 },
+  { "id": "dragons_opinion", "name": "A Dragon's Opinion", "description": "It concerns the whole room.", "rarity": "epic", "active": { "kind": "blast", "element": "fire", "mana": 12, "range": 6, "radius": 2, "cooldown_ticks": 70, "power": 12 }, "only_for": ["dragon"], "merged_from": { "searing_breath": 3, "shed_scales": 2 }, "train_amount": 12 }
+]

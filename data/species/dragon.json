@@ -1,0 +1,49 @@
+[
+  {
+    // Dragons are a race like any other: they are born small, eat, fight, breed rarely and evolve.
+    "id": "wyrmling", "name": "Wyrmling", "lineage": "dragon", "family": "dragon",
+    "description": "The size of a dog and convinced that it is the size of a mountain. Give it time.",
+    "symbol": "d", "color": "#c3a13a", "name_list": "dragon", "named_at_birth": true, "slayer_title": "Dragonslayer", "skills": ["dragon_breath", "shed_scales"],
+    "attributes": { "strength": 11, "endurance": 12, "agility": 8, "magic": 9, "mind": 12, "spirit": 10 },
+    "speed": 3.0, "sight": 11, "max_energy": 150, "hunger_per_day": 22, "body_energy": 110, "level_cap": 15, "mana_affinity": 2,
+    "drops": { "dragon_scale": 1.5, "bone": 2 }, "maturity_days": 25, "lifespan_days": 1500, "social": 0.1,
+    "diet": { "corpses": 1.0, "mana": 8, "prey": { "rat": 0.8, "goblin": 0.7, "slime": 0.35, "ant": 0.4, "people": 0.5, "undead": 0.3 } },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 2, "gestation_days": 12, "cooldown_days": 45, "min_energy": 0.7, "crowd_limit": 4, "crowd_radius": 40 }
+  },
+  {
+    "id": "drake", "copy_from": "wyrmling", "name": "Drake", "tier": 1, "offspring": "wyrmling", "level_cap": 25,
+    "description": "Chose claws over wings. Walls are a suggestion.",
+    "symbol": "D", "attributes": { "strength": 24, "endurance": 26, "agility": 11, "magic": 12, "mind": 16, "spirit": 14 },
+    "max_energy": 220, "hunger_per_day": 34, "body_energy": 230, "lifespan_days": 3000, "drops": { "dragon_scale": 4, "bone": 4 }
+  },
+  {
+    "id": "wyvern", "copy_from": "wyrmling", "name": "Wyvern", "tier": 1, "offspring": "wyrmling", "level_cap": 25,
+    "description": "All wings and appetite.",
+    "symbol": "v", "attributes": { "strength": 18, "endurance": 17, "agility": 24, "magic": 13, "mind": 15, "spirit": 13 },
+    "speed": 5.0, "sight": 15, "max_energy": 170, "hunger_per_day": 28, "body_energy": 160, "lifespan_days": 2200, "drops": { "dragon_scale": 3, "bone": 3 }
+  },
+  {
+    "id": "storm_wyvern", "copy_from": "wyvern", "name": "Storm Wyvern", "tier": 2, "level_cap": 40,
+    "description": "You feel the wind first. If you are lucky, you feel nothing after it.",
+    "symbol": "V", "attributes": { "strength": 32, "endurance": 30, "agility": 44, "magic": 34, "mind": 24, "spirit": 24 },
+    "speed": 5.8, "sight": 18, "max_energy": 240, "lifespan_days": 4000, "drops": { "dragon_scale": 6, "bone": 4, "mana_crystal": 2 }
+  },
+  {
+    "id": "true_dragon", "copy_from": "drake", "name": "True Dragon", "element_name": "{0} Dragon", "tier": 2, "level_cap": 40,
+    "description": "It has finally grown into its opinion of itself.",
+    "symbol": "T", "attributes": { "strength": 46, "endurance": 50, "agility": 20, "magic": 44, "mind": 40, "spirit": 38 },
+    "speed": 4.2, "sight": 16, "max_energy": 420, "hunger_per_day": 48, "body_energy": 600, "lifespan_days": 20000, "drops": { "dragon_scale": 12, "dragon_heart": 0.6, "bone": 8 }
+  },
+  {
+    "id": "elder_dragon", "copy_from": "true_dragon", "name": "Elder Dragon", "element_name": "Elder {0} Dragon", "tier": 3, "level_cap": 60,
+    "description": "Remembers the dungeon as a crack in the ground, and the town as a rumour.",
+    "symbol": "E", "attributes": { "strength": 82, "endurance": 92, "agility": 28, "magic": 88, "mind": 80, "spirit": 76 },
+    "sight": 20, "max_energy": 700, "hunger_per_day": 60, "body_energy": 1400, "lifespan_days": 60000, "drops": { "dragon_scale": 24, "dragon_heart": 1, "bone": 14 }
+  },
+  {
+    "id": "dragon_sovereign", "copy_from": "elder_dragon", "name": "Dragon Sovereign", "element_name": "Sovereign {0} Dragon", "tier": 4, "level_cap": 90,
+    "description": "There is one name for the end of an age, and this is what it looks like.",
+    "symbol": "S", "attributes": { "strength": 145, "endurance": 160, "agility": 44, "magic": 160, "mind": 150, "spirit": 140 },
+    "speed": 5.0, "sight": 24, "max_energy": 1100, "hunger_per_day": 70, "body_energy": 2800, "lifespan_days": 200000, "drops": { "dragon_scale": 50, "dragon_heart": 2, "mana_crystal": 12 }
+  }
+]

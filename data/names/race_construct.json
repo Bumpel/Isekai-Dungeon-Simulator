@@ -1,0 +1,2 @@
+{ "id": "construct", "start": ["Anvil", "Basalt", "Bell", "Bolt", "Brass", "Brick", "Bulwark", "Chisel", "Cobble", "Flint", "Gate", "Granite", "Hammer", "Hinge", "Iron", "Keystone", "Lintel", "Mortar", "Pillar", "Rivet"],
+  "end": ["arm", "back", "chest", "fist", "foot", "guard", "hand", "head", "heart", "hold", "keeper", "knee", "stand", "step", "tread", "voice", "ward", "watch", "weight", "wright"] }

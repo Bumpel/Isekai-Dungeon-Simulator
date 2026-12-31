@@ -1,0 +1,56 @@
+[
+  {
+    // Wolves live in packs: every wolf has a little Leadership, so each one bites harder when others are near.
+    "id": "wolf", "name": "Wolf", "lineage": "wolf", "family": "beast",
+    "description": "If you can see one, five of them can see you.",
+    "symbol": "w", "color": "#8f9bb0", "name_list": "wolf", "slayer_title": "Wolfsbane", "skills": ["pack_sense"],
+    "attributes": { "strength": 8, "endurance": 7, "agility": 11, "magic": 1, "mind": 6, "spirit": 4 },
+    "speed": 3.9, "sight": 12, "max_energy": 135, "hunger_per_day": 13, "body_energy": 55, "social": 0.9,
+    "drops": { "wolf_pelt": 1, "bone": 1 }, "maturity_days": 9, "lifespan_days": 170,
+    "diet": { "corpses": 0.8, "prey": { "rat": 1.0, "goblin": 0.12, "spider": 0.15, "bear": 0.2, "people": 0.45, "undead": 0.1 } },
+    "hunted_by": { "goblin": 0.2, "ogre": 0.5, "ogre_lord": 0.5, "people": 0.35, "wyrmling": 0.25, "drake": 0.28, "wyvern": 0.28, "dragon": 0.5, "undead": 0.6, "ant_soldier": 0.35, "ant_vanguard": 0.35, "ant_colossus": 0.35, "ant_stinger": 0.35, "venom_lancer": 0.35, "siege_ant": 0.35, "behemoth_rat": 0.35, "world_gnawer": 0.5, "plague_lord": 0.3 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 3, "gestation_days": 4, "cooldown_days": 20, "min_energy": 0.75, "crowd_limit": 4, "crowd_radius": 28 }
+  },
+  {
+    "id": "dire_wolf", "copy_from": "wolf", "name": "Dire Wolf", "tier": 1, "offspring": "wolf", "level_cap": 20,
+    "description": "Doors were invented because of it.",
+    "symbol": "d", "slayer_title": "Direhunter", "drops": { "wolf_pelt": 2, "bone": 2 },
+    "attributes": { "strength": 15, "endurance": 13, "agility": 14, "magic": 1, "mind": 8, "spirit": 7 },
+    "speed": 4.1, "max_energy": 170, "hunger_per_day": 21, "body_energy": 95, "lifespan_days": 260
+  },
+  {
+    "id": "shadow_wolf", "copy_from": "wolf", "name": "Shadow Wolf", "tier": 1, "offspring": "wolf", "level_cap": 20,
+    "description": "The torch goes out first. It has learned to begin with the torch.",
+    "symbol": "h", "slayer_title": "Torchkeeper", "skills": ["pack_sense", "walks_between"],
+    "attributes": { "strength": 11, "endurance": 10, "agility": 20, "magic": 6, "mind": 10, "spirit": 9 },
+    "speed": 4.5, "sight": 13, "max_energy": 135, "lifespan_days": 280
+  },
+  {
+    "id": "alpha_wolf", "copy_from": "dire_wolf", "name": "Alpha Wolf", "tier": 2, "level_cap": 35,
+    "description": "Has not raised its voice in years. It never needed to.",
+    "symbol": "A", "slayer_title": "Packbreaker", "drops": { "wolf_pelt": 3, "bone": 3 },
+    "attributes": { "strength": 24, "endurance": 23, "agility": 21, "magic": 4, "mind": 20, "spirit": 16 },
+    "speed": 4.3, "sight": 13, "max_energy": 220, "hunger_per_day": 27, "body_energy": 130, "lifespan_days": 420
+  },
+  {
+    "id": "hellhound", "copy_from": "dire_wolf", "name": "Hellhound", "tier": 2, "level_cap": 35,
+    "description": "Leaves scorched pawprints, and very little beside them.",
+    "symbol": "f", "slayer_title": "Emberleash", "skills": ["pack_sense", "heart_of_coal"], "drops": { "wolf_pelt": 2, "bone": 2, "mana_crystal": 0.5 },
+    "attributes": { "strength": 26, "endurance": 21, "agility": 20, "magic": 18, "mind": 13, "spirit": 14 },
+    "speed": 4.3, "max_energy": 210, "hunger_per_day": 28, "body_energy": 120, "lifespan_days": 400
+  },
+  {
+    "id": "winter_wolf", "copy_from": "dire_wolf", "name": "Winter Wolf", "tier": 2, "level_cap": 35,
+    "description": "Your breath turns white. Then you notice that one of the clouds is not yours.",
+    "symbol": "i", "slayer_title": "Thawbringer", "skills": ["pack_sense", "winter_coat"], "drops": { "wolf_pelt": 4, "bone": 2 },
+    "attributes": { "strength": 21, "endurance": 24, "agility": 23, "magic": 19, "mind": 15, "spirit": 18 },
+    "speed": 4.4, "sight": 13, "max_energy": 220, "hunger_per_day": 24, "body_energy": 120, "lifespan_days": 480
+  },
+  {
+    "id": "moon_devourer", "copy_from": "alpha_wolf", "name": "Moon Devourer", "tier": 3, "level_cap": 50,
+    "description": "There used to be two moons. It remembers the taste.",
+    "symbol": "M", "slayer_title": "Giver of the Moon", "skills": ["pack_sense", "swallowed_moon"], "drops": { "wolf_pelt": 8, "bone": 6, "moon_fang": 1 },
+    "attributes": { "strength": 52, "endurance": 50, "agility": 42, "magic": 40, "mind": 36, "spirit": 44 },
+    "speed": 4.9, "sight": 17, "max_energy": 340, "hunger_per_day": 42, "body_energy": 300, "lifespan_days": 2500
+  }
+]

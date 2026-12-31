@@ -1,0 +1,6 @@
+[
+  { "id": "wasp_venom", "name": "Wasp Venom", "value": 11, "description": "Healers pay well for it. So do the people who keep healers busy." },
+  { "id": "beetle_shell", "name": "Beetle Shell", "value": 9, "description": "A shield that only needs a handle, and somebody brave enough to go and fetch it." },
+  { "id": "moth_dust", "name": "Moth Dust", "value": 7, "description": "A pinch for sleep, a spoon for strange dreams. Nobody has reported back about the cup." },
+  { "id": "mantis_blade", "name": "Mantis Blade", "value": 55, "description": "It has never been sharpened. It has never needed to be." }
+]

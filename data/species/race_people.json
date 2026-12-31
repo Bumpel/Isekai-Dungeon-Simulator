@@ -1,0 +1,45 @@
+[
+  // More peoples for the town. They share the lineage "people" and advance through classes instead of evolving. "arrival_weight" is their share of the newcomers.
+  {
+    "id": "high_elf", "copy_from": "human", "name": "High Elf", "name_list": "high_elf", "arrival_weight": 0.5, "slayer_title": "Ender of Long Songs", "color": "#e8d9a0",
+    "description": "Will finish this sentence, given a century or two.", "skills": ["starlit_veins"],
+    "attributes": { "strength": 6, "endurance": 7, "agility": 9, "magic": 15, "mind": 24, "spirit": 14 },
+    "speed": 3.2, "sight": 10, "maturity_days": 2400, "lifespan_days": 26000, "mana_affinity": 1.3
+  },
+  {
+    "id": "wood_elf", "copy_from": "human", "name": "Wood Elf", "name_list": "wood_elf", "arrival_weight": 0.8, "slayer_title": "Feller of Wood Elves", "color": "#7fb069",
+    "description": "Apologises to the moss before stepping on it.", "skills": ["green_silence"],
+    "attributes": { "strength": 7, "endurance": 8, "agility": 14, "magic": 8, "mind": 19, "spirit": 10 },
+    "speed": 3.7, "sight": 13, "maturity_days": 1400, "lifespan_days": 12000, "mana_affinity": 0.9
+  },
+  {
+    "id": "dark_elf", "copy_from": "human", "name": "Dark Elf", "name_list": "dark_elf", "arrival_weight": 0.5, "slayer_title": "Lightbringer", "color": "#8d6fb8",
+    "description": "Calls the dungeon \"upstairs\".", "skills": ["lightless_eyes"],
+    "attributes": { "strength": 8, "endurance": 7, "agility": 13, "magic": 12, "mind": 20, "spirit": 8 },
+    "speed": 3.5, "sight": 12, "maturity_days": 1500, "lifespan_days": 14000, "mana_affinity": 1.1
+  },
+  {
+    "id": "snow_elf", "copy_from": "human", "name": "Snow Elf", "name_list": "snow_elf", "arrival_weight": 0.4, "slayer_title": "Meltwater", "color": "#bfe0f0",
+    "description": "Finds it warm in here, and is too polite to say so.", "skills": ["born_in_the_drift"],
+    "attributes": { "strength": 8, "endurance": 11, "agility": 9, "magic": 12, "mind": 19, "spirit": 13 },
+    "speed": 3.2, "sight": 11, "maturity_days": 1800, "lifespan_days": 19000, "hunger_per_day": 11, "mana_affinity": 1.0
+  },
+  {
+    "id": "catfolk", "copy_from": "human", "name": "Catfolk", "name_list": "catfolk", "arrival_weight": 0.9, "slayer_title": "Curiosity", "color": "#e0a458",
+    "description": "Knows what is in the chest. Opens it anyway, to be sure.", "skills": ["nine_landings"],
+    "attributes": { "strength": 7, "endurance": 7, "agility": 15, "magic": 5, "mind": 16, "spirit": 6 },
+    "speed": 4.0, "sight": 12, "maturity_days": 560, "lifespan_days": 2200, "mana_affinity": 0.5
+  },
+  {
+    "id": "wolfkin", "copy_from": "human", "name": "Wolfkin", "name_list": "wolfkin", "arrival_weight": 0.8, "slayer_title": "Oathcutter", "color": "#a8a29a",
+    "description": "Counts the party at every corner, and is only calm when the number is right.", "skills": ["pack_oath"],
+    "attributes": { "strength": 11, "endurance": 10, "agility": 11, "magic": 3, "mind": 15, "spirit": 8 },
+    "speed": 3.7, "sight": 11, "maturity_days": 500, "lifespan_days": 2000, "hunger_per_day": 16, "social": 0.8, "mana_affinity": 0.3
+  },
+  {
+    "id": "lizardfolk", "copy_from": "human", "name": "Lizardfolk", "name_list": "lizardfolk", "arrival_weight": 0.7, "slayer_title": "Scalescraper", "color": "#5fa88a",
+    "description": "Does not hurry, does not worry, and does not let go.", "skills": ["sun_warmed_scales"],
+    "attributes": { "strength": 10, "endurance": 14, "agility": 7, "magic": 6, "mind": 15, "spirit": 9 },
+    "speed": 2.9, "sight": 9, "maturity_days": 900, "lifespan_days": 4400, "hunger_per_day": 9, "max_energy": 120, "mana_affinity": 0.7
+  }
+]

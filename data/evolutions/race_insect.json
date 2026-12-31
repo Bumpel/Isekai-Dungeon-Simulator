@@ -1,0 +1,50 @@
+[
+  // Level scale as in evolutions.json: the first step at 4 to 7, the second at 6 to 10, the third at 14 to 18.
+  // Wasps. Castes stay what they are, except for a worker who has found out that she likes it.
+  { "id": "wasp_to_hornet", "from": "wasp_soldier", "to": "hornet", "level": 5, "deeds": { "kills": 8 }, "bravery": 0.5, "grants": ["everybodys_anger"] },
+  { "id": "worker_to_hornet", "from": "wasp_worker", "to": "hornet", "level": 6, "deeds": { "kills": 3 }, "bravery": 0.8, "grants": ["everybodys_anger"] },
+  { "id": "wasp_to_lancer", "from": "wasp_soldier", "to": "wasp_lancer", "level": 5, "parts": { "stinger": 2 }, "bravery": -0.6, "grants": ["stinger_volley"] },
+  { "id": "worker_to_lancer", "from": "wasp_worker", "to": "wasp_lancer", "level": 6, "attuned": "any", "deeds": { "food_carried": 150 }, "bravery": -0.4, "grants": ["stinger_volley"] },
+  { "id": "hornet_to_knight", "from": "hornet", "to": "hornet_knight", "level": 9, "deeds": { "kills": 30 }, "parts": { "shell": 2 }, "grants": ["the_old_quarrel"] },
+  { "id": "wasp_lancer_to_plague", "from": "wasp_lancer", "to": "plague_wasp", "level": 9, "deeds": { "kills": 25 }, "parts": { "stinger": 4 } },
+  { "id": "hornet_to_plague", "from": "hornet", "to": "plague_wasp", "level": 8, "mutation": "fever_stinger", "deeds": { "kills": 25 }, "weight": 1.5, "grants": ["stinger_volley"] },
+  { "id": "queen_to_wasp_empress", "from": "wasp_queen", "to": "wasp_empress", "level": 6, "deeds": { "children": 60 }, "min_core": 2 },
+  { "id": "knight_to_tyrant", "from": "hornet_knight", "to": "sky_tyrant", "level": 18, "deeds": { "kills": 180 }, "parts": { "gauze_wings": 4 }, "min_core": 3, "grants": ["cloud_with_an_opinion"] },
+  { "id": "plague_to_tyrant", "from": "plague_wasp", "to": "sky_tyrant", "level": 18, "deeds": { "kills": 180 }, "mutation": "humming_wings", "min_core": 3, "grants": ["cloud_with_an_opinion"] },
+
+  // Beetles: those who take blows grow a horn, those who eat the wrong thing learn to spit it out again.
+  { "id": "beetle_to_horned", "from": "beetle", "to": "horned_beetle", "level": 4, "deeds": { "hurt": 0.4 }, "bravery": 0.5, "weight": 1.5 },
+  { "id": "beetle_to_horned_horn", "from": "beetle", "to": "horned_beetle", "level": 4, "parts": { "great_horn": 1 }, "bravery": 0.3, "weight": 2 },
+  { "id": "beetle_to_bombardier", "from": "beetle", "to": "bombardier", "level": 4, "deeds": { "corpses_eaten": 4 }, "bravery": -0.4, "weight": 0.8 },
+  { "id": "beetle_to_bombardier_fire", "from": "beetle", "to": "bombardier", "level": 4, "attuned": "fire", "weight": 3 },
+  { "id": "horned_to_iron", "from": "horned_beetle", "to": "iron_beetle", "level": 8, "parts": { "shell": 3 } },
+  { "id": "bombardier_to_scarab", "from": "bombardier", "to": "rune_scarab", "level": 8, "attuned": "any", "deeds": { "mana_days": 12 }, "weight": 1.5 },
+  { "id": "horned_to_scarab", "from": "horned_beetle", "to": "rune_scarab", "level": 9, "attuned": "any", "deeds": { "mana_days": 40 }, "min_core": 2, "weight": 0.5, "grants": ["boiling_retort"] },
+  { "id": "iron_to_mountain", "from": "iron_beetle", "to": "mountain_beetle", "level": 16, "parts": { "shell": 7 }, "deeds": { "hurt": 8 }, "min_core": 3 },
+  { "id": "scarab_to_mountain", "from": "rune_scarab", "to": "mountain_beetle", "level": 18, "attuned": "earth", "min_core": 4 },
+
+  // Centipedes
+  { "id": "centipede_to_venom", "from": "centipede", "to": "venom_centipede", "level": 5, "deeds": { "kills": 12 }, "bravery": 0.5 },
+  { "id": "centipede_to_venom_jaws", "from": "centipede", "to": "venom_centipede", "level": 4, "mutation": "venom_jaws", "weight": 3 },
+  { "id": "centipede_to_tunnel", "from": "centipede", "to": "tunnel_centipede", "level": 5, "deeds": { "hidden": 12 }, "bravery": -0.6 },
+  { "id": "centipede_to_tunnel_claws", "from": "centipede", "to": "tunnel_centipede", "level": 4, "mutation": "digging_claws", "weight": 3 },
+  { "id": "venom_to_blades", "from": "venom_centipede", "to": "hundred_blades", "level": 9, "deeds": { "kills": 45 }, "parts": { "body_rings": 3 } },
+  { "id": "tunnel_to_blades", "from": "tunnel_centipede", "to": "hundred_blades", "level": 9, "deeds": { "kills": 35, "tiles_dug": 8 }, "parts": { "legs": 2 } },
+  { "id": "blades_to_abyss", "from": "hundred_blades", "to": "abyss_centipede", "level": 18, "deeds": { "kills": 180 }, "min_core": 3, "grants": ["the_long_embrace"] },
+  { "id": "blades_to_abyss_dark", "from": "hundred_blades", "to": "abyss_centipede", "level": 16, "attuned": "dark", "deeds": { "kills": 120 }, "min_core": 3, "weight": 2, "grants": ["the_long_embrace"] },
+
+  // Moths
+  { "id": "larva_to_lantern", "from": "moth_larva", "to": "lantern_moth", "level": 3, "deeds": { "mana_days": 6 } },
+  { "id": "larva_to_dust", "from": "moth_larva", "to": "dust_moth", "level": 3, "deeds": { "hurt": 0.3 }, "bravery": 0.4, "weight": 1.5 },
+  { "id": "larva_to_dust_moss", "from": "moth_larva", "to": "dust_moth", "level": 3, "deeds": { "moss_eaten": 6 }, "bravery": -0.3 },
+  { "id": "lantern_to_moon", "from": "lantern_moth", "to": "moon_moth", "level": 7, "deeds": { "mana_days": 22 }, "min_core": 1 },
+  { "id": "lantern_to_moon_light", "from": "lantern_moth", "to": "moon_moth", "level": 6, "attuned": "light", "weight": 3 },
+  { "id": "dust_to_moon", "from": "dust_moth", "to": "moon_moth", "level": 8, "deeds": { "skills_used": 12 }, "parts": { "feathered_antennae": 2 }, "attuned": "any" },
+  { "id": "moon_to_dream", "from": "moon_moth", "to": "dream_moth", "level": 14, "deeds": { "mana_days": 60 }, "min_mind": 30, "min_core": 3, "grants": ["a_moon_of_ones_own"] },
+
+  // Mantises: one road, and it is narrow.
+  { "id": "mantis_to_blade", "from": "mantis", "to": "blade_mantis", "level": 7, "deeds": { "kills": 15 }, "parts": { "scythe_arms": 1 }, "grants": ["the_bow_before_battle"] },
+  { "id": "blade_to_ghost", "from": "blade_mantis", "to": "ghost_mantis", "level": 10, "deeds": { "dodged": 30, "kills": 60 } },
+  { "id": "blade_to_ghost_leaf", "from": "blade_mantis", "to": "ghost_mantis", "level": 10, "deeds": { "hidden": 12, "kills": 50 }, "bravery": -0.5 },
+  { "id": "ghost_to_saint", "from": "ghost_mantis", "to": "mantis_saint", "level": 18, "deeds": { "kills": 240 }, "parts": { "scythe_arms": 6 }, "min_core": 3, "grants": ["the_answer_comes_first"] }
+]

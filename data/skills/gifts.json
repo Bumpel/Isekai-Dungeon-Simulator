@@ -1,0 +1,15 @@
+[
+  // "gift" skills can appear at random when a creature is born. Those without "trained_by" grow with its level.
+  { "id": "night_vision", "name": "Night Vision", "description": "Sees clearly in complete darkness.", "rarity": "uncommon", "gift": true, "effects": { "sight": 0.4 } },
+  { "id": "keen_mind", "name": "Keen Mind", "description": "Learns from everything.", "rarity": "uncommon", "gift": true, "effects": { "xp": 0.05, "mind": 0.04 } },
+  { "id": "giant_blood", "name": "Giant Strength", "description": "Far stronger than its kind, and always hungry.", "rarity": "uncommon", "gift": true, "effects": { "strength": 0.05, "hunger": 0.03 } },
+  { "id": "venom_fangs", "name": "Venom Fangs", "description": "Every bite carries poison.", "rarity": "rare", "gift": true, "effects": { "venom": 0.4 }, "trained_by": "hits", "train_amount": 20 },
+  { "id": "regeneration", "name": "Regeneration", "description": "Wounds close within moments.", "rarity": "rare", "gift": true, "effects": { "regeneration": 0.8, "hunger": 0.02 }, "trained_by": "hurt", "train_amount": 1.5 },
+  { "id": "appraisal", "name": "Appraisal", "description": "Reads the strength of others at a glance.", "rarity": "rare", "gift": true, "effects": { "xp": 0.1, "dodge": 0.01 } },
+  { "id": "mana_heart", "name": "Mana Heart", "description": "A second heart that beats with mana.", "rarity": "epic", "gift": true, "effects": { "magic": 0.12, "max_mana": 0.2, "regeneration": 0.1, "hunger": -0.03 } },
+  { "id": "berserker", "name": "Berserker", "description": "Pain turns into power.", "rarity": "epic", "gift": true, "effects": { "damage": 0.1, "max_hp": 0.04 }, "trained_by": "hurt", "train_amount": 2 },
+  { "id": "dread_aura", "name": "Dread Aura", "description": "Hunters turn away without knowing why.", "rarity": "legendary", "gift": true, "effects": { "fear": 0.25, "strength": 0.03, "spirit": 0.05 } },
+  { "id": "time_sense", "name": "Time Sense", "description": "The world seems to slow down in danger.", "rarity": "legendary", "gift": true, "effects": { "dodge": 0.04, "agility": 0.06, "xp": 0.05 } },
+  { "id": "devourer", "name": "Devourer", "description": "What it eats becomes part of it. Only one being can hold this power.", "rarity": "unique", "gift": true, "effects": { "absorb": 0.08, "corpse_food": 0.1, "strength": 0.05, "xp": 0.1 }, "trained_by": "corpses_eaten", "train_amount": 5 },
+  { "id": "born_sovereign", "name": "Born Sovereign", "description": "All kin feel compelled to follow. Only one being can hold this power.", "rarity": "unique", "gift": true, "effects": { "leadership": 0.06, "fear": 0.1, "mind": 0.1, "xp": 0.1 } }
+]

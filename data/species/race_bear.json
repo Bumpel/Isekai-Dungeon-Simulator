@@ -1,0 +1,35 @@
+[
+  {
+    // Few and solitary. A bear eats whatever does not move, and some things that do.
+    "id": "bear", "name": "Bear", "lineage": "bear", "family": "beast",
+    "description": "Was asleep. Was.",
+    "symbol": "b", "color": "#8a5a3c", "name_list": "bear", "slayer_title": "Bearbreaker", "skills": ["winter_fat"],
+    "attributes": { "strength": 17, "endurance": 18, "agility": 7, "magic": 1, "mind": 6, "spirit": 6 },
+    "speed": 3.3, "sight": 9, "max_energy": 280, "hunger_per_day": 21, "body_energy": 200, "social": 0.05,
+    "drops": { "bear_hide": 1, "bone": 3 }, "maturity_days": 16, "lifespan_days": 700,
+    "diet": { "moss": 0.8, "corpses": 0.9, "prey": { "rat": 0.6, "goblin": 0.1, "ant": 0.4, "spider": 0.35, "wolf": 0.3, "orc": 0.2, "people": 0.35 } },
+    "hunted_by": { "ogre": 0.4, "ogre_lord": 0.6, "mountain_titan": 0.7, "people": 0.3, "wyrmling": 0.2, "drake": 0.25, "wyvern": 0.2, "dragon": 0.5, "undead": 0.5, "ant_soldier": 0.3, "ant_vanguard": 0.3, "ant_colossus": 0.4, "ant_stinger": 0.3, "venom_lancer": 0.4, "siege_ant": 0.4, "world_gnawer": 0.5 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 2, "gestation_days": 8, "cooldown_days": 32, "min_energy": 0.7, "crowd_limit": 3, "crowd_radius": 45 }
+  },
+  {
+    "id": "cave_bear", "copy_from": "bear", "name": "Cave Bear", "tier": 1, "offspring": "bear", "level_cap": 20,
+    "description": "The cave was here first. Nobody has told the bear.",
+    "symbol": "B", "slayer_title": "Cavebreaker", "drops": { "bear_hide": 2, "bone": 5, "bear_claw": 1 },
+    "attributes": { "strength": 26, "endurance": 27, "agility": 9, "magic": 1, "mind": 8, "spirit": 9 },
+    "speed": 3.4, "max_energy": 340, "hunger_per_day": 28, "body_energy": 280, "lifespan_days": 1000
+  },
+  {
+    "id": "armored_bear", "copy_from": "cave_bear", "name": "Armored Bear", "tier": 2, "level_cap": 35,
+    "description": "Rock grew into its fur, and neither of them minded.",
+    "symbol": "A", "slayer_title": "Shellcracker", "drops": { "bear_hide": 3, "bone": 6, "bear_claw": 2, "iron_ore": 2 }, "skills": ["winter_fat", "stone_back"],
+    "attributes": { "strength": 36, "endurance": 46, "agility": 9, "magic": 4, "mind": 12, "spirit": 16 },
+    "speed": 3.2, "max_energy": 420, "hunger_per_day": 36, "body_energy": 360, "lifespan_days": 1600
+  },
+  {
+    "id": "mountain_king_bear", "copy_from": "armored_bear", "name": "Mountain King", "tier": 3, "level_cap": 50,
+    "description": "Travellers build a shrine on the hill. In spring the hill gets up and leaves.",
+    "symbol": "K", "slayer_title": "Who Woke the Mountain", "drops": { "bear_hide": 6, "bone": 12, "bear_claw": 5, "iron_ore": 5 }, "skills": ["winter_fat", "stone_back", "crown_of_moss"],
+    "attributes": { "strength": 66, "endurance": 84, "agility": 13, "magic": 20, "mind": 30, "spirit": 40 },
+    "sight": 12, "max_energy": 620, "hunger_per_day": 62, "body_energy": 650, "lifespan_days": 6000
+  }
+]

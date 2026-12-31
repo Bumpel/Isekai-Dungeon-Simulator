@@ -1,0 +1,81 @@
+[
+  {
+    // A colony like that of the ants, but smaller, faster and quicker to take offence.
+    "id": "wasp_queen", "name": "Wasp Queen", "lineage": "wasp", "family": "insect", "caste": "queen",
+    "description": "She chewed the first wall of the nest herself, and has not been pleased with one since.",
+    "symbol": "Q", "color": "#e8b62c", "name_list": "wasp", "slayer_title": "Nestbreaker", "skills": ["paper_masonry", "unkind_sting", "queens_perfume"],
+    "attributes": { "strength": 13, "endurance": 20, "agility": 10, "magic": 4, "mind": 12, "spirit": 8 },
+    "speed": 2.6, "sight": 7, "max_energy": 80, "hunger_per_day": 14, "body_energy": 55, "can_rise": false,
+    "maturity_days": 6, "lifespan_days": 500, "level_cap": 15,
+    "drops": { "chitin": 3, "wasp_venom": 2 }, "enemies": ["ant"],
+    "diet": { "moss": 0.5, "corpses": 0.9, "prey": { "goblin": 0.3, "undead": 0.3, "people": 0.3 } },
+    "hunted_by": { "goblin": 0.2, "people": 0.25, "undead": 0.3, "ant": 0.5, "beast": 0.2, "rat": 0 },
+    "reproduction": { "mode": "colony", "crowd_limit": 999, "crowd_radius": 6 },
+    "colony": { "worker": "wasp_worker", "soldier": "wasp_soldier", "start_workers": 9, "start_soldiers": 5, "start_food": 110,
+                "egg_days": 0.42, "egg_cost": 8, "max_size": 30, "princess_at": 27, "princess_chance": 0.008 }
+  },
+  {
+    "id": "wasp_worker", "name": "Wasp Worker", "lineage": "wasp", "family": "insect", "caste": "worker",
+    "description": "Collects nectar, carrion and reasons to be angry.",
+    "symbol": "w", "color": "#e8b62c", "name_list": "wasp", "slayer_title": "Waspbane", "skills": ["paper_masonry", "unkind_sting"],
+    "attributes": { "strength": 4, "endurance": 4, "agility": 9, "magic": 0, "mind": 3, "spirit": 1 },
+    "speed": 4.0, "sight": 9, "max_energy": 24, "hunger_per_day": 6, "body_energy": 8, "can_rise": false, "carry_capacity": 8,
+    "maturity_days": 2, "lifespan_days": 50, "mana_affinity": 0.7,
+    "drops": { "chitin": 0.3, "wasp_venom": 0.15 }, "enemies": ["ant"],
+    "diet": { "moss": 0.8, "corpses": 1.0 },
+    "hunted_by": { "goblin": 0.2, "people": 0.25, "undead": 0.3, "ant": 0.5, "beast": 0.2, "rat": 0 },
+    "reproduction": { "mode": "none", "crowd_limit": 999, "crowd_radius": 6 }
+  },
+  {
+    "id": "wasp_soldier", "copy_from": "wasp_worker", "name": "Wasp Soldier", "caste": "soldier",
+    "description": "Guards the nest, the air around the nest, and the opinion that all of this is the nest.",
+    "symbol": "t",
+    "attributes": { "strength": 8, "endurance": 8, "agility": 11, "mind": 3 },
+    "speed": 4.2, "max_energy": 34, "hunger_per_day": 9, "body_energy": 13, "lifespan_days": 70, "drops": { "chitin": 0.6, "wasp_venom": 0.4 },
+    "diet": { "moss": 0.4, "corpses": 1.0, "prey": { "insect": 0.6, "beetle": 0.25, "mantis": 0.1, "centipede": 0.2, "rat": 0.6, "beast": 0.4, "goblin": 0.15, "undead": 0.4, "people": 0.4 } }
+  },
+  {
+    "id": "hornet", "copy_from": "wasp_soldier", "name": "Hornet", "tier": 1, "level_cap": 20,
+    "description": "The size of a fist. It has met fists, and it was not impressed.",
+    "symbol": "H", "slayer_title": "Bane of the Hornet",
+    "attributes": { "strength": 14, "endurance": 12, "agility": 17, "mind": 6, "spirit": 4 },
+    "speed": 4.6, "sight": 10, "max_energy": 54, "hunger_per_day": 13, "body_energy": 32, "lifespan_days": 150, "drops": { "chitin": 1.2, "wasp_venom": 0.8 }
+  },
+  {
+    // The name "venom_lancer" belongs to a high form of the ants.
+    "id": "wasp_lancer", "copy_from": "hornet", "name": "Wasp Lancer", "tier": 1,
+    "description": "Prefers to be introduced to its victims from the other side of the room.",
+    "symbol": "I", "slayer_title": "Bane of the Wasp Lancer",
+    "attributes": { "strength": 11, "endurance": 10, "agility": 19, "magic": 7, "mind": 8, "spirit": 5 },
+    "body_energy": 26, "drops": { "chitin": 0.8, "wasp_venom": 1.6 }
+  },
+  {
+    "id": "hornet_knight", "copy_from": "hornet", "name": "Hornet Knight", "tier": 2, "level_cap": 35,
+    "description": "Wears its own skeleton as plate mail and its own temper as a banner.",
+    "symbol": "K", "slayer_title": "Unhorser",
+    "attributes": { "strength": 27, "endurance": 26, "agility": 24, "magic": 3, "mind": 13, "spirit": 10 },
+    "speed": 4.8, "sight": 11, "max_energy": 95, "hunger_per_day": 20, "body_energy": 80, "lifespan_days": 300, "drops": { "chitin": 5, "wasp_venom": 2 }
+  },
+  {
+    "id": "plague_wasp", "copy_from": "wasp_lancer", "name": "Plague Wasp", "tier": 2, "level_cap": 35,
+    "description": "The sting is nothing. The sting is only the invitation.",
+    "symbol": "P", "slayer_title": "Feverbreaker", "skills": ["paper_masonry", "unkind_sting", "fever_letter"],
+    "attributes": { "strength": 20, "endurance": 20, "agility": 28, "magic": 16, "mind": 15, "spirit": 12 },
+    "speed": 4.8, "sight": 11, "max_energy": 85, "hunger_per_day": 17, "body_energy": 60, "lifespan_days": 300, "drops": { "chitin": 2, "wasp_venom": 5 }
+  },
+  {
+    "id": "wasp_empress", "copy_from": "wasp_queen", "name": "Wasp Empress", "tier": 2, "level_cap": 35,
+    "description": "Her nest has a throne room, a gallery, and no guest room.",
+    "symbol": "E", "slayer_title": "Bane of the Wasp Empress",
+    "attributes": { "strength": 20, "endurance": 28, "agility": 14, "magic": 14, "mind": 28, "spirit": 20 },
+    "speed": 3.0, "sight": 9, "max_energy": 140, "hunger_per_day": 18, "body_energy": 90, "lifespan_days": 900, "drops": { "chitin": 7, "wasp_venom": 5 },
+    "colony": { "egg_days": 0.35, "max_size": 42 }
+  },
+  {
+    "id": "sky_tyrant", "copy_from": "hornet_knight", "name": "Sky Tyrant", "tier": 3, "level_cap": 50,
+    "description": "There is no sky down here. It has appointed the ceiling, and rules it without mercy.",
+    "symbol": "Y", "slayer_title": "Who Brought Down the Sky", "skills": ["paper_masonry", "unkind_sting", "the_air_is_taken"],
+    "attributes": { "strength": 52, "endurance": 50, "agility": 52, "magic": 22, "mind": 28, "spirit": 26 },
+    "speed": 5.6, "sight": 15, "max_energy": 200, "hunger_per_day": 34, "body_energy": 190, "lifespan_days": 900, "drops": { "chitin": 12, "wasp_venom": 8, "mana_crystal": 2 }
+  }
+]

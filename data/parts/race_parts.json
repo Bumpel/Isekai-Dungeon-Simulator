@@ -1,0 +1,44 @@
+[
+  // Special body parts of the new races. "only_for" limits them to one lineage or to single forms.
+  { "id": "wolf_fangs", "name": "Fangs", "families": ["beast"], "only_for": ["wolf"], "grows_with": "kills", "effects": { "damage": 0.018 },
+    "mutations": [
+      { "id": "tearing_fangs", "name": "Tearing Fangs", "at": 5, "bravery": 0.5, "effects": { "damage": 0.14 } },
+      { "id": "patient_fangs", "name": "Patient Fangs", "at": 5, "bravery": -0.4, "effects": { "stealth": 0.1, "damage": 0.06 } },
+      { "id": "moonlit_fangs", "name": "Moonlit Fangs", "at": 5, "weight": 0.5, "effects": { "magic": 0.25, "damage": 0.05 } },
+      { "id": "eclipse_fangs", "name": "Fangs of the Eclipse", "at": 10, "effects": { "damage": 0.2, "regeneration": 0.6 } } ] },
+  { "id": "wolf_throat", "name": "Howling Throat", "families": ["beast"], "only_for": ["wolf"], "grows_with": "followers", "effects": { "leadership": 0.006, "spirit": 0.01 },
+    "mutations": [
+      { "id": "far_howl", "name": "Far Howl", "at": 5, "effects": { "leadership": 0.06 } },
+      { "id": "voiceless_throat", "name": "Voiceless Throat", "at": 5, "bravery": -0.6, "effects": { "stealth": 0.18 } },
+      { "id": "howl_of_the_last_winter", "name": "Howl of the Last Winter", "at": 10, "effects": { "fear": 0.25, "leadership": 0.08 } } ] },
+  { "id": "bear_claws", "name": "Bear Claws", "families": ["beast"], "only_for": ["bear"], "grows_with": "hits", "effects": { "damage": 0.018, "strength": 0.005 },
+    "mutations": [
+      { "id": "earth_rakers", "name": "Earth Rakers", "at": 5, "weight": 0.7, "bravery": -0.3, "effects": { "dig": 0.6, "damage": 0.04 } },
+      { "id": "hooked_claws", "name": "Hooked Claws", "at": 5, "bravery": 0.4, "effects": { "damage": 0.14 } },
+      { "id": "cliff_claws", "name": "Cliff Claws", "at": 10, "effects": { "damage": 0.15, "strength": 0.15 } } ] },
+  { "id": "winter_reserve", "name": "Winter Reserve", "families": ["beast"], "only_for": ["bear"], "grows_with": "corpses_eaten", "effects": { "max_hp": 0.02, "hunger": -0.008 },
+    "mutations": [
+      { "id": "deep_larder", "name": "Deep Larder", "at": 5, "effects": { "hunger": -0.1, "regeneration": 0.2 } },
+      { "id": "iron_fat", "name": "Iron Fat", "at": 5, "bravery": 0.4, "effects": { "armor": 0.9 } },
+      { "id": "endless_autumn", "name": "Endless Autumn", "at": 10, "effects": { "max_hp": 0.2, "regeneration": 0.8 } } ] },
+  { "id": "silk_glands", "name": "Silk Glands", "families": ["beast"], "only_for": ["spider"], "grows_with": "hidden", "effects": { "dodge": 0.005, "trap_sense": 0.02, "magic": 0.01 },
+    "mutations": [
+      { "id": "snare_silk", "name": "Snare Silk", "at": 4, "effects": { "damage": 0.12 } },
+      { "id": "veil_silk", "name": "Veil Silk", "at": 4, "bravery": -0.4, "effects": { "stealth": 0.18 } },
+      { "id": "steel_silk", "name": "Steel Silk", "at": 10, "effects": { "armor": 1.8, "dodge": 0.05 } } ] },
+  { "id": "venom_sacs", "name": "Venom Sacs", "families": ["beast"], "only_for": ["spider"], "grows_with": "hits", "effects": { "venom": 0.1 },
+    "mutations": [
+      { "id": "numbing_venom", "name": "Numbing Venom", "at": 5, "effects": { "venom": 0.8, "dodge": 0.03 } },
+      { "id": "seething_blood", "name": "Seething Blood", "at": 5, "bravery": -0.3, "effects": { "acid": 1.0 } },
+      { "id": "queens_venom", "name": "Queen's Venom", "at": 10, "effects": { "venom": 3 } } ] },
+  { "id": "tusks", "name": "Tusks", "families": ["goblinoid"], "only_for": ["orc"], "grows_with": "kills", "effects": { "damage": 0.015, "spirit": 0.01 },
+    "mutations": [
+      { "id": "gilded_tusks", "name": "Gilded Tusks", "at": 5, "weight": 0.8, "effects": { "leadership": 0.05, "spirit": 0.1 } },
+      { "id": "ram_tusks", "name": "Ram Tusks", "at": 5, "bravery": 0.5, "effects": { "damage": 0.13 } },
+      { "id": "tusks_of_the_first_chief", "name": "Tusks of the First Chief", "at": 10, "effects": { "fear": 0.25, "damage": 0.15 } } ] },
+  { "id": "spirit_marks", "name": "Spirit Marks", "families": ["goblinoid"], "only_for": ["orc_shaman", "orc_spiritcaller", "high_orc", "orc_overlord"], "grows_with": "skills_used", "effects": { "magic": 0.02, "spirit": 0.015 },
+    "mutations": [
+      { "id": "marks_of_warding", "name": "Marks of Warding", "at": 5, "bravery": -0.3, "effects": { "armor": 0.6, "undead_ward": 0.15 } },
+      { "id": "marks_of_calling", "name": "Marks of Calling", "at": 5, "effects": { "max_mana": 0.4 } },
+      { "id": "living_marks", "name": "Living Marks", "at": 10, "effects": { "magic": 0.3, "regeneration": 0.5 } } ] }
+]

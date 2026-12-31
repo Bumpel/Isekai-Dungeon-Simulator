@@ -1,0 +1,2 @@
+{ "id": "plant", "start": ["Alder", "Bramble", "Briar", "Clover", "Creep", "Elder", "Fern", "Gall", "Hazel", "Ivy", "Knot", "Lichen", "Moss", "Nettle", "Rowan", "Sorrel", "Thistle", "Willow", "Withy", "Yew"],
+  "end": ["bark", "bloom", "bough", "burr", "cap", "coil", "creak", "crown", "curl", "drift", "grasp", "hush", "leaf", "root", "sap", "shade", "stem", "thorn", "twist", "whisper"] }

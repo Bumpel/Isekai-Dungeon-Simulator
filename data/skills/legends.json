@@ -1,0 +1,14 @@
+[
+  // A curse that passes to whoever kills its holder. The level is how long it has been worn.
+  { "id": "heavy_crown", "name": "The Heavy Crown", "description": "Black iron. It fits everyone, and nobody sleeps under it.", "rarity": "unique", "effects": { "strength": 0.05, "max_hp": 0.06, "fear": 0.03, "regeneration": -0.05 }, "train_amount": 1000000 },
+
+  // Given once in the history of a world, to the first who does something. "first_to" names the deed.
+  { "id": "first_avenger", "name": "Debt Collector", "description": "The first to learn that a grave can be paid for.", "rarity": "unique", "first_to": "avenge", "effects": { "damage": 0.05, "sight": 0.2 } },
+  { "id": "first_dragonslayer", "name": "Proof That They Bleed", "description": "Until that day nobody had known for certain.", "rarity": "unique", "first_to": "slay_dragon", "effects": { "damage": 0.06, "armor": 0.3 } },
+  { "id": "first_summit", "name": "Nobody Above Me", "description": "The first to reach the top looks around, and finds it empty.", "rarity": "unique", "first_to": "fifth_tier", "effects": { "leadership": 0.03, "max_hp": 0.05 } },
+  { "id": "first_usurper", "name": "The Seat Was Taken", "description": "And then it was taken again.", "rarity": "unique", "first_to": "win_post", "effects": { "fear": 0.03, "strength": 0.04 } },
+  { "id": "first_companion", "name": "Open Hand", "description": "The first who did not close it.", "rarity": "unique", "first_to": "tame_mighty", "effects": { "leadership": 0.04, "max_mana": 0.05 } },
+  { "id": "first_pilgrim", "name": "Clean Hands", "description": "All the way down, and nobody had to die for it.", "rarity": "unique", "first_to": "peaceful_depths", "effects": { "stealth": 0.04, "regeneration": 0.08 } },
+  { "id": "first_survivor", "name": "Still Here", "description": "A hundred times something was faster, stronger or hungrier. A hundred times it went hungry.", "rarity": "unique", "first_to": "always_escaped", "effects": { "speed": 0.04, "dodge": 0.03 } },
+  { "id": "first_corebreaker", "name": "Hand in the Heart", "description": "The world held its breath, and something else did too.", "rarity": "unique", "first_to": "shatter_core", "effects": { "magic": 0.05, "max_hp": 0.05 } }
+]

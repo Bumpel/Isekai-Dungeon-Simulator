@@ -1,0 +1,55 @@
+[
+  // Angels answer when undead and demons gather. They have no quarrel with anyone else.
+  {
+    "id": "lesser_angel", "name": "Lesser Angel", "lineage": "angel", "family": "angel",
+    "description": "Sent down with a small lamp and very large instructions.",
+    "symbol": "l", "color": "#f1dfa0", "name_list": "angel", "named_at_birth": true, "slayer_title": "Lightthief", "can_rise": false,
+    "skills": ["holy_light"], "forms": { "how": "grace", "min_mana": 0.6, "per_day": 0.07, "most": 3, "count_min": 1, "count_max": 2 },
+    "attributes": { "strength": 9, "endurance": 11, "agility": 11, "magic": 10, "mind": 12, "spirit": 13 },
+    "speed": 3.4, "sight": 11, "max_energy": 90, "hunger_per_day": 10, "body_energy": 24, "social": 0.4, "mana_affinity": 1.2,
+    "drops": { "angel_feather": 1 }, "maturity_days": 10, "lifespan_days": 600,
+    "enemies": ["demon", "undead"], "hunted_by": { "undead": 0.6, "people": 0.05 },
+    "diet": { "mana": 36 },
+    "reproduction": { "mode": "none", "crowd_limit": 6, "crowd_radius": 4 }
+  },
+  {
+    "id": "angel", "copy_from": "lesser_angel", "name": "Angel", "tier": 1, "level_cap": 20, "offspring": "lesser_angel", "forms": null, "uses_items": true,
+    "description": "Its shadow falls towards the light.",
+    "symbol": "a", "slayer_title": "Wingbreaker", "skills": ["holy_light", "blessing"],
+    "attributes": { "strength": 14, "endurance": 16, "agility": 15, "magic": 16, "mind": 17, "spirit": 20 },
+    "speed": 3.7, "max_energy": 120, "body_energy": 40, "lifespan_days": 2000, "drops": { "angel_feather": 2 },
+    "diet": { "mana": 70 }
+  },
+  {
+    "id": "battle_angel", "copy_from": "angel", "name": "Battle Angel", "tier": 2, "level_cap": 35,
+    "description": "Peace was its first language. It is fluent in the second.",
+    "symbol": "b", "slayer_title": "Bane of the Battle Angel", "attributes": { "strength": 30, "endurance": 29, "agility": 24, "magic": 19, "mind": 20, "spirit": 26 },
+    "speed": 4.1, "sight": 13, "max_energy": 170, "body_energy": 70, "lifespan_days": 5000, "drops": { "angel_feather": 4 }
+  },
+  {
+    "id": "archangel", "copy_from": "angel", "name": "Archangel", "tier": 2, "level_cap": 35,
+    "description": "Carries messages that nobody has ever dared to send back.",
+    "symbol": "r", "slayer_title": "Bane of the Archangel", "attributes": { "strength": 19, "endurance": 25, "agility": 20, "magic": 32, "mind": 32, "spirit": 38 },
+    "speed": 3.9, "sight": 14, "max_energy": 170, "body_energy": 60, "lifespan_days": 8000, "drops": { "angel_feather": 4 }
+  },
+  {
+    "id": "fallen_angel", "copy_from": "angel", "name": "Fallen Angel", "tier": 2, "level_cap": 35,
+    "description": "It listened to the dark for too long, and the dark had a point.",
+    "symbol": "F", "color": "#8d6fb8", "slayer_title": "Bane of the Fallen", "attributes": { "strength": 26, "endurance": 26, "agility": 26, "magic": 28, "mind": 26, "spirit": 24 },
+    "speed": 4.0, "sight": 13, "max_energy": 170, "hunger_per_day": 18, "body_energy": 70, "lifespan_days": 5000, "drops": { "angel_feather": 3, "demon_horn": 0.5 },
+    "hunted_by": { "people": 0.3 }, "diet": { "corpses": 0.4, "prey": { "goblin": 0.3, "people": 0.3 } }
+  },
+  {
+    "id": "throne_angel", "copy_from": "archangel", "name": "Throne Angel", "tier": 3, "level_cap": 50,
+    "description": "Wheels, wings and eyes, and all of them are paying attention.",
+    "symbol": "T", "slayer_title": "Bane of the Throne Angel", "attributes": { "strength": 42, "endurance": 56, "agility": 28, "magic": 58, "mind": 60, "spirit": 72 },
+    "speed": 3.8, "sight": 18, "max_energy": 260, "body_energy": 110, "lifespan_days": 30000, "drops": { "angel_feather": 8, "mana_crystal": 2 }
+  },
+  {
+    "id": "seraph", "copy_from": "throne_angel", "name": "Seraph", "tier": 4, "level_cap": 75,
+    "description": "Six wings: two to fly, two to fight, and two to cover the eyes of whoever is watching.",
+    "symbol": "S", "slayer_title": "Bane of the Seraph", "skills": ["holy_light", "blessing", "six_winged_hymn"],
+    "attributes": { "strength": 82, "endurance": 92, "agility": 62, "magic": 112, "mind": 104, "spirit": 124 },
+    "speed": 5.0, "sight": 22, "max_energy": 420, "body_energy": 200, "lifespan_days": 100000, "drops": { "angel_feather": 16, "mana_crystal": 6 }
+  }
+]

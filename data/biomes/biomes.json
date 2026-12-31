@@ -1,0 +1,35 @@
+[
+  // The landscapes of the dungeon. A floor lists the ones it may have in "biomes": the first covers most of it, the others lie in it as islands.
+  // "home" names lineages or families that belong there: they settle there first, breed faster, and do not mind what the place does to others ("effects").
+  // "rock" makes a landscape narrower (above 0) or wider (below 0). "shape": "caves", or "halls" for rooms with doors.
+  // Pictures: biome_<id>_floor_0 to 2, _wall_, _rock_ and _moss_1 to 3. Without them it looks like an ordinary cave. "pools" is the share of ground covered by biome_<id>_pool.
+  { "id": "cave", "name": "Bare Caves", "color": "#3d363c", "description": "Stone, dust, and the feeling that somebody has just left.", "home": ["rat", "centipede", "mimic"], "decor": ["rubble", "stalagmite"] },
+  { "id": "moss", "name": "Moss Garden", "color": "#3b4833", "description": "Soft underfoot, and quiet in the way of places where a lot is being eaten.", "moss_growth": 1.35, "rock": -0.01, "pools": 0.03,
+    "effects": { "regeneration": 0.15 }, "home": ["rabbit", "deer", "rat", "beetle", "ant"], "decor": ["fern", "flower", "mushroom"] },
+  { "id": "fungal", "name": "Fungal Forest", "color": "#4a3d5c", "description": "The trees have no leaves, and they are not trees.", "moss_growth": 1.2, "from_floor": 2,
+    "effects": { "stealth": 0.06, "regeneration": -0.1 }, "home": ["moth", "plant", "boar", "slime"], "decor": ["toadstool", "mushroom", "toadstool"] },
+  { "id": "jungle", "name": "Lightless Jungle", "color": "#2c3f28", "description": "Nobody has told the plants that they need a sun.", "moss_growth": 1.3, "rock": 0.01, "from_floor": 4, "pools": 0.02,
+    "effects": { "sight": -2, "stealth": 0.1 }, "home": ["plant", "mantis", "bat", "fox", "boar"], "decor": ["fern", "vine", "flower"] },
+  { "id": "water", "name": "Drowned Caves", "color": "#2c4756", "description": "Wet up to the ankle, except where it is wet up to the hat.", "moss_growth": 1.15, "pools": 0.2,
+    "effects": { "speed": -0.06, "fire_resistance": 0.2 }, "home": ["slime", "crab", "wisp"], "decor": ["coral", "puddle"] },
+  { "id": "crystal", "name": "Crystal Caverns", "color": "#474070", "description": "Every step answers, a little later and a little higher.", "moss_growth": 0.8, "mana": 0.08, "from_floor": 3,
+    "effects": { "magic": 0.08, "max_mana": 0.1 }, "home": ["spirit", "construct", "dragon"], "decor": ["crystal", "shard", "crystal"] },
+  { "id": "ruins", "name": "Buried City", "color": "#544c48", "description": "Somebody lived here, and swept. The dust has had time to forgive them.", "shape": "halls", "moss_growth": 0.85, "from_floor": 2,
+    "effects": { "sight": 1 }, "home": ["goblin", "rat", "orc", "mimic", "construct", "troll"], "decor": ["pillar", "urn", "rune"] },
+  { "id": "sand", "name": "Sunken Desert", "color": "#80694a", "description": "It is still warm from a sun that nobody remembers.", "moss_growth": 0.65, "rock": -0.05, "from_floor": 3,
+    "effects": { "speed": -0.05, "hunger": 0.06 }, "home": ["centipede", "beetle", "ant", "wasp"], "decor": ["cactus", "bones", "cactus"] },
+  { "id": "frost", "name": "Frozen Halls", "color": "#8397a6", "description": "Breath hangs in the air here, some of it older than you.", "moss_growth": 0.7, "from_floor": 4, "pools": 0.1,
+    "effects": { "speed": -0.06, "hunger": 0.08, "fire_resistance": 0.2 }, "home": ["wolf", "bear", "deer", "rabbit"], "decor": ["icicle", "snowdrift"] },
+  { "id": "ember", "name": "Ember Fields", "color": "#54302a", "description": "The ground glows in the cracks, and the cracks are getting ideas.", "moss_growth": 0.7, "from_floor": 5, "pools": 0.12,
+    "effects": { "damage": 0.05, "regeneration": -0.2, "hunger": 0.05 }, "home": ["demon", "dragon", "firebird"], "decor": ["ember", "vent"] },
+  { "id": "bone", "name": "Bone Fields", "color": "#5d5650", "description": "It crunches. It is better not to look at what.", "moss_growth": 0.65, "from_floor": 4,
+    "effects": { "regeneration": -0.2, "stealth": 0.04 }, "home": ["undead", "bat", "crab"], "decor": ["bones", "ribs", "bones"] },
+  { "id": "silk", "name": "Silk Hollows", "color": "#55515c", "description": "Everything is connected here, and somebody at the other end knows it.", "moss_growth": 0.8, "from_floor": 3,
+    "effects": { "speed": -0.05, "dodge": -0.04 }, "home": ["spider", "moth"], "decor": ["web", "cocoons", "web"] },
+  { "id": "rot", "name": "The Rot", "color": "#4d4a2c", "description": "Something very large lay down here once. It has not finished.", "moss_growth": 1.15, "from_floor": 6, "pools": 0.12,
+    "effects": { "regeneration": -0.35, "poison_resistance": -0.1 }, "home": ["rat", "slime", "undead", "wasp"], "decor": ["ribs", "toadstool", "vine"] },
+  { "id": "storm", "name": "Storm Rift", "color": "#4b5963", "description": "A wind that has never been outside.", "moss_growth": 0.7, "rock": -0.06, "from_floor": 6,
+    "effects": { "speed": 0.05, "sight": 1 }, "home": ["wasp", "bat", "angel", "dragon"], "decor": ["shard", "stalagmite"] },
+  { "id": "void", "name": "The Quiet", "color": "#242038", "description": "The light stops a little before the walls do.", "moss_growth": 0.6, "mana": 0.1, "from_floor": 10,
+    "effects": { "sight": -3, "magic": 0.12, "stealth": 0.1 }, "home": ["demon", "spirit", "undead", "thing"], "decor": ["star", "rune", "star"] }
+]

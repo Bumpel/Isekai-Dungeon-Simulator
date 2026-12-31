@@ -1,0 +1,21 @@
+[
+  { "id": "horns", "name": "Horns", "families": ["demon"], "grows_with": "kills", "effects": { "damage": 0.02 },
+    "mutations": [
+      { "id": "ram_horns", "name": "Ram Horns", "at": 5, "bravery": 0.6, "effects": { "damage": 0.12, "strength": 0.05 } },
+      { "id": "crown_horns", "name": "Crown of Horns", "at": 5, "bravery": -0.2, "effects": { "fear": 0.12, "mind": 0.1 } },
+      { "id": "rift_horns", "name": "Rift Horns", "at": 10, "effects": { "damage": 0.18, "magic": 0.2 } } ] },
+  { "id": "demon_skin", "name": "Demon Skin", "families": ["demon"], "grows_with": "hurt", "effects": { "armor": 0.08, "max_hp": 0.012 },
+    "mutations": [
+      { "id": "cinder_skin", "name": "Cinder Skin", "at": 5, "bravery": 0.4, "effects": { "fire_resistance": 0.4, "acid": 0.8 } },
+      { "id": "dusk_skin", "name": "Dusk Skin", "at": 5, "bravery": -0.6, "effects": { "stealth": 0.15, "dodge": 0.03 } },
+      { "id": "obsidian_skin", "name": "Obsidian Skin", "at": 10, "effects": { "armor": 1.8, "fire_resistance": 0.2 } } ] },
+  { "id": "demon_wings", "name": "Demon Wings", "families": ["demon"], "grows_with": "escaped", "effects": { "speed": 0.012, "agility": 0.01 },
+    "mutations": [
+      { "id": "silent_wings", "name": "Silent Wings", "at": 5, "effects": { "dodge": 0.05, "stealth": 0.08 } },
+      { "id": "hooked_wings", "name": "Hooked Wings", "at": 5, "bravery": 0.5, "effects": { "damage": 0.1 } } ] },
+  { "id": "abyss_heart", "name": "Abyss Heart", "families": ["demon"], "grows_with": "mana_drunk", "effects": { "magic": 0.02, "max_mana": 0.03 },
+    "mutations": [
+      { "id": "hungry_heart", "name": "Hungry Heart", "at": 5, "bravery": 0.3, "effects": { "regeneration": 0.5, "hunger": 0.05 } },
+      { "id": "whispering_heart", "name": "Whispering Heart", "at": 5, "bravery": -0.3, "effects": { "mind": 0.12, "magic": 0.08 } },
+      { "id": "black_sun_heart", "name": "Black Sun Heart", "at": 10, "effects": { "magic": 0.3, "max_mana": 0.5 } } ] }
+]

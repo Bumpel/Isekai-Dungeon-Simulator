@@ -1,0 +1,49 @@
+[
+  {
+    // Good meat with an opinion. Small families that eat everything lying around and answer an attack with a charge.
+    "id": "boar", "name": "Boar", "lineage": "boar", "family": "beast",
+    "description": "Has two moods, and both of them are heading towards you.",
+    "symbol": "b", "color": "#7d6250", "name_list": "boar", "slayer_title": "Boarbreaker", "skills": ["rooting_snout"],
+    "attributes": { "strength": 11, "endurance": 14, "agility": 7, "magic": 0, "mind": 4, "spirit": 4 },
+    "speed": 3.3, "sight": 8, "max_energy": 120, "hunger_per_day": 19, "body_energy": 95, "social": 0.7,
+    "drops": { "boar_hide": 1, "boar_tusk": 0.6, "bone": 2 }, "maturity_days": 8, "lifespan_days": 200,
+    "diet": { "moss": 0.8, "corpses": 0.6 },
+    "hunted_by": { "goblin": 0.28, "wolf": 0.6, "orc": 0.8, "bear": 0.5, "dragon": 0.8, "spider": 0.15, "people": 0.15, "undead": 0.4, "demon": 0.5, "strangler_vine": 0.7, "ant_soldier": 0.4, "ant_vanguard": 0.4, "ant_colossus": 0.4, "ant_stinger": 0.4, "venom_lancer": 0.4, "siege_ant": 0.4, "behemoth_rat": 0.4, "world_gnawer": 0.6, "plague_lord": 0.5 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 5, "gestation_days": 4, "cooldown_days": 15, "min_energy": 0.7, "crowd_limit": 4, "crowd_radius": 30 }
+  },
+  {
+    "id": "tusker", "copy_from": "boar", "name": "Tusker", "tier": 1, "offspring": "boar", "level_cap": 20,
+    "description": "Sharpens them on the walls. The walls have started to complain.",
+    "symbol": "t", "slayer_title": "Tuskbreaker", "drops": { "boar_hide": 1.5, "boar_tusk": 2, "bone": 3 },
+    "attributes": { "strength": 18, "endurance": 17, "agility": 9, "magic": 0, "mind": 6, "spirit": 7 },
+    "speed": 3.6, "sight": 9, "max_energy": 160, "hunger_per_day": 22, "body_energy": 140, "lifespan_days": 320
+  },
+  {
+    "id": "bristleback", "copy_from": "boar", "name": "Bristleback", "tier": 1, "offspring": "boar", "level_cap": 20,
+    "description": "Hugging it is possible exactly once.",
+    "symbol": "p", "slayer_title": "Quillplucker", "skills": ["rooting_snout", "bristle_wall"], "drops": { "boar_hide": 2.5, "boar_tusk": 1, "bone": 2.5 },
+    "attributes": { "strength": 15, "endurance": 24, "agility": 8, "magic": 1, "mind": 6, "spirit": 8 },
+    "speed": 3.2, "max_energy": 160, "hunger_per_day": 20, "body_energy": 140, "lifespan_days": 340
+  },
+  {
+    "id": "iron_boar", "copy_from": "bristleback", "name": "Iron Boar", "tier": 2, "level_cap": 35,
+    "description": "Ate the ore, kept the ore, and now rings faintly when it walks.",
+    "symbol": "i", "slayer_title": "Bellringer", "skills": ["rooting_snout", "iron_flanks"], "drops": { "boar_hide": 3, "boar_tusk": 2, "bone": 4, "iron_ore": 3 },
+    "attributes": { "strength": 28, "endurance": 40, "agility": 9, "magic": 3, "mind": 9, "spirit": 14 },
+    "speed": 3.2, "sight": 9, "max_energy": 240, "hunger_per_day": 28, "body_energy": 220, "lifespan_days": 600
+  },
+  {
+    "id": "ember_boar", "copy_from": "tusker", "name": "Ember Boar", "tier": 2, "level_cap": 35,
+    "description": "Smells like dinner from the beginning, which misleads people.",
+    "symbol": "e", "slayer_title": "Hearthquencher", "skills": ["rooting_snout", "furnace_snort"], "drops": { "boar_hide": 2, "boar_tusk": 3, "bone": 3, "mana_crystal": 0.5 },
+    "attributes": { "strength": 30, "endurance": 27, "agility": 14, "magic": 17, "mind": 9, "spirit": 14 },
+    "speed": 3.9, "sight": 10, "max_energy": 220, "hunger_per_day": 30, "body_energy": 190, "lifespan_days": 480
+  },
+  {
+    "id": "forest_lord", "copy_from": "iron_boar", "name": "Forest Lord", "tier": 3, "level_cap": 50,
+    "description": "The clearing you slept in has tusks, and has just woken up.",
+    "symbol": "F", "slayer_title": "Who Felled the Walking Wood", "skills": ["rooting_snout", "shoulders_of_the_forest"], "drops": { "boar_hide": 8, "boar_tusk": 6, "bone": 10, "iron_ore": 3 },
+    "attributes": { "strength": 60, "endurance": 78, "agility": 16, "magic": 16, "mind": 26, "spirit": 42 },
+    "speed": 3.5, "sight": 12, "max_energy": 480, "hunger_per_day": 48, "body_energy": 560, "lifespan_days": 5000
+  }
+]

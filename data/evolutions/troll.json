@@ -1,0 +1,6 @@
+[
+  { "id": "troll_to_gilded", "from": "toll_troll", "to": "gilded_troll", "level": 4, "tolls": { "gold": 220 } },
+  { "id": "troll_to_belly", "from": "toll_troll", "to": "mountain_belly", "level": 4, "tolls": { "food": 500 } },
+  { "id": "troll_to_butcher", "from": "toll_troll", "to": "gate_butcher", "level": 4, "tolls": { "blood": 60 } },
+  { "id": "troll_to_lorekeeper", "from": "toll_troll", "to": "lorekeeper", "level": 6, "tolls": { "stories": 90 } }
+]

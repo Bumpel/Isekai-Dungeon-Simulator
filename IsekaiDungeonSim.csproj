@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <!-- The engine starts the debug build, so that has to be fast, too. -->
+    <Optimize>true</Optimize>
+    <Version>0.2.0</Version>
+    <RootNamespace>IsekaiDungeon</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The simulation is its own library and must stay free of Godot code. -->
+    <Compile Remove="Sim/**;SimRunner/**;tools/**" />
+    <ProjectReference Include="Sim/Sim.csproj" />
+  </ItemGroup>
+</Project>

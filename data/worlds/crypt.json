@@ -1,0 +1,16 @@
+{
+  // An undead dungeon: it wants the dead to rise.
+  "id": "crypt",
+  "copy_from": "cave",
+  "name": "Forgotten Crypt",
+  "base_mana": 0.55,
+  "biomes": ["bone", "ruins", "silk"],
+  "mana_kinds": { "dark": 4, "pure": 2, "earth": 1, "water": 0.6 },
+  // Two lights: the only places where slimes are safe from the dead.
+  "certain_mana": ["dark", "dark", "light", "light"],
+  "attune_days": 8,
+  // dungeon_strength counts double when few undead are left, so they come back after a defeat. Above dungeon_limit nothing more is called.
+  "undead": { "dungeon_will": 1.2, "dungeon_limit": 15, "dungeon_strength": 2.0, "most_undead": 20, "natural_chance": 0.01 },
+  "wanderers": { "slime": 1.0, "goblin": 0.35, "rabbit": 0, "bat": 0 },
+  "start_counts": { "goblin": 12, "slime": 30, "goblin_skeleton": 4, "skeleton_knight": 1, "wraith": 1, "seedling": 3, "living_armor": 2, "mimic": 1, "lesser_angel": 1, "rat": 140, "rabbit": 0, "bat": 0 }
+}

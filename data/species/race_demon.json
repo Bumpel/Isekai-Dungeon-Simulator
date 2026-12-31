@@ -1,0 +1,59 @@
+[
+  // Demons are not born here. They come through rifts, in small packs, where many have died.
+  {
+    "id": "imp", "name": "Imp", "lineage": "demon", "family": "demon",
+    "description": "Small enough to fit through the crack, and rude enough to hold it open for the others.",
+    "symbol": "i", "color": "#d6453d", "name_list": "demon", "named_at_birth": true, "slayer_title": "Impbane", "can_rise": false,
+    "skills": ["demon_blood"], "forms": { "how": "rift", "min_mana": 0.7, "per_day": 0.016, "most": 6, "count_min": 2, "count_max": 4, "from_floor": 2 },
+    "attributes": { "strength": 8, "endurance": 8, "agility": 12, "magic": 7, "mind": 9, "spirit": 5 },
+    "speed": 3.6, "sight": 10, "max_energy": 90, "hunger_per_day": 22, "body_energy": 45, "social": 0.5, "mana_affinity": 1.5,
+    "drops": { "demon_horn": 0.4 }, "maturity_days": 6, "lifespan_days": 220,
+    "enemies": ["angel"], "hunted_by": { "people": 0.6, "dragon": 0.5, "goblin": 0.2 },
+    "diet": { "corpses": 0.9, "mana": 8, "prey": { "people": 0.9, "goblin": 0.25, "rat": 0.6, "slime": 0.1, "ant": 0.2, "dragon": 0.4 } },
+    "reproduction": { "mode": "none", "crowd_limit": 6, "crowd_radius": 6 }
+  },
+  {
+    "id": "fiend", "copy_from": "imp", "name": "Fiend", "tier": 1, "level_cap": 20, "offspring": "imp", "forms": null,
+    "description": "It learned manners from a wolf, and patience from nobody.",
+    "symbol": "f", "slayer_title": "Fiendbane", "attributes": { "strength": 17, "endurance": 16, "agility": 13, "magic": 7, "mind": 10, "spirit": 8 },
+    "speed": 3.5, "max_energy": 150, "hunger_per_day": 30, "body_energy": 110, "lifespan_days": 400, "drops": { "demon_horn": 1 }
+  },
+  {
+    "id": "succubus", "copy_from": "imp", "name": "Succubus", "tier": 1, "level_cap": 20, "offspring": "imp", "forms": null, "uses_items": true,
+    "description": "Steps into dreams as if they were rooms, and rearranges what people want.",
+    "symbol": "s", "slayer_title": "Dreambreaker", "attributes": { "strength": 10, "endurance": 12, "agility": 16, "magic": 17, "mind": 21, "spirit": 16 },
+    "skills": ["demon_blood", "dream_thorn"],
+    "speed": 3.6, "sight": 11, "max_energy": 120, "hunger_per_day": 20, "body_energy": 70, "life_drain": 0.3, "lifespan_days": 600, "drops": { "demon_horn": 0.8 },
+    "diet": { "mana": 16 }
+  },
+  {
+    "id": "horned_demon", "copy_from": "fiend", "name": "Horned Demon", "tier": 2, "level_cap": 35, "uses_items": true,
+    "description": "Every ring on its horns stands for someone who said it could not get worse.",
+    "symbol": "H", "slayer_title": "Hornbreaker", "attributes": { "strength": 32, "endurance": 30, "agility": 14, "magic": 13, "mind": 17, "spirit": 14 },
+    "speed": 3.3, "max_energy": 240, "hunger_per_day": 42, "body_energy": 230, "lifespan_days": 900, "drops": { "demon_horn": 2.2 }
+  },
+  {
+    "id": "nightmare", "copy_from": "succubus", "name": "Nightmare", "tier": 2, "level_cap": 35, "uses_items": false,
+    "description": "It gallops through sleep, and the sleepers wake up tired.",
+    "symbol": "N", "slayer_title": "Nightbreaker", "attributes": { "strength": 22, "endurance": 23, "agility": 32, "magic": 27, "mind": 25, "spirit": 26 },
+    "speed": 4.6, "sight": 13, "max_energy": 170, "hunger_per_day": 26, "body_energy": 120, "lifespan_days": 1200, "drops": { "demon_horn": 1.5 }
+  },
+  {
+    "id": "dream_sovereign", "copy_from": "succubus", "name": "Dream Sovereign", "tier": 3, "level_cap": 50,
+    "description": "Whole towns have agreed with it in the same night.",
+    "symbol": "D", "slayer_title": "Bane of the Dream Sovereign", "attributes": { "strength": 28, "endurance": 38, "agility": 40, "magic": 62, "mind": 76, "spirit": 60 },
+    "speed": 4.2, "sight": 15, "max_energy": 240, "hunger_per_day": 28, "body_energy": 140, "lifespan_days": 6000, "drops": { "demon_horn": 3, "mana_crystal": 3 }
+  },
+  {
+    "id": "greater_demon", "copy_from": "horned_demon", "name": "Greater Demon", "tier": 3, "level_cap": 50,
+    "description": "The rift had to be widened for it. It did that itself, from the other side.",
+    "symbol": "G", "slayer_title": "Bane of the Greater Demon", "attributes": { "strength": 58, "endurance": 54, "agility": 26, "magic": 40, "mind": 36, "spirit": 36 },
+    "speed": 3.7, "sight": 13, "max_energy": 360, "hunger_per_day": 55, "body_energy": 420, "lifespan_days": 6000, "drops": { "demon_horn": 4, "mana_crystal": 1 }
+  },
+  {
+    "id": "archdemon", "copy_from": "greater_demon", "name": "Archdemon", "tier": 4, "level_cap": 75,
+    "description": "Other worlds have a word for it. They use it to end sentences.",
+    "symbol": "A", "slayer_title": "Bane of the Archdemon", "attributes": { "strength": 104, "endurance": 102, "agility": 46, "magic": 92, "mind": 84, "spirit": 80 },
+    "speed": 4.4, "sight": 17, "max_energy": 600, "hunger_per_day": 70, "body_energy": 900, "lifespan_days": 40000, "drops": { "demon_horn": 8, "mana_crystal": 8 }
+  }
+]

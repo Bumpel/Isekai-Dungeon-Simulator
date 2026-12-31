@@ -1,0 +1,76 @@
+[
+  // Plants live on mana and send out spores. Those with roots wait. The others are in no hurry either.
+  {
+    "id": "seedling", "name": "Seedling", "lineage": "plant", "family": "plant", "rooted": true,
+    "description": "Two leaves, one root, and a plan for the next thousand years.",
+    "symbol": ",", "color": "#6fae4a", "name_list": "plant", "slayer_title": "Weedcutter", "can_rise": false,
+    "skills": ["deep_roots"], "forms": { "how": "mana", "min_mana": 0.95, "per_day": 0.06, "most": 10 },
+    "attributes": { "strength": 5, "endurance": 9, "agility": 3, "magic": 3, "mind": 1, "spirit": 3 },
+    "speed": 0.5, "sight": 5, "max_energy": 40, "hunger_per_day": 17, "body_energy": 12, "camouflage": 0.8, "mana_affinity": 2,
+    "drops": { "heartwood": 0.2 }, "maturity_days": 8, "lifespan_days": 105,
+    "hunted_by": { "people": 0.4 },
+    "diet": { "mana": 24, "corpses": 0.6, "prey": { "rat": 0.6 } },
+    "reproduction": { "mode": "spores", "litter_min": 1, "litter_max": 1, "cooldown_days": 14, "min_energy": 0.85, "crowd_limit": 2, "crowd_radius": 22 }
+  },
+  {
+    "id": "snapvine", "copy_from": "seedling", "name": "Snapvine", "tier": 1, "level_cap": 20, "offspring": "seedling", "forms": null, "reach": 2,
+    "description": "Looks like a rope somebody lost. Nobody lost it.",
+    "symbol": "v", "slayer_title": "Vinecutter", "life_drain": 0.6, "skills": ["deep_roots", "snapping_trap"],
+    "attributes": { "strength": 14, "endurance": 16, "agility": 9, "magic": 4, "mind": 3, "spirit": 5 },
+    "sight": 6, "max_energy": 80, "hunger_per_day": 28, "body_energy": 35, "lifespan_days": 260, "drops": { "heartwood": 0.6 },
+    "diet": { "mana": 13, "prey": { "rat": 1.0, "goblin": 0.5, "people": 0.7, "slime": 0.1, "ant": 0.5, "demon": 0.4 } },
+    "reproduction": { "cooldown_days": 22 }
+  },
+  {
+    "id": "sporeling", "copy_from": "seedling", "name": "Sporeling", "tier": 1, "level_cap": 20, "offspring": "seedling", "forms": null, "rooted": false, "scavenger": true,
+    "description": "A mushroom that has discovered feet and is still pleased about it.",
+    "symbol": "p", "slayer_title": "Sporebane", "skills": ["spore_cloud"],
+    "attributes": { "strength": 8, "endurance": 15, "agility": 7, "magic": 10, "mind": 8, "spirit": 9 },
+    "speed": 1.9, "sight": 8, "max_energy": 80, "hunger_per_day": 18, "body_energy": 30, "social": 0.5, "lifespan_days": 260, "drops": { "heartwood": 0.3 },
+    "diet": { "corpses": 1.0, "mana": 32, "prey": { "rat": 0.2 } },
+    "reproduction": { "cooldown_days": 22 }
+  },
+  {
+    "id": "treeling", "copy_from": "seedling", "name": "Treeling", "tier": 1, "level_cap": 20, "offspring": "seedling", "forms": null, "rooted": false,
+    "description": "Pulled up its roots to see what was behind the hill. It has not arrived yet.",
+    "symbol": "t", "slayer_title": "Twigsnapper", "skills": ["deep_roots"],
+    "attributes": { "strength": 12, "endurance": 22, "agility": 4, "magic": 8, "mind": 9, "spirit": 13 },
+    "speed": 1.3, "sight": 8, "max_energy": 100, "body_energy": 40, "social": 0.3, "lifespan_days": 600, "drops": { "heartwood": 1 },
+    "diet": { "corpses": 0, "mana": 55, "prey": { "rat": 0 } },
+    "reproduction": { "cooldown_days": 26 }
+  },
+  {
+    "id": "strangler_vine", "copy_from": "snapvine", "name": "Strangler Vine", "tier": 2, "level_cap": 35, "reach": 3,
+    "description": "The corridor is narrower every time you pass, and warmer.",
+    "symbol": "V", "slayer_title": "Bane of the Strangler Vine", "attributes": { "strength": 30, "endurance": 33, "agility": 15, "magic": 9, "mind": 9, "spirit": 11 },
+    "sight": 7, "max_energy": 160, "hunger_per_day": 48, "body_energy": 100, "lifespan_days": 700, "drops": { "heartwood": 2, "venom_gland": 0.5 },
+    "diet": { "mana": 20 }
+  },
+  {
+    "id": "fungal_lord", "copy_from": "sporeling", "name": "Fungal Lord", "tier": 2, "level_cap": 35,
+    "description": "It speaks for everything that grows on something else.",
+    "symbol": "F", "slayer_title": "Bane of the Fungal Lord", "attributes": { "strength": 19, "endurance": 38, "agility": 9, "magic": 27, "mind": 23, "spirit": 25 },
+    "speed": 2.0, "sight": 10, "max_energy": 170, "hunger_per_day": 24, "body_energy": 110, "lifespan_days": 1200, "drops": { "heartwood": 1.5, "venom_gland": 1.5 }
+  },
+  {
+    "id": "treant", "copy_from": "treeling", "name": "Treant", "tier": 2, "level_cap": 35,
+    "description": "Birds nest in it. It has learned to fight without waking them.",
+    "symbol": "T", "slayer_title": "Treefeller", "attributes": { "strength": 31, "endurance": 48, "agility": 6, "magic": 15, "mind": 19, "spirit": 27 },
+    "speed": 1.5, "sight": 9, "max_energy": 200, "hunger_per_day": 24, "body_energy": 130, "lifespan_days": 6000, "drops": { "heartwood": 4 },
+    "diet": { "mana": 100 }
+  },
+  {
+    "id": "elder_treant", "copy_from": "treant", "name": "Elder Treant", "tier": 3, "level_cap": 50,
+    "description": "Counts wars the way others count winters, and finds them shorter.",
+    "symbol": "E", "slayer_title": "Bane of the Elder Treant", "attributes": { "strength": 58, "endurance": 92, "agility": 9, "magic": 42, "mind": 48, "spirit": 60 },
+    "speed": 1.5, "sight": 12, "max_energy": 360, "body_energy": 260, "lifespan_days": 60000, "drops": { "heartwood": 10, "mana_crystal": 1 }
+  },
+  {
+    "id": "world_tree", "copy_from": "elder_treant", "name": "World Tree", "tier": 4, "level_cap": 75, "rooted": true, "reach": 4,
+    "description": "The dungeon has stopped asking whose roots these are.",
+    "symbol": "W", "slayer_title": "Bane of the World Tree", "skills": ["deep_roots", "world_crown"],
+    "attributes": { "strength": 92, "endurance": 200, "agility": 8, "magic": 118, "mind": 120, "spirit": 150 },
+    "sight": 16, "max_energy": 800, "body_energy": 900, "lifespan_days": 400000, "drops": { "heartwood": 30, "mana_crystal": 10 },
+    "hunted_by": { "people": 0.1 }
+  }
+]

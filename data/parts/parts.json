@@ -1,0 +1,87 @@
+[
+  // Monsters improve these with biomass. "effects" are per level, a mutation adds its own once.
+  { "id": "jaws", "name": "Jaws", "families": ["beast", "insect", "dragon"], "grows_with": "hits", "effects": { "damage": 0.02 },
+    "mutations": [
+      { "id": "crushing_jaws", "name": "Crushing Jaws", "at": 5, "bravery": 0.6, "effects": { "damage": 0.12, "strength": 0.05 } },
+      { "id": "venom_jaws", "name": "Venomous Jaws", "at": 5, "bravery": -0.3, "effects": { "venom": 1.2 } },
+      { "id": "siphon_jaws", "name": "Siphoning Jaws", "at": 5, "weight": 0.6, "effects": { "corpse_food": 0.4, "regeneration": 0.3 } },
+      { "id": "dread_jaws", "name": "Jaws of Dread", "at": 10, "effects": { "damage": 0.2, "fear": 0.3 } },
+      { "id": "plague_jaws", "name": "Plague Jaws", "at": 10, "effects": { "venom": 3 } } ] },
+  { "id": "shell", "name": "Shell", "families": ["insect"], "grows_with": "hurt", "effects": { "armor": 0.12, "endurance": 0.01 },
+    "mutations": [
+      { "id": "spiked_shell", "name": "Spiked Shell", "at": 5, "bravery": 0.5, "effects": { "acid": 0.8, "armor": 0.3 } },
+      { "id": "layered_shell", "name": "Layered Shell", "at": 5, "effects": { "armor": 1.0 } },
+      { "id": "diamond_shell", "name": "Diamond Shell", "at": 10, "effects": { "armor": 2.0, "speed": -0.05 } } ] },
+  { "id": "hide", "name": "Hide", "families": ["beast", "goblinoid"], "grows_with": "hurt", "effects": { "max_hp": 0.015, "armor": 0.05 },
+    "mutations": [
+      { "id": "thick_hide", "name": "Thick Hide", "at": 5, "effects": { "armor": 0.6 } },
+      { "id": "shadow_hide", "name": "Shadow Hide", "at": 5, "bravery": -0.7, "effects": { "stealth": 0.2 } },
+      { "id": "stone_hide", "name": "Stone Hide", "at": 10, "effects": { "armor": 1.5, "max_hp": 0.1 } } ] },
+  { "id": "legs", "name": "Legs", "families": ["beast", "insect"], "grows_with": "fled", "effects": { "speed": 0.012, "agility": 0.01 },
+    "mutations": [
+      { "id": "spring_legs", "name": "Spring Legs", "at": 5, "bravery": -0.4, "effects": { "dodge": 0.08 } },
+      { "id": "digging_claws", "name": "Digging Claws", "at": 5, "weight": 0.6, "effects": { "dig": 0.5 } },
+      { "id": "wind_legs", "name": "Legs of Wind", "at": 10, "effects": { "speed": 0.15, "dodge": 0.08 } } ] },
+  { "id": "muscles", "name": "Muscles", "families": ["goblinoid"], "grows_with": "strong_kills", "effects": { "strength": 0.015 },
+    "mutations": [
+      { "id": "brute_muscles", "name": "Brute Force", "at": 5, "bravery": 0.6, "effects": { "strength": 0.1, "hunger": 0.05 } },
+      { "id": "swift_muscles", "name": "Swift Sinews", "at": 5, "bravery": -0.4, "effects": { "agility": 0.12 } },
+      { "id": "titan_muscles", "name": "Titan's Sinews", "at": 10, "effects": { "strength": 0.2, "hunger": 0.08 } } ] },
+  { "id": "senses", "name": "Senses", "families": ["beast", "insect", "goblinoid", "dragon"], "grows_with": "escaped", "effects": { "sight": 0.15, "trap_sense": 0.03 },
+    "mutations": [
+      { "id": "many_eyes", "name": "Many Eyes", "at": 5, "effects": { "sight": 2, "dodge": 0.03 } },
+      { "id": "mana_eyes", "name": "Mana Eyes", "at": 5, "weight": 0.6, "effects": { "magic": 0.15, "trap_sense": 0.3 } },
+      { "id": "third_eye", "name": "Third Eye", "at": 10, "effects": { "dodge": 0.1, "mind": 0.15 } } ] },
+  { "id": "membrane", "name": "Membrane", "families": ["slime"], "grows_with": "hurt", "effects": { "armor": 0.08, "endurance": 0.015 },
+    "mutations": [
+      { "id": "acid_membrane", "name": "Seething Membrane", "at": 6, "bravery": 0.4, "effects": { "acid": 1.0 } },
+      { "id": "clear_membrane", "name": "Clear Membrane", "at": 6, "bravery": -0.4, "effects": { "stealth": 0.25 } },
+      { "id": "steel_membrane", "name": "Steel Membrane", "at": 10, "effects": { "armor": 2 } } ] },
+  { "id": "nucleus", "name": "Nucleus", "families": ["slime"], "grows_with": "skills_used", "effects": { "magic": 0.02, "mana_food": 0.01 },
+    "mutations": [
+      { "id": "twin_nucleus", "name": "Twin Nucleus", "at": 6, "effects": { "regeneration": 0.5, "mind": 0.2 } },
+      { "id": "hungry_nucleus", "name": "Hungry Nucleus", "at": 6, "bravery": 0.3, "effects": { "absorb": 0.08 } },
+      { "id": "star_nucleus", "name": "Star Nucleus", "at": 10, "effects": { "magic": 0.3, "max_mana": 0.5 } } ] },
+  // Three more parts for slimes: with only two, almost every slime finished both of them (each level costs level + 1 biomass).
+  { "id": "pseudopods", "name": "Pseudopods", "families": ["slime"], "max_level": 8, "grows_with": "corpses_eaten", "effects": { "speed": 0.012, "corpse_food": 0.02 },
+    "mutations": [
+      { "id": "grasping_arms", "name": "Grasping Arms", "at": 6, "bravery": 0.5, "effects": { "damage": 0.12, "strength": 0.05 } },
+      { "id": "gliding_foot", "name": "Gliding Foot", "at": 6, "bravery": -0.5, "effects": { "speed": 0.1, "dodge": 0.04 } } ] },
+  { "id": "vacuoles", "name": "Vacuoles", "families": ["slime"], "max_level": 8, "grows_with": "kills", "effects": { "max_mana": 0.03, "poison_resistance": 0.03 },
+    "mutations": [
+      { "id": "acid_vacuoles", "name": "Acid Vacuoles", "at": 6, "bravery": 0.4, "effects": { "acid": 0.8 } },
+      { "id": "storage_vacuoles", "name": "Storage Vacuoles", "at": 6, "bravery": -0.4, "effects": { "hunger": -0.08, "max_mana": 0.15 } } ] },
+  { "id": "gel", "name": "Gel", "families": ["slime"], "max_level": 8, "grows_with": "near_death", "effects": { "max_hp": 0.015, "regeneration": 0.02 },
+    "mutations": [
+      { "id": "thick_gel", "name": "Thick Gel", "at": 6, "effects": { "max_hp": 0.1 } },
+      { "id": "venom_gel", "name": "Venomous Gel", "at": 6, "bravery": 0.3, "effects": { "venom": 0.8 } } ] },
+  // The dead improve too. They also keep the parts of what they were.
+  { "id": "old_bones", "name": "Old Bones", "families": ["undead"], "only_for": ["skeleton", "skeleton_knight", "death_knight", "dread_lord", "crypt_sovereign", "rat_king", "carrion_swarm", "pestilence", "bone_giant", "corpse_titan"], "grows_with": "hurt", "effects": { "armor": 0.12, "strength": 0.01 },
+    "mutations": [
+      { "id": "blade_arms", "name": "Blade Arms", "at": 5, "bravery": 0.5, "effects": { "damage": 0.15 } },
+      { "id": "iron_bones", "name": "Iron Bones", "at": 5, "effects": { "armor": 1 } },
+      { "id": "black_bones", "name": "Black Bones", "at": 10, "effects": { "armor": 1.8, "damage": 0.15 } } ] },
+  { "id": "dead_flesh", "name": "Dead Flesh", "families": ["undead"], "only_for": ["zombie", "ghoul", "abhorrent", "corpse_titan"], "grows_with": "kills", "effects": { "max_hp": 0.025, "strength": 0.01 },
+    "mutations": [
+      { "id": "grave_rot", "name": "Grave Rot", "at": 5, "effects": { "venom": 1.2 } },
+      { "id": "extra_limbs", "name": "Extra Limbs", "at": 5, "bravery": 0.4, "effects": { "damage": 0.12, "speed": 0.05 } },
+      { "id": "undying_flesh", "name": "Undying Flesh", "at": 10, "effects": { "regeneration": 1, "max_hp": 0.2 } } ] },
+  { "id": "soul_fire", "name": "Soul Fire", "families": ["undead"], "grows_with": "mana_drunk", "effects": { "magic": 0.02, "spirit": 0.02, "mana_food": 0.02 },
+    "mutations": [
+      { "id": "cold_flame", "name": "Cold Flame", "at": 5, "effects": { "fear": 0.15 } },
+      { "id": "hungry_flame", "name": "Hungry Flame", "at": 5, "effects": { "regeneration": 0.5, "damage": 0.05 } },
+      { "id": "eternal_flame", "name": "Eternal Flame", "at": 10, "effects": { "magic": 0.3, "max_mana": 0.5, "undead_ward": 0.2 } } ] },
+  { "id": "scales", "name": "Scales", "families": ["dragon"], "grows_with": "hurt", "effects": { "armor": 0.25, "fire_resistance": 0.03, "endurance": 0.01 },
+    "mutations": [
+      { "id": "mirror_scales", "name": "Mirror Scales", "at": 5, "effects": { "dodge": 0.05, "armor": 0.8 } },
+      { "id": "spined_scales", "name": "Spined Scales", "at": 5, "bravery": 0.5, "effects": { "acid": 1.5, "armor": 0.6 } },
+      { "id": "star_scales", "name": "Star Scales", "at": 10, "effects": { "armor": 4, "spirit": 0.2 } } ] },
+  { "id": "wings", "name": "Wings", "families": ["dragon"], "grows_with": "escaped", "effects": { "speed": 0.015, "agility": 0.01 },
+    "mutations": [
+      { "id": "storm_wings", "name": "Storm Wings", "at": 5, "effects": { "speed": 0.12, "dodge": 0.05 } },
+      { "id": "blade_wings", "name": "Blade Wings", "at": 5, "bravery": 0.4, "effects": { "damage": 0.15 } } ] },
+  { "id": "breath_gland", "name": "Breath Gland", "families": ["dragon"], "grows_with": "skills_used", "effects": { "magic": 0.025, "max_mana": 0.04 },
+    "mutations": [
+      { "id": "deep_breath", "name": "Deep Breath", "at": 5, "effects": { "max_mana": 0.6 } },
+      { "id": "white_fire", "name": "White Fire", "at": 10, "effects": { "magic": 0.4 } } ] }
+]

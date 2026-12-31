@@ -1,0 +1,27 @@
+[
+  // Mimics are made by the dungeon. They wait among real chests, and seldom need to look for food.
+  {
+    "id": "mimic", "name": "Mimic", "lineage": "mimic", "family": "mimic", "mimic": true, "can_rise": false,
+    "description": "The lock is real. So is the lid. The rest is appetite.",
+    "symbol": "=", "color": "#b5803c", "name_list": "mimic", "slayer_title": "Lidbreaker",
+    "skills": ["treasure_guise", "gluey_tongue"], "forms": { "how": "built", "min_mana": 0.4, "per_day": 0.07, "most": 5, "from_floor": 2, "cost": 60 },
+    "attributes": { "strength": 15, "endurance": 16, "agility": 6, "magic": 3, "mind": 7, "spirit": 4 },
+    "speed": 1.4, "sight": 7, "max_energy": 110, "hunger_per_day": 5, "body_energy": 40,
+    "drops": { "mimic_tongue": 0.7 }, "maturity_days": 12, "lifespan_days": 700,
+    "hunted_by": { "people": 0.5 },
+    "diet": { "corpses": 0.8, "mana": 2, "prey": { "people": 1.0, "goblin": 0.8, "rat": 0.6, "demon": 0.4 } },
+    "reproduction": { "mode": "split", "cooldown_days": 90, "min_energy": 0.9, "crowd_limit": 1, "crowd_radius": 14 }
+  },
+  {
+    "id": "greater_mimic", "copy_from": "mimic", "name": "Greater Mimic", "tier": 1, "level_cap": 20, "offspring": "mimic", "forms": null,
+    "description": "Has gold trim now. It copied that from someone who came too close.",
+    "symbol": "M", "slayer_title": "Hingebreaker", "attributes": { "strength": 24, "endurance": 26, "agility": 10, "magic": 7, "mind": 12, "spirit": 8 },
+    "speed": 1.7, "sight": 8, "max_energy": 180, "hunger_per_day": 8, "body_energy": 80, "lifespan_days": 2500, "drops": { "mimic_tongue": 1.5 }
+  },
+  {
+    "id": "treasure_horror", "copy_from": "greater_mimic", "name": "Treasure Horror", "tier": 2, "level_cap": 35,
+    "description": "A whole treasure room, and it is hungry down to the last coin.",
+    "symbol": "$", "slayer_title": "Bane of the Treasure Horror", "attributes": { "strength": 38, "endurance": 44, "agility": 15, "magic": 20, "mind": 24, "spirit": 18 },
+    "speed": 2.1, "sight": 10, "max_energy": 320, "hunger_per_day": 14, "body_energy": 180, "lifespan_days": 9000, "drops": { "mimic_tongue": 4, "mana_crystal": 2 }
+  }
+]

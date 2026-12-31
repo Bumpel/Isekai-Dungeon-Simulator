@@ -1,0 +1,33 @@
+{
+  "id": "slime",
+  "name": "Slime",
+  "description": "Drinks mana from the air and dissolves every corpse it can find, which keeps the dead from rising. Natural enemy of the undead. Slow and patient. Splits when it has eaten enough.",
+  "family": "slime",
+  "symbol": "s",
+  "color": "#3987e5",
+  "name_list": "slime",
+  "slayer_title": "Slimebreaker",
+  "start_count": 35,
+  "attributes": { "strength": 5, "endurance": 14, "agility": 2, "magic": 3, "mind": 1, "spirit": 3 },
+  "speed": 1.6,
+  "sight": 6,
+  "max_energy": 60,
+  "hunger_per_day": 12,
+  "body_energy": 8,
+  "camouflage": 0.5,
+  "uses_burrows": true,
+  "scavenger": true,
+  "enemies": ["undead"],
+  "can_rise": false,
+  "skills": ["absorb", "acid_body", "soft_body"],
+  "social": 0,
+  "mana_affinity": 2.5,
+  "drops": { "slime_gel": 0.8 },
+  "maturity_days": 8,
+  "lifespan_days": 160,
+  "diet": { "mana": 20, "moss": 0.1, "corpses": 1.0 },
+  // Slimes have hardly any predators. The space they need is what limits them.
+  "reproduction": {
+    "mode": "split", "cooldown_days": 10, "min_energy": 0.85, "crowd_limit": 3, "crowd_radius": 8
+  }
+}

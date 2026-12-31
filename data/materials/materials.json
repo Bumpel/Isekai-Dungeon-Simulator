@@ -1,0 +1,14 @@
+[
+  { "id": "rat_hide", "name": "Rat Hide", "value": 1.5, "description": "Thin, but there is plenty of it." },
+  { "id": "bone", "name": "Bone", "value": 1, "description": "The first material of every tribe." },
+  { "id": "slime_gel", "name": "Slime Gel", "value": 3, "description": "Seals, glues, and never quite dries." },
+  { "id": "chitin", "name": "Chitin Plate", "value": 5, "description": "Light armour that nature already finished." },
+  { "id": "iron_ore", "name": "Iron Ore", "value": 4, "description": "Hidden in the rock, for those who dig." },
+  { "id": "mana_crystal", "name": "Mana Crystal", "value": 14, "description": "Mana that forgot to flow." },
+  { "id": "grave_dust", "name": "Grave Dust", "value": 8, "description": "What is left when the dead fall a second time." },
+  { "id": "venom_gland", "name": "Venom Gland", "value": 12, "description": "Handle with a long stick." },
+  { "id": "goblin_ear", "name": "Goblin Ear", "value": 6, "description": "The guild pays for proof." },
+  { "id": "ogre_tusk", "name": "Ogre Tusk", "value": 45, "description": "Nobody asks how you got it. They buy you a drink." },
+  { "id": "dragon_scale", "name": "Dragon Scale", "value": 30, "description": "Fire remembers it and stays away." },
+  { "id": "dragon_heart", "name": "Dragon Heart", "value": 400, "description": "Still warm. It will always be." }
+]

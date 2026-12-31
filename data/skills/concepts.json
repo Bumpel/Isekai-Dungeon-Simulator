@@ -1,0 +1,16 @@
+[
+  // What the spirits bring with them. A slime that dissolves one may keep a little of it.
+  { "id": "borrowed_minute", "name": "Borrowed Minute", "description": "Always has a moment more than everyone else. Somebody, somewhere, is missing one.", "rarity": "epic", "effects": { "speed": 0.02, "dodge": 0.012, "agility": 0.02 }, "trained_by": "levels", "train_amount": 2 },
+  { "id": "folded_distance", "name": "Folded Distance", "description": "Two steps, and the corridor is behind it.", "rarity": "epic", "effects": { "speed": 0.025, "dodge": 0.01, "sight": 0.15 }, "trained_by": "levels", "train_amount": 2 },
+  { "id": "the_last_page", "name": "The Last Page", "description": "It has read how you end. It is not a long chapter.", "rarity": "epic", "effects": { "damage": 0.03, "fear": 0.02 }, "trained_by": "kills", "train_amount": 8 },
+  { "id": "first_leaf", "name": "First Leaf", "description": "Wherever it waits for long, something opens.", "rarity": "rare", "effects": { "regeneration": 0.08, "max_hp": 0.02 }, "trained_by": "levels", "train_amount": 2 },
+  { "id": "somebody_elses_summer", "name": "Somebody Else's Summer", "description": "Remembers a lake it has never seen, and how to swim.", "rarity": "rare", "effects": { "xp": 0.03, "mind": 0.03 }, "trained_by": "levels", "train_amount": 2 },
+  { "id": "unfinished_dream", "name": "Unfinished Dream", "description": "You were about to do something. It will come back to you.", "rarity": "rare", "effects": { "stealth": 0.025, "dodge": 0.01, "magic": 0.02 }, "trained_by": "levels", "train_amount": 2 },
+  { "id": "bottomless", "name": "Bottomless", "description": "There is always room. That is the whole problem.", "rarity": "rare", "effects": { "damage": 0.02, "corpse_food": 0.03, "mana_food": 0.03 }, "trained_by": "levels", "train_amount": 2 },
+  { "id": "distant_drum", "name": "Distant Drum", "description": "Nobody is playing it. Everyone marches a little faster.", "rarity": "rare", "effects": { "damage": 0.025, "leadership": 0.02 }, "trained_by": "kills", "train_amount": 8 },
+  { "id": "held_breath", "name": "Held Breath", "description": "The room was loud a moment ago.", "rarity": "rare", "effects": { "stealth": 0.035, "spirit": 0.02 }, "trained_by": "levels", "train_amount": 2 },
+  { "id": "loaded_dice", "name": "Loaded Dice", "description": "They fall as they like. They like it.", "rarity": "rare", "effects": { "dodge": 0.012, "trap_sense": 0.03, "xp": 0.015 }, "trained_by": "levels", "train_amount": 2 },
+  // Elementals
+  { "id": "made_of_it", "name": "Made of It", "description": "Not a creature that carries the element. The element, being a creature.", "rarity": "uncommon", "effects": { "spell_power": 0.025, "armor": 0.12, "poison_resistance": 0.05 }, "only_for": ["elemental"], "trained_by": "levels", "train_amount": 1 },
+  { "id": "gate_ajar", "name": "Gate Ajar", "description": "It never quite closed the door behind it, and at home they have noticed.", "rarity": "epic", "active": { "kind": "summon", "mana": 12, "range": 3, "cooldown_ticks": 500, "days": 0.8, "summons": ["elemental_mote", "elemental"] }, "only_for": ["greater_elemental", "elemental_prince", "elemental_sovereign"], "learn": { "deed": "skills_used", "amount": 40, "min_mind": 20 }, "train_amount": 5 }
+]

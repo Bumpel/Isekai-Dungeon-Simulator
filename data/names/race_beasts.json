@@ -1,0 +1,7 @@
+[
+  { "id": "rabbit", "start": ["Bram", "Clover", "Dandy", "Dew", "Fern", "Flax", "Hazel", "Hop", "Mallow", "Meadow", "Nettle", "Pip", "Quick", "Sorrel", "Thistle", "Tuft"], "end": ["bounce", "burrow", "ear", "foot", "heel", "leap", "nose", "patch", "runner", "scut", "skip", "tail", "thump", "wick"] },
+  { "id": "boar", "start": ["Acorn", "Bark", "Brack", "Bristle", "Clod", "Grunt", "Gristle", "Loam", "Mast", "Mire", "Mud", "Oak", "Root", "Rust", "Stump", "Truffle"], "end": ["back", "breaker", "brow", "charge", "flank", "gore", "hock", "jowl", "neck", "ripper", "shank", "snout", "tusk", "wallow"] },
+  { "id": "deer", "start": ["Alder", "Autumn", "Birch", "Dapple", "Dawn", "Glade", "Heather", "High", "Hush", "Larch", "May", "Mist", "Rime", "Rowan", "Silver", "Wind"], "end": ["antler", "bough", "bound", "branch", "brook", "crown", "fall", "hoof", "leaf", "light", "stride", "tine", "walker", "watcher"] },
+  { "id": "fox", "start": ["Amber", "Copper", "Fennel", "Flick", "Ginger", "Husk", "Ink", "Juniper", "Marigold", "Nutmeg", "Riddle", "Saffron", "Sly", "Tinder", "Velvet", "Whim"], "end": ["brush", "dash", "flame", "glance", "grin", "jest", "paw", "prowl", "smirk", "sock", "tale", "tongue", "trick", "whisper"] },
+  { "id": "bat", "start": ["Cinder", "Crypt", "Dusk", "Echo", "Eve", "Gloam", "Hush", "Leather", "Murk", "Night", "Rafter", "Shade", "Soot", "Umber", "Vesper", "Wisp"], "end": ["cloak", "cry", "drift", "flap", "flit", "flutter", "hang", "hook", "screech", "squeak", "swoop", "veil", "wing", "wake"] }
+]

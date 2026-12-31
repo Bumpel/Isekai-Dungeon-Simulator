@@ -1,0 +1,29 @@
+{
+  "id": "rat",
+  "name": "Rat",
+  "description": "Lives on moss. Hides in thick growth and breeds quickly.",
+  "family": "beast",
+  "symbol": "r",
+  "color": "#c98500",
+  "name_list": "beast",
+  "slayer_title": "Ratbane",
+  "start_count": 140,
+  "attributes": { "strength": 3, "endurance": 3, "agility": 9, "magic": 0, "mind": 2, "spirit": 1 },
+  "speed": 3.2,
+  "sight": 8,
+  "max_energy": 30,
+  "hunger_per_day": 18,
+  "body_energy": 26,
+  "camouflage": 0.8,
+  "uses_burrows": true,
+  "rests_in_burrows": true,
+  "social": 0.4,
+  "drops": { "rat_hide": 1, "bone": 0.5 },
+  "maturity_days": 5,
+  "lifespan_days": 45,
+  "diet": { "moss": 1.0 },
+  "reproduction": {
+    "mode": "birth", "litter_min": 2, "litter_max": 5, "gestation_days": 1.5,
+    "cooldown_days": 5, "min_energy": 0.7, "crowd_limit": 14, "crowd_radius": 7
+  }
+}

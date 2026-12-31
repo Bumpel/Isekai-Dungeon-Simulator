@@ -1,0 +1,4 @@
+[
+  // The more a town believes a tale, the higher the level. It fades when nobody tells it any more.
+  { "id": "as_they_say", "name": "As They Say", "description": "Larger than yesterday, and nobody can say why. Except everybody, in the inn.", "rarity": "epic", "effects": { "strength": 0.05, "endurance": 0.05, "max_hp": 0.06, "fear": 0.05 }, "train_amount": 1000000 }
+]

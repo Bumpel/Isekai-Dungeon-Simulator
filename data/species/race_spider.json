@@ -1,0 +1,50 @@
+[
+  {
+    // Patient hunters of small things. Like ants they have no bones, so nothing of them rises again.
+    "id": "spider", "name": "Spider", "lineage": "spider", "family": "beast",
+    "description": "It has been in this corner for days. It was waiting for you to say \"probably nothing\".",
+    "symbol": "x", "color": "#a06cc8", "name_list": "spider", "slayer_title": "Webcutter", "skills": ["needle_bite"],
+    "attributes": { "strength": 6, "endurance": 4, "agility": 10, "magic": 1, "mind": 3, "spirit": 2 },
+    "speed": 3.2, "sight": 8, "max_energy": 75, "hunger_per_day": 6, "body_energy": 24, "camouflage": 0.6, "uses_burrows": true, "social": 0.1, "can_rise": false,
+    "drops": { "spider_silk": 1, "venom_gland": 0.15 }, "maturity_days": 8, "lifespan_days": 130,
+    "diet": { "corpses": 0.5, "mana": 4, "prey": { "rat": 1.0, "ant": 0.4, "slime": 0.15, "goblin": 0.2, "people": 0.3 } },
+    "hunted_by": { "goblin": 0.2, "ogre": 0.3, "people": 0.35, "dragon": 0.3, "undead": 0.5, "ant_soldier": 0.5, "ant_vanguard": 0.5, "ant_colossus": 0.4, "ant_stinger": 0.5, "venom_lancer": 0.5, "siege_ant": 0.4, "dire_rat": 0.3, "plague_rat": 0.4, "behemoth_rat": 0.4, "world_gnawer": 0.4, "plague_lord": 0.4 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 5, "gestation_days": 3, "cooldown_days": 12, "min_energy": 0.7, "crowd_limit": 3, "crowd_radius": 15 }
+  },
+  {
+    "id": "huntsman_spider", "copy_from": "spider", "name": "Huntsman Spider", "tier": 1, "offspring": "spider", "level_cap": 20,
+    "description": "Gave up on webs. Waiting is for spiders with time.",
+    "symbol": "X", "slayer_title": "Heelwatcher", "drops": { "spider_silk": 1, "venom_gland": 0.4 },
+    "attributes": { "strength": 12, "endurance": 9, "agility": 17, "magic": 1, "mind": 6, "spirit": 5 },
+    "speed": 4.2, "sight": 11, "max_energy": 90, "hunger_per_day": 10, "body_energy": 45, "camouflage": 0.4, "lifespan_days": 220
+  },
+  {
+    "id": "web_weaver", "copy_from": "spider", "name": "Web Weaver", "tier": 1, "offspring": "spider", "level_cap": 20,
+    "description": "Every thread is a question. Sooner or later something answers.",
+    "symbol": "v", "slayer_title": "Threadbane", "drops": { "spider_silk": 3, "venom_gland": 0.3 },
+    "attributes": { "strength": 8, "endurance": 11, "agility": 12, "magic": 8, "mind": 11, "spirit": 8 },
+    "speed": 3.2, "sight": 10, "max_energy": 90, "hunger_per_day": 8, "body_energy": 45, "camouflage": 0.7, "lifespan_days": 260
+  },
+  {
+    "id": "veil_spider", "copy_from": "huntsman_spider", "name": "Veil Spider", "tier": 2, "level_cap": 35,
+    "description": "You walked through something soft. It has been walking behind you since.",
+    "symbol": "V", "slayer_title": "Veiltearer", "drops": { "spider_silk": 3, "venom_gland": 1 }, "skills": ["needle_bite", "unseen_by_lanterns"],
+    "attributes": { "strength": 20, "endurance": 17, "agility": 32, "magic": 16, "mind": 16, "spirit": 16 },
+    "speed": 4.6, "sight": 13, "max_energy": 120, "hunger_per_day": 13, "body_energy": 60, "camouflage": 0.7, "lifespan_days": 420
+  },
+  {
+    "id": "brood_mother", "copy_from": "web_weaver", "name": "Brood Mother", "tier": 2, "level_cap": 35,
+    "description": "She knows all of them by name. There are four thousand names.",
+    "symbol": "Q", "slayer_title": "Cradle Burner", "drops": { "spider_silk": 6, "venom_gland": 1.5 }, "skills": ["needle_bite", "thousand_small_hands"],
+    "attributes": { "strength": 20, "endurance": 30, "agility": 13, "magic": 17, "mind": 21, "spirit": 19 },
+    "max_energy": 190, "hunger_per_day": 19, "body_energy": 130, "camouflage": 0.4, "uses_burrows": false, "lifespan_days": 600,
+    "reproduction": { "litter_min": 3, "litter_max": 7, "crowd_limit": 6 }
+  },
+  {
+    "id": "arachne", "copy_from": "brood_mother", "name": "Arachne", "tier": 3, "level_cap": 50, "uses_items": true, "named_at_birth": true,
+    "description": "Offers you tea, a chair, and a very fine view of the way out.",
+    "symbol": "N", "slayer_title": "Cutter of the Last Thread", "drops": { "spider_silk": 14, "venom_gland": 3, "mana_crystal": 2 }, "skills": ["needle_bite", "thousand_small_hands", "loom_of_fates"],
+    "attributes": { "strength": 38, "endurance": 46, "agility": 40, "magic": 48, "mind": 56, "spirit": 46 },
+    "speed": 4.2, "sight": 15, "max_energy": 280, "hunger_per_day": 36, "body_energy": 190, "lifespan_days": 3000
+  }
+]

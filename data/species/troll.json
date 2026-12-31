@@ -1,0 +1,19 @@
+[
+  // They grow out of the stone where many feet pass. What they are paid with decides what becomes of them ("tolls" of the evolutions).
+  {
+    "id": "toll_troll", "name": "Toll Troll", "description": "Sits on the stairs with an open hand. It has all the time in the world, and it has noticed that you do not.",
+    "family": "goblinoid", "lineage": "troll", "tier": 1, "symbol": "T", "color": "#8f9a86", "slayer_title": "Toll Dodger", "start_count": 0, "takes_toll": true, "bloodless": true, "can_rise": false,
+    "attributes": { "strength": 34, "endurance": 46, "agility": 5, "magic": 4, "mind": 16, "spirit": 18 },
+    "speed": 1.2, "sight": 7, "max_energy": 160, "hunger_per_day": 5, "diet": { "mana": 6 }, "body_energy": 60, "maturity_days": 1, "lifespan_days": 4000, "level_cap": 20,
+    "reproduction": { "mode": "none" }, "drops": { "troll_heartstone": 1 },
+    "forms": { "how": "stairs", "min_mana": 0, "per_day": 0.12, "most": 3 }
+  },
+  { "id": "gilded_troll", "copy_from": "toll_troll", "name": "Gilded Troll", "description": "Has never spent a single coin. It wears them.", "tier": 2, "color": "#d9b45a", "level_cap": 35, "forms": null,
+    "attributes": { "strength": 48, "endurance": 78, "agility": 5, "magic": 10, "mind": 24, "spirit": 24 }, "drops": { "troll_heartstone": 1, "gold_nugget": 6 } },
+  { "id": "mountain_belly", "copy_from": "toll_troll", "name": "Mountain Belly", "description": "Everyone gave only a little. There were many of them.", "tier": 2, "color": "#a58d72", "level_cap": 35, "forms": null,
+    "attributes": { "strength": 62, "endurance": 104, "agility": 3, "magic": 4, "mind": 14, "spirit": 20 }, "max_energy": 420, "body_energy": 260 },
+  { "id": "gate_butcher", "copy_from": "toll_troll", "name": "Gate Butcher", "description": "So many had nothing. It learned to like that.", "tier": 2, "color": "#a05248", "level_cap": 35, "forms": null,
+    "attributes": { "strength": 88, "endurance": 70, "agility": 12, "magic": 4, "mind": 12, "spirit": 8 } },
+  { "id": "lorekeeper", "copy_from": "toll_troll", "name": "Lorekeeper", "description": "Was paid in stories, and has begun to read between them.", "tier": 3, "color": "#8fb0b8", "level_cap": 50, "forms": null,
+    "attributes": { "strength": 54, "endurance": 92, "agility": 6, "magic": 46, "mind": 78, "spirit": 60 }, "skills": ["monster_lore"] }
+]
