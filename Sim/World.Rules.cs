@@ -20,14 +20,28 @@ public sealed class WorldRules
     /// <summary>Years between two corrections.</summary>
     public int SystemYears { get; set; } = 3;
 
+    /// <summary>How large towns want to become: 1 as usual, 2 twice as fast and twice as large. 0 is as usual too, for old saves.</summary>
+    public double TownGrowth { get; set; } = 1;
+
+    /// <summary>The law of the world: an id from data/laws, "none", or empty for a surprise. Only counts when a world is made.</summary>
+    public string Law { get; set; } = "none";
+
+    /// <summary>True: there is no empty chair below the last floor, and nobody can ever change a rule. See World.Chair.cs.</summary>
+    public bool ChairOff { get; set; }
+    /// <summary>What may not be said on the chair, and what may be said although it is dangerous. Ids from data/decrees.</summary>
+    public HashSet<string> ChairForbidden { get; set; } = [];
+    public HashSet<string> ChairDared { get; set; } = [];
+
     /// <summary>What a new world of the game starts with. Tests and simulations use the plain rules above.</summary>
-    public static WorldRules Usual => new() { Kinds = Variety.Many, Size = FloorSize.Large, Newcomers = true, SystemBalance = 1, SystemYears = 3 };
+    public static WorldRules Usual => new() { Kinds = Variety.Many, Size = FloorSize.Large, Newcomers = true, SystemBalance = 1, SystemYears = 3, Law = "" };
 }
 
 public sealed partial class World
 {
     private WorldRules? _rules;
     public WorldRules Rules => _rules ??= new WorldRules();
+
+    private double TownSpeed => Rules.TownGrowth is > 0 and var g ? g : 1;
 
     // ---- Size ----
 
@@ -72,8 +86,49 @@ public sealed partial class World
         var all = PossibleLineages();
         int wanted = Rules.Kinds == Variety.Few ? Rng.Between(4, 6) : Rng.Between(9, 13);
         if (all.Count <= wanted) return;
-        for (int i = 0; i < wanted; i++) { string l = Rng.Pick(all); all.Remove(l); Settled.Add(l); }
+        var chosen = new List<string>();
+        for (int i = 0; i < wanted; i++) { string l = Rng.Pick(all); all.Remove(l); chosen.Add(l); }
+        FillTheTable(chosen, all, Rules.Kinds == Variety.Few ? 6 : 13, Rules.Kinds == Variety.Few ? 2 : 4);
+        Settled.UnionWith(chosen);
         foreach (var cat in Content.Species.Where(s => s.Untouchable)) if (Rng.Chance(0.5)) Settled.Add(cat.Lineage);
+    }
+
+    /// <summary>The form of a lineage that all others grow from, or null for those that are not born but come from elsewhere.</summary>
+    private SpeciesDef? FirstForm(string lineage) => Content.Lineages.Find(l => l.Id == lineage).Members is { } kin ? kin.Find(m => m.Tier == 0 && m.Pattern == null && m.Caste is "" or "queen") : null;
+
+    /// <summary>Lives on what grows and flows, and needs nobody else for it. "mana" is thin near the surface, so only half of it counts.</summary>
+    private static bool FeedsItself(SpeciesDef s) => s.Diet.Moss >= 0.5 || s.Diet.Mana * 0.5 >= s.HungerPerDay * 0.65;
+
+    /// <summary>True if a lineage gladly eats another one that lives here in numbers.</summary>
+    private bool Likes(string hunter, string prey) => FirstForm(hunter) is { } h && FirstForm(prey) is { } p && FeedsItself(p) && p.Reproduction.Mode != "none" && h.PreyValue[p.Index] >= 0.5;
+
+    private bool CanLiveHere(string lineage, IEnumerable<string> others) =>
+        FirstForm(lineage) is not { } s || s.Undead || s.Worm || s.EatsGear || s.TakesToll || FeedsItself(s) || others.Any(o => Likes(lineage, o));
+
+    /// <summary>Nobody is sent into a dungeon where there is nothing to eat: a hunter brings its prey along or stays away. And there are always several who feed the others.</summary>
+    private void FillTheTable(List<string> chosen, List<string> rest, int most, int grazers)
+    {
+        bool Feeds(string l) => FirstForm(l) is { } s && s.Diet.Moss >= 0.5 && s.Reproduction.Mode == "birth" && s.BodyEnergy is >= 12 and <= 100;
+        bool Plenty(string l) => Feeds(l) && FirstForm(l)!.Reproduction.CooldownDays <= 20 && FirstForm(l)!.BodyEnergy >= 16;
+        void Swap(string? old, List<string> others)
+        {
+            if (old != null) chosen.Remove(old);
+            if (others.Count == 0) return;
+            string l = Rng.Pick(others);
+            rest.Remove(l);
+            chosen.Add(l);
+        }
+        // Some of them have to have many young, or the hunters soon sit in empty halls.
+        foreach (var (kind, wanted) in new (Func<string, bool>, int)[] { (Plenty, grazers - 1), (Feeds, grazers) })
+            while (chosen.Count(kind) < wanted && rest.Where(kind).ToList() is { Count: > 0 } food)
+                Swap(chosen.Count >= most ? chosen.Find(l => !Feeds(l)) : null, food);
+        foreach (string hunter in chosen.ToList())
+        {
+            if (CanLiveHere(hunter, chosen)) continue;
+            var food = rest.Where(l => Likes(hunter, l)).ToList();
+            if (food.Count > 0 && chosen.Count < most) Swap(null, food);
+            else Swap(hunter, rest.Where(l => CanLiveHere(l, chosen)).ToList());
+        }
     }
 
     /// <summary>True while there is hardly any prey. Then the dungeon keeps its creatures alive with its own mana.</summary>
@@ -85,7 +140,7 @@ public sealed partial class World
     private void LarderDay()
     {
         if (Settled.Count == 0) return;
-        double here = Creatures.Count(c => c.Person == null), full = 150.0 * Room * Math.Max(1, Floors.Count - FirstDungeonFloor);
+        double here = Creatures.Count(c => c.Person == null), full = 1.1 * SpacePerFloor * Math.Max(1, Floors.Count - FirstDungeonFloor);
         Emptiness = Math.Clamp(full / Math.Max(1, here), 1, 5);
         bool before = Barren;
         int prey = Creatures.Count(c => c.Species.Diet.Moss + c.Species.Diet.Mana / 20 >= 0.8);
@@ -98,12 +153,23 @@ public sealed partial class World
     private int StartNumber(SpeciesDef s, int count)
     {
         if (count <= 0) return count;
+        if (s.Untouchable) return Settled.Count == 0 || Belongs(s) ? 1 : 0; // there is only one, however large the floors are
         if (count > 1 || s.Tier == 0 || s.Colony != null) count = Roomy(count);
         if (Settled.Count == 0) return count;
         if (!Belongs(s)) return 0;
         double room = Math.Clamp(PossibleLineages().Count / (double)Settled.Count, 1, 2.2);
         return s.Colony != null ? count : (int)Math.Round(count * (IsGrazer(s.Lineage) ? room : Math.Sqrt(room)));
     }
+
+    [NotSaved] private readonly Dictionary<string, double> _thinned = [];
+    /// <summary>A world with a selection does not begin with a crowd of one kind.</summary>
+    private void MeasureCrowd(Func<SpeciesDef, int> count)
+    {
+        if (Settled.Count == 0 || Floors.Count - FirstDungeonFloor < 2) return;
+        double most = SpacePerFloor * (Floors.Count - FirstDungeonFloor) * 0.45;
+        foreach (var (id, members) in Content.Lineages) if (members.Sum(count) is var n && n > most) _thinned[id] = most / n;
+    }
+    private int Thinned(SpeciesDef s, int count) => _thinned.TryGetValue(s.Lineage, out double share) && count > 1 ? Math.Max(1, (int)Math.Round(count * share)) : count;
 
     /// <summary>Now and then something new finds its way into the dungeon.</summary>
     private void NewcomerDay()
@@ -113,12 +179,24 @@ public sealed partial class World
         // Where nobody grazes there is green moss everywhere, and that does not stay unnoticed.
         if (Barren && missing.Where(IsGrazer).ToList() is { Count: > 0 } hungry) missing = hungry;
         if (missing.Count == 0) return;
-        string lineage = Rng.Pick(missing);
+        // Where many graze, those who hunt them come, and those who have already seen something of the world.
+        var living = Content.Lineages.Where(l => l.Members.Sum(m => Population[m.Index]) >= 15 * Room).Select(l => l.Id).ToList();
+        double grazing = Creatures.Count(c => c.Person == null && c.Species.Diet.Moss >= 0.5) / (double)Math.Max(1, Creatures.Count(c => c.Person == null));
+        bool crowded = !Barren && grazing > 0.5;
+        string lineage = missing[0];
+        double total = 0;
+        foreach (string l in missing)
+        {
+            double weight = (CanLiveHere(l, living) ? 1 : 0.05) * (crowded && IsGrazer(l) ? 0.25 : 1);
+            total += weight;
+            if (Rng.Chance(weight / total)) lineage = l;
+        }
         var members = Content.Lineages.First(l => l.Id == lineage).Members;
         // Those who are used to the floors they come to. Undead and beings from elsewhere bring their own way in.
         var floors = Def.Floors.Concat(Def.DeeperFloors).Where(f => f.StartCounts.Keys.Any(id => members.Exists(m => m.Id == id && m.Tier == 0))).ToList();
         var kind = members.Find(m => m.Colony != null && m.Tier == 0) ?? members.Find(m => m.Tier == 0 && m.Pattern == null && m.Caste == "") ?? members.Find(m => m.Pattern == null);
         if (kind == null) return;
+        if (crowded && kind.Colony == null && kind.Forms == null && Rng.Chance(0.6) && members.Where(m => m.Tier == 1 && m.Pattern == null && m.Caste == "" && m.Forms == null && !m.OnlyOne).ToList() is { Count: > 0 } grown) kind = Rng.Pick(grown);
         int floor = Floors.FindIndex(f => floors.Exists(o => o.Name == f.Def.Name)); // by name, because a loaded world has copies of its own
         if (floor < 0) floor = Enumerable.Range(FirstDungeonFloor, Floors.Count - FirstDungeonFloor).MaxBy(z => HomeShare(z, kind));
         Settled.Add(lineage);
@@ -144,6 +222,15 @@ public sealed partial class World
     /// <summary>What the last correction has done to each skill. 1 means unchanged.</summary>
     public Dictionary<string, double> SkillWorth { get; } = [];
     public int Corrections { get; private set; }
+    /// <summary>Skills the world is tired of, and until when they ask for more.</summary>
+    public Dictionary<string, long> HardToLearn { get; } = [];
+    /// <summary>What the last correction was about.</summary>
+    private string _named = "";
+    /// <summary>How much more of the deed a named skill needs, and for how many years at least.</summary>
+    private const double Reluctance = 2, ReluctantYears = 3;
+
+    /// <summary>1, or more for a skill that has been named by the System not long ago.</summary>
+    public double DeedNeeded(string skill) => HardToLearn.Count > 0 && HardToLearn.TryGetValue(skill, out long until) && TickCount < until ? Reluctance : 1;
 
     private void SystemDay()
     {
@@ -173,9 +260,15 @@ public sealed partial class World
             foreach (var s in c.Skills) s.Worth = SkillWorth.GetValueOrDefault(s.Def.Id, 1);
             Renew(c);
         }
-        string most = ordered[0].Key.Name;
-        int knows = Creatures.Count(c => c.Knows(ordered[0].Key.Id));
-        Record(Importance.Historic, $"The System has counted all skills. {knows} of {minds} beings know {most}, and the world is tired of it: it is worth less from today{(forgotten.Count > 0 ? $". {forgotten[0].Name}, almost forgotten, has become stronger" : "")}");
+        // The same complaint twice in a row would convince nobody.
+        var named = ordered.Find(o => o.Key.Id != _named).Key;
+        _named = named.Id;
+        foreach (string id in HardToLearn.Keys.ToList()) if (HardToLearn[id] <= TickCount) HardToLearn.Remove(id);
+        // One day longer than the pause, so that the next correction still finds it rare.
+        HardToLearn[_named] = TickCount + (long)((Math.Max(ReluctantYears, Rules.SystemYears) * Def.DaysPerYear + 1) * Def.TicksPerDay);
+        string most = named.Name;
+        int knows = Creatures.Count(c => c.Knows(named.Id));
+        Record(Importance.Historic, $"The System has counted all skills. {knows} of {minds} beings know {most}, and the world is tired of it: it is worth less from today, and harder to learn{(forgotten.Count > 0 ? $". {forgotten[0].Name}, almost forgotten, has become stronger" : "")}");
 
         void Shift(SkillDef def, double by) => SkillWorth[def.Id] = Math.Clamp(SkillWorth.GetValueOrDefault(def.Id, 1) + by, 1 - limit, 1 + limit);
     }

@@ -21,7 +21,7 @@ public partial class MapView
         public override void _Draw() => Paint(this);
     }
 
-    private Layer _ground = null!, _light = null!, _over = null!;
+    private Layer _ground = null!, _light = null!, _over = null!, _air = null!;
     private (int, Vector2, float, Vector2, int, int, bool, bool) _groundKey;
     private int _sceneVersion = -1;
     private World? _sceneWorld;
@@ -32,12 +32,15 @@ public partial class MapView
         AddChild(_ground = new Layer { Paint = PaintTownGround, ShowBehindParent = true, TextureFilter = TextureFilterEnum.Nearest });
         AddChild(_light = new Layer { Paint = PaintLight, TextureFilter = TextureFilterEnum.Linear, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Mul } });
         AddChild(_over = new Layer { Paint = PaintOver });
+        AddChild(_air = new Layer { Paint = PaintAir });
     }
 
     private void ProcessTown(double delta)
     {
         bool on = ShowsTown;
         _ground.Visible = _light.Visible = _over.Visible = on;
+        _air.Visible = !on;
+        if (!on) _air.QueueRedraw();
         if (!on) return;
         var w = Main.World;
         var key = (Main.World.Town!.Version, _offset, _zoom, Size, (int)(Time.GetTicksMsec() / 700) % 2, Main.World.Town.Things.Count, ShowMana, w == _sceneWorld);
@@ -48,7 +51,7 @@ public partial class MapView
         var mouse = TileAt(GetLocalMousePosition());
         foreach (var b in w.Town!.Buildings)
         {
-            bool open = _zoom >= 34 || b.Covers(mouse.X, mouse.Y) || Main.Selected is { Alive: true } s && b.Covers(s.X, s.Y);
+            bool open = b.Covers(mouse.X, mouse.Y) || Main.Selected is { Alive: true } s && b.Covers(s.X, s.Y);
             float now = _roofs.GetValueOrDefault(b, open ? 0 : 1), next = Mathf.MoveToward(now, open ? 0 : 1, (float)delta * 4);
             _roofs[b] = next;
         }
@@ -98,7 +101,7 @@ public partial class MapView
         if (_looks.Length != size) _looks = new int[size];
         Array.Copy(w.Surface, _looks, size);
         foreach (var o in w.Town!.Things) for (int i = 0; i < o.Wide; i++) _looks[o.Y * w.W + o.X + i] = o.Ground;
-        foreach (var b in w.Town.Buildings) if (b.State == BuildingState.Ruin && !b.Burnt) for (int y = b.Y; y < b.Y + b.H; y++) for (int x = b.X; x < b.X + b.W; x++) _looks[y * w.W + x] = World.Ground.Grass;
+        foreach (var b in w.Town.Buildings) if (b.State == BuildingState.Ruin ? !b.Burnt : b.State != BuildingState.Site && PictureOf(b, Fixed(b.DoorY * w.W + b.DoorX)) != null) for (int y = b.Y; y < b.Y + b.H; y++) for (int x = b.X; x < b.X + b.W; x++) _looks[y * w.W + x] = World.Ground.Grass;
     }
 
     private static bool Green(int ground) => ground is World.Ground.Grass or World.Ground.Tree or World.Ground.Palisade or World.Ground.CityWall or World.Ground.Fence or World.Ground.Garden or World.Ground.Thing;
@@ -186,7 +189,16 @@ public partial class MapView
     {
         var p = Tile(s.X, s.High);
         if (p.X < -3 * _zoom || p.Y < -3 * _zoom || p.X > Size.X + 3 * _zoom || p.Y > Size.Y + 3 * _zoom) return;
-        book.Draw(on, s.Id, p, _zoom, new Look(0.4f, 0.4f, s.Variant, Colors.White, 0));
+        book.Draw(on, s.Id, p, _zoom, new Look(0.4f, 0.4f, s.Variant, Colors.White, 0), 1, s.Wide is > 0 and < 0.7f ? s.Wide : 1); // only those in a shrine are that small
+    }
+
+    /// <summary>A small roof, and one of those it is for under it.</summary>
+    private void AddShrine(World w, TownThing o)
+    {
+        Add(_standing, "prop_shrine", o.X, o.Y, 0);
+        string lineage = o.Kind[World.ShrineKind.Length..];
+        if (w.Content.Lineages.Find(l => l.Id == lineage).Members is { } kin && kin.Where(m => Main.Sprites.Has(m.Id)).OrderBy(m => m.Tier).ThenBy(m => m.Colony != null).FirstOrDefault() is { } one)
+            _standing.Add(new Standing(o.Y + 0.01f, o.X, one.Id, Fixed(o.X * 31 + o.Y), o.Y - 0.52f, 0.62f));
     }
 
     /// <summary>Collects everything that stands still. Done again whenever the town changes.</summary>
@@ -229,6 +241,7 @@ public partial class MapView
         foreach (var o in t.Things)
             if (o.Kind.StartsWith("tree_")) Add(_standing, Seasonal($"prop_{o.Kind}", SeasonAt(w, o.Y * w.W + o.X)), o.X, o.Y, Fixed(o.Y * w.W + o.X));
             else if (o.Kind is "bush") Add(_standing, Seasonal("prop_bush", SeasonAt(w, o.Y * w.W + o.X)), o.X, o.Y, Fixed(o.Y * w.W + o.X));
+            else if (o.Kind.StartsWith(World.ShrineKind)) AddShrine(w, o);
             else if (o.Kind != "lantern") Add(_standing, $"prop_{o.Kind}", o.X + (Math.Max(1, o.Wide) - 1) / 2f, o.Y, 0);
         foreach (var g in t.Graves) Add(_standing, w.TickCount - g.Tick < 4L * w.Def.TicksPerDay || g.Great ? "prop_grave_new" : "prop_grave", g.X, g.Y, 0);
         if (w.YearPart is > 0.6 and < 0.95) foreach (var f in t.Fields.Where(f => w.YearPart * 4 > 2.6 + f.Crop * 0.18)) for (int k = 0; k < 3; k++) Add(_standing, "prop_haystack", f.Area.X + 1.5f + k * 2.3f, f.Area.Y + 1 + (k * 7 + f.Crop) % 3, 0);
@@ -320,6 +333,9 @@ public partial class MapView
         float snowed = now == 3 ? share : before == 3 ? 1 - share : 0;
         int n = b.H - 1, ridge = n >= 5 ? n / 2 : -1, bottom = b.Y + b.H - 1;
 
+        // Most houses are one whole picture. What follows below is for ruins, and for what mods add without a picture.
+        if (!ruin && PictureOf(b, hash) is { } whole) { DrawWhole(b, w, book, whole, hash, done, alpha, snowed, walls); return; }
+
         if (done > 0.62)
         {
             // While it is being built, the roof grows from the eaves upwards.
@@ -371,6 +387,68 @@ public partial class MapView
         if (b.Kind == "house") return;
         string sign = $"sign_{w.DefOf(b)?.Sign}";
         if (sign != "sign_") book.Draw(this, book.Has(sign) ? sign : $"sign_{b.Kind}", Tile(b.DoorX + 1, bottom - 0.45f), _zoom, default, Math.Max(alpha, 0.5f));
+    }
+
+    private readonly Dictionary<(string, int, int, int), (string Id, string Snow, string Lit, int Wide)?> _pictures = [];
+
+    /// <summary>The picture of a whole house: "house_temple_3_7" is a temple of stage 3 that is 7 tiles wide, "house_home_2_3_1_5" a home of style 2 with three floors.</summary>
+    private (string Id, string Snow, string Lit, int Wide)? PictureOf(Building b, int hash)
+    {
+        bool home = b.Kind == "house";
+        var key = home ? ("house", b.Style, b.W, b.Storeys * 3 + hash % 3) : (b.Kind, b.Stage, b.W, 0);
+        if (_pictures.TryGetValue(key, out var known)) return known;
+        (string, string, string, int)? found = null;
+        for (int stage = home ? b.Storeys : b.Stage; stage >= 0 && found == null; stage--)
+            for (int wide = b.W; wide >= 3 && found == null; wide--)
+            {
+                string id = home ? $"house_home_{b.Style}_{stage}_{hash % 3}_{wide}" : $"house_{b.Kind}_{stage}_{wide}";
+                if (Main.Sprites.Has(id)) found = (id, $"{id}_snow", $"{id}_lit", wide);
+            }
+        return _pictures[key] = found;
+    }
+
+    /// <summary>How far from the middle a chimney is, in tiles, and how far below the top.</summary>
+    private static (float X, float Down)? ChimneyOf(Building b) => b.Kind switch
+    {
+        "house" => (b.W / 2f - 1, 0.3f), "inn" => (b.W / 2f - 1.05f, 0.4f), "smithy" => (b.W / 2f - 0.85f, b.Stage >= 2 ? 0.5f : 0.3f), "bakery" => (b.W / 2f - 1.15f, 0.3f), "apothecary" when b.Stage > 0 => (b.W / 2f - 0.75f, 1.6f), _ => null,
+    };
+
+    private void DrawWhole(Building b, World w, SpriteBook book, (string Id, string Snow, string Lit, int Wide) picture, int hash, double done, float alpha, float snowed, string[] walls)
+    {
+        float bottom = b.Y + b.H - 0.5f, middle = picture.Wide == b.W ? b.X + (b.W - 1) / 2f : b.DoorX;
+        var size = book.SizeOf(picture.Id);
+        bool flip = b.Kind == "house" && b.W % 2 == 0 && b.DoorX - b.X < b.W / 2;
+        bool gone = b.State == BuildingState.Empty;
+        // The ground behind it is a yard. Its rooms only show when one looks inside.
+        if (done >= 1 && alpha < 0.95f)
+            for (int y = b.Y; y < b.Y + b.H; y++)
+                for (int x = b.X; x < b.X + b.W; x++)
+                {
+                    int i = y * w.W + x;
+                    book.Draw(this, w.Surface[i] == World.Ground.Wood ? Wood[Fixed(i) % 3] : House[Fixed(i) % 3], Tile(x, y), _zoom, Variant(i), 1 - alpha);
+                }
+        // Whoever looks inside still sees where the front is.
+        if (alpha < 0.95f)
+            for (int i = 0; i < b.W; i++) book.Draw(this, walls[i == 0 ? 0 : i == b.W - 1 ? 2 : b.X + i == b.DoorX ? 3 : 1], Tile(b.X + i, b.Y + b.H - 1), _zoom, default, 0.45f * (1 - alpha));
+        var at = Tile(middle, bottom - size.Y / 2);
+        float risen = done >= 1 ? 1 : (float)Math.Clamp((done - 0.15) / 0.8, 0, 1);
+        if (risen > 0) book.Draw(this, picture.Id, at, _zoom, default, alpha * (gone ? 0.82f : 1), 1, flip, risen);
+        if (done >= 1 && snowed > 0) book.Draw(this, picture.Snow, at, _zoom, default, alpha * snowed, 1, flip);
+        if (done >= 1 && !gone && Lit(b, w, hash)) book.Draw(this, picture.Lit, at, _zoom, default, alpha, 1, flip);
+        if (gone && b.Kind != "house" || gone && alpha > 0.5f) book.Draw(this, walls[6], Tile(b.DoorX, b.Y + b.H - 1), _zoom, default, alpha);
+
+        if (b.State == BuildingState.Site || b.Work != BuildingWork.None)
+        {
+            for (int i = 0; i < b.W; i += 2) if (b.X + i != b.DoorX) DrawStanding(this, book, new Standing(0, b.X + i + 0.2f, "prop_scaffold", 0, bottom - 0.4f, 1));
+            if (b.State == BuildingState.Site && done < 0.7) { DrawStanding(this, book, new Standing(0, b.X + 1, "prop_firewood", 0, b.Y + 1.2f, 1)); DrawStanding(this, book, new Standing(0, b.X + b.W - 1.5f, "prop_crates", 0, b.Y + 1.4f, 1)); }
+        }
+        if (w.Burning(b))
+        {
+            float high = size.Y - 0.6f;
+            for (int k = 0; k < b.W * 3; k++) book.Draw(this, Frame("fx_fire", ((int)(Time.GetTicksMsec() / 110) + k) % 3), Tile(b.X + Fixed(hash + k) % 100 / 100f * (b.W - 0.6f), bottom - Fixed(hash + k * 3) % 100 / 100f * high), _zoom, default, 0.95f, 1 + 0.3f * Mathf.Sin(Time.GetTicksMsec() / 170f + k));
+            for (int k = 0; k < 3; k++) Smoke(b.X + 1 + k * (b.W - 2) / 2f, bottom - size.Y, k, 0.9f);
+        }
+        if (done >= 1 && b.State == BuildingState.Standing && ChimneyOf(b) is { } pipe && Cooks(b, w, hash)) Smoke(middle + (flip ? -pipe.X : pipe.X), bottom - size.Y + pipe.Down - 0.8f, hash % 7, 0.75f * alpha);
     }
 
     private void Smoke(float x, float y, int phase, float alpha) => _smoke.Add((Tile(x, y), Frame("fx_smoke", (int)(Time.GetTicksMsec() / 260 + (ulong)phase) % 4), alpha));
@@ -451,11 +529,19 @@ public partial class MapView
         }
         if (_dark > 0.25f)
         {
+            // In the Night of Lamps everybody at the stairs holds a light.
+            if (w.Feast is { Lamps: true, Begun: true }) foreach (var c in w.Town!.Folk.Concat(w.Creatures)) if (c.Y < Rows && w.CarriesLamp(c)) Shine(c.X, c.Y - 0.3f, 2.6f, 0.8f);
             foreach (var o in w.Town!.Things) if (o.Kind == "lantern") Shine(o.X, o.Y - 0.6f, 6, 1);
             foreach (var b in w.Town.Buildings)
             {
                 if (b.State != BuildingState.Standing) continue;
                 int hash = Fixed(b.DoorY * w.W + b.DoorX);
+                // High windows give light too, floor by floor.
+                if (PictureOf(b, hash) is { } tall && Lit(b, w, hash))
+                {
+                    float high = Main.Sprites.SizeOf(tall.Id).Y;
+                    for (float up = 2.2f; up < high - 1.5f; up += 1.8f) Shine(b.X + (b.W - 1) / 2f, b.Y + b.H - 0.5f - up, 1.5f + b.W * 0.45f, b.Kind == "house" ? 0.4f : 0.6f);
+                }
                 for (int i = 1; i < b.W - 1; i++) if (Math.Abs(b.X + i - b.DoorX) is > 0 and var from && (b.W < 6 || from % 2 == 0) && Lit(b, w, hash + i)) Shine(b.X + i, b.Y + b.H - 0.7f, 2.8f, 0.75f);
             }
         }
@@ -510,22 +596,36 @@ public partial class MapView
 
     // ---- What the mouse points at ----
 
+    private string InDungeon(World w, Vector2I tile, Vector2 at)
+    {
+        if (tile.X < 0 || tile.X >= w.W || tile.Y < Floor * Rows || tile.Y >= (Floor + 1) * Rows) return "";
+        int t = tile.Y * w.W + tile.X;
+        if (CreatureAt(at) is { } c && Tile(c.X, c.Y).DistanceTo(at) < _zoom * 0.8f) return $"{c.FullName}\n{(c.Person != null ? World.Describe(c) : c.Kind).Capitalize2()}, level {c.Level}";
+        if (w.Chests.Find(k => k.Y * w.W + k.X == t) is { } chest) return chest.Opened ? "An empty chest" : "A chest that nobody has opened yet";
+        if (w.LooseItems.Find(k => k.Y * w.W + k.X == t) is { } thing) return thing.Item.FullName.Capitalize2();
+        if (w.Traps.TryGetValue(t, out var trap)) return $"{trap.Def.Name}{(w.TickCount >= trap.ArmedTick ? "" : ", not ready again yet")}";
+        if (w.StairsTo(t) >= 0) return $"Stairs to {w.Floors[w.FloorOf(w.StairsTo(t) / w.W)].Name}";
+        if (w.PlaceAt(t) is { } p) return $"{p.Name.Capitalize2()}\n{p.Def.Description}";
+        return "";
+    }
+
     public override string _GetTooltip(Vector2 at)
     {
-        if (!ShowsTown || Main.God.Active) return "";
+        if (Main.God.Active) return "";
         var (w, tile) = (Main.World, TileAt(at));
+        if (!ShowsTown) return InDungeon(w, tile, at);
         var t = w.Town!;
         if (tile.X < 0 || tile.Y < 0 || tile.X >= w.W || tile.Y >= Rows) return "";
         if (CreatureAt(at) is { Person: not null } c && Tile(c.X, c.Y).DistanceTo(at) < _zoom * 0.9f) return c.Person.Resident || c.Person.Job != "" ? $"{c.FullName}, {(c.Person.Resident ? c.Person.Job.Replace('_', ' ') : c.Person.Job)}\n{w.DoingInTown(c)}" : c.FullName;
         if (t.Graves.Find(g => g.X == tile.X && (g.Y == tile.Y || g.Y == tile.Y + 1)) is { } g) return $"{g.Name}\n{g.Text.Capitalize2()}\n{w.DateText(g.Tick)}";
-        if (t.Things.Find(o => o.Text != "" && Math.Abs(o.X - tile.X) <= 1 && tile.Y <= o.Y && tile.Y >= o.Y - 1) is { } o) return $"In memory of {o.Text}";
+        if (t.Things.Find(o => o.Text != "" && Math.Abs(o.X - tile.X) <= 1 && tile.Y <= o.Y && tile.Y >= o.Y - 1) is { } o) return o.Kind.StartsWith(World.ShrineKind) ? o.Text : $"In memory of {o.Text}";
         if (t.Buildings.Find(b => b.Covers(tile.X, tile.Y)) is { } b)
         {
             string state = w.Burning(b) ? "On fire!" : b.State switch { BuildingState.Site => $"Being built, {b.Progress:P0} done", BuildingState.Empty => "Nobody lives here any more", BuildingState.Ruin => b.Work != BuildingWork.None ? "Being built again" : b.Burnt ? "Burnt down" : "A ruin", _ => b.Work switch { BuildingWork.Renew => "Being renewed", BuildingWork.Enlarge => "Being rebuilt, larger than before", _ => "" } };
             string people = string.Join(", ", w.Residents(t, b).Select(c => c.Name.Split(' ')[0]));
             string story = string.Join("\n", b.Story.TakeLast(4).Select(s => $"{w.DateText(s.Tick)}: {s.Text}"));
             string age = b.Heritage ? "One of the first houses of the town" : "";
-            return string.Join("\n", new[] { w.NameOf(b), state, people != "" ? $"Lives here: {people}" : "", age, story }.Where(s => s != ""));
+            return string.Join("\n", new[] { w.NameOf(b), w.DefOf(b) is { } what ? World.StageOf(what, b)?.Description ?? what.Description : "", b.Patron != "" ? $"Because of {b.Patron}" : "", state, people != "" ? $"Lives here: {people}" : "", age, story }.Where(s => s != ""));
         }
         return "";
     }

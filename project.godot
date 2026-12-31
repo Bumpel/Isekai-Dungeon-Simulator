@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Isekai Dungeon Simulator"
-config/version="0.2.0-alpha"
+config/version="0.3.0-alpha"
 config/windows_native_icon="res://icon.ico"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")

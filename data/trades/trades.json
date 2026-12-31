@@ -1,0 +1,27 @@
+[
+  // A trade is a second calling beside the class. It grows with every piece that is made. "wild_name" is what monsters call the same rank.
+  { "id": "smith", "name": "Smithing", "color": "#d08a4a", "description": "Iron remembers every blow. A good smith only hits it with things worth remembering.", "job": "smith", "skill": "smithing", "likes_roles": ["front"], "ranks": [
+    { "name": "Apprentice Smith", "wild_name": "Scrap Banger", "level": 1, "description": "Mostly carries coal. Is allowed to hit the iron on Fridays.", "effects": { "strength": 0.02 } },
+    { "name": "Journeyman Smith", "wild_name": "Tribe Smith", "level": 4, "description": "Everything it makes holds. Some of it on the first try.", "effects": { "strength": 0.04, "fire_resistance": 0.05 } },
+    { "name": "Master Smith", "wild_name": "Iron Elder", "level": 8, "description": "Hears it when a blade is lying.", "effects": { "strength": 0.07, "armor": 0.4, "fire_resistance": 0.1 } },
+    { "name": "Grandmaster Smith", "wild_name": "War Smith", "level": 13, "description": "Kings have asked. Kings have been told to wait in line.", "effects": { "strength": 0.1, "armor": 0.9, "fire_resistance": 0.18 } },
+    { "name": "Runesmith", "wild_name": "Voice of the Anvil", "level": 18, "description": "Does not shape the metal any more. Talks to it, and it agrees.", "effects": { "strength": 0.14, "armor": 1.6, "magic": 0.1, "fire_resistance": 0.3 } } ] },
+  { "id": "alchemist", "name": "Alchemy", "color": "#7ec07a", "description": "Half of it is measuring. The other half is standing well back.", "job": "apothecary", "likes_roles": ["healer"], "likes_classes": ["alchemist", "bombardier", "plague_doctor", "siege_engineer", "mutagenist", "goldmaker", "sunmaker"], "ranks": [
+    { "name": "Bottle Washer", "wild_name": "Mud Mixer", "level": 1, "description": "Knows by the smell what was in it. Has stopped enjoying soup.", "effects": { "poison_resistance": 0.04 } },
+    { "name": "Herbalist", "wild_name": "Poison Mixer", "level": 4, "description": "Labels everything. The labels are getting more honest.", "effects": { "poison_resistance": 0.1, "mind": 0.03 } },
+    { "name": "Potion Master", "wild_name": "Swamp Brewer", "level": 8, "description": "One bottle, one spoon, no questions.", "effects": { "poison_resistance": 0.18, "mind": 0.05, "regeneration": 0.1 } },
+    { "name": "Master of Elixirs", "wild_name": "Boiling Sage", "level": 13, "description": "Has cured things that did not have a name yet, and then named them.", "effects": { "poison_resistance": 0.28, "mind": 0.08, "regeneration": 0.2 } },
+    { "name": "Philosopher", "wild_name": "Old Bubbling One", "level": 18, "description": "Found what everybody was looking for. It is in the cupboard, behind the salt.", "effects": { "poison_resistance": 0.4, "mind": 0.12, "regeneration": 0.4, "max_mana": 0.15 } } ] },
+  { "id": "runemaker", "name": "Runes", "color": "#8a9be0", "description": "A word, cut deeply enough, does not need anybody to say it.", "job": "enchanter", "likes_roles": ["back"], "ranks": [
+    { "name": "Rune Copyist", "wild_name": "Bone Scratcher", "level": 1, "description": "Copies what the master wrote, including the coffee stain. The stain turned out to be important.", "effects": { "magic": 0.02 } },
+    { "name": "Rune Carver", "wild_name": "Hex Carver", "level": 4, "description": "Knows four words that work, and one that should not be tried indoors.", "effects": { "magic": 0.05, "max_mana": 0.04 } },
+    { "name": "Rune Master", "wild_name": "Curse Writer", "level": 8, "description": "Writes small, so that the word does not get ideas.", "effects": { "magic": 0.08, "max_mana": 0.08, "spirit": 0.05 } },
+    { "name": "Binder of Words", "wild_name": "Stone Whisperer", "level": 13, "description": "Has a word for everything, and most things answer to it.", "effects": { "magic": 0.12, "max_mana": 0.14, "spirit": 0.1 } },
+    { "name": "Keeper of the First Word", "wild_name": "Hand That Wrote the Dark", "level": 18, "description": "Knows how it begins. Has been asked, very politely by the stones, not to read it out.", "effects": { "magic": 0.18, "max_mana": 0.22, "spirit": 0.16 } } ] },
+  { "id": "cook", "name": "Cooking", "color": "#d6b45c", "description": "Nobody has ever deserted from a party that was about to eat.", "job": "innkeeper", "likes_roles": ["back", "front", "healer"], "likes_classes": ["ranger", "warden", "bard", "tamer", "hermit", "pilgrim"], "ranks": [
+    { "name": "Pot Stirrer", "wild_name": "Pot Licker", "level": 1, "description": "Clockwise. It has to be clockwise. Nobody has said why.", "effects": { "endurance": 0.02 } },
+    { "name": "Camp Cook", "wild_name": "Pot Keeper", "level": 4, "description": "Three stones, one pot, and whatever was chasing them an hour ago.", "effects": { "endurance": 0.04, "leadership": 0.01 } },
+    { "name": "Master Cook", "wild_name": "Feast Maker", "level": 8, "description": "Seasons with things that would season back.", "effects": { "endurance": 0.07, "leadership": 0.03, "max_hp": 0.03 } },
+    { "name": "Chef of the Deep", "wild_name": "Lord of the Kettle", "level": 13, "description": "Has a table for two on every floor, and somebody has always booked it.", "effects": { "endurance": 0.1, "leadership": 0.05, "max_hp": 0.06 } },
+    { "name": "Feeder of Armies", "wild_name": "Kettle without a Bottom", "level": 18, "description": "Wars have been put off until after dessert.", "effects": { "endurance": 0.14, "leadership": 0.09, "max_hp": 0.1 } } ] }
+]

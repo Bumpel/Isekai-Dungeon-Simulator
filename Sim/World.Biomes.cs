@@ -10,7 +10,7 @@ public sealed class BiomeDef
     public string Description { get; init; } = "";
     /// <summary>For the map without pictures.</summary>
     public string Color { get; init; } = "#3d363c";
-    /// <summary>"caves", or "halls" for rooms with doors between them.</summary>
+    /// <summary>"caves", "halls" for rooms with doors between them, "honeycomb", "tunnels", "pillars", "canyon" or "shelves".</summary>
     public string Shape { get; init; } = "caves";
     /// <summary>Added to the share of rock: above 0 it becomes narrow, below 0 wide.</summary>
     public double Rock { get; init; }
@@ -85,11 +85,74 @@ public sealed partial class World
         for (int k = 0; k < solid.Length; k++) (solid[k], doorX[k], doorY[k]) = (Rng.Chance(0.25), Rng.Chance(0.33) ? -1 : Rng.Between(2, wide - 4), Rng.Chance(0.33) ? -1 : Rng.Between(2, high - 4));
         for (int i = 0; i < rock.Length; i++)
         {
-            if (IsEdge(i % W, i / W) || Content.Biomes[map[i]].Shape != "halls") continue;
+            string shape = Content.Biomes[map[i]].Shape;
+            if (IsEdge(i % W, i / W) || shape == "caves") continue;
+            if (shape != "halls") { rock[i] = Shaped(shape, i % W + sx * 3, i / W + sy * 3, rock[i]); continue; }
             int x = i % W + sx, y = i / W + sy, k = y / high * columns + x / wide, inX = x % wide, inY = y % high;
             // -1 is a wall that has fallen completely.
             bool wallY = inY == 0 && doorX[k] >= 0 && (inX < doorX[k] || inX > doorX[k] + 2), wallX = inX == 0 && doorY[k] >= 0 && (inY < doorY[k] || inY > doorY[k] + 2);
             rock[i] = wallX || wallY || solid[k]; // a few rooms have been filled up, and ants like that
+        }
+    }
+
+    /// <summary>A fixed random number between 0 and 1 for a corner of a grid.</summary>
+    private double Corner(int x, int y, int salt)
+    {
+        uint h = (uint)(x * 374761393 + y * 668265263 + salt * 1274126177) ^ (uint)Seed;
+        h = (h ^ (h >> 13)) * 1274126177;
+        return ((h ^ (h >> 16)) & 0xffff) / 65535.0;
+    }
+
+    /// <summary>Slow, smooth noise between 0 and 1.</summary>
+    private double Smooth(double x, double y, int salt)
+    {
+        int ix = (int)Math.Floor(x), iy = (int)Math.Floor(y);
+        double fx = x - ix, fy = y - iy;
+        (fx, fy) = (fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy));
+        double top = Corner(ix, iy, salt) * (1 - fx) + Corner(ix + 1, iy, salt) * fx, low = Corner(ix, iy + 1, salt) * (1 - fx) + Corner(ix + 1, iy + 1, salt) * fx;
+        return top * (1 - fy) + low * fy;
+    }
+
+    /// <summary>Whether a tile is rock in one of the landscapes that are not simply caves.</summary>
+    private bool Shaped(string shape, int x, int y, bool cave)
+    {
+        switch (shape)
+        {
+            case "honeycomb":
+            {
+                // Six walls around every room, and a door in most of them.
+                const double wide = 11, high = 9.5;
+                double d1 = 1e9, d2 = 1e9, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+                int row0 = (int)Math.Floor(y / high);
+                for (int row = row0 - 1; row <= row0 + 2; row++)
+                    for (int col = (int)Math.Floor(x / wide) - 1; col <= (int)Math.Floor(x / wide) + 2; col++)
+                    {
+                        double cx = (col + (row % 2 == 0 ? 0 : 0.5)) * wide, cy = row * high, d = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                        if (d < d1) (d2, x2, y2, d1, x1, y1) = (d1, x1, y1, d, cx, cy); else if (d < d2) (d2, x2, y2) = (d, cx, cy);
+                    }
+                if (d2 - d1 > 1.5) return false;
+                double mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+                return Corner((int)Math.Round(mx * 2), (int)Math.Round(my * 2), 3) < 0.3 || (x - mx) * (x - mx) + (y - my) * (y - my) > 3.2;
+            }
+            case "tunnels":
+                // Long pipes that wind around each other, and halls where the great wheels stand.
+                return Math.Abs(Smooth(x / 9.0, y / 9.0, 5) - 0.5) > 0.085 && Math.Abs(Smooth(x / 13.0, y / 13.0, 6) - 0.5) > 0.06 && Smooth(x / 15.0, y / 15.0, 7) < 0.76;
+            case "pillars":
+            {
+                int gx = x / 6, gy = y / 6;
+                double cx = gx * 6 + 1.5 + 3 * Corner(gx, gy, 8), cy = gy * 6 + 1.5 + 3 * Corner(gx, gy, 9), size = 0.7 + 1.3 * Corner(gx, gy, 10);
+                return Corner(gx, gy, 11) < 0.8 && (x - cx) * (x - cx) + (y - cy) * (y - cy) < size * size;
+            }
+            case "canyon":
+            {
+                // Long ridges with gaps, like clouds that stand in line.
+                double wave = Math.Sin((y + 5 * Math.Sin(x / 11.0) + 6 * Smooth(x / 20.0, y / 20.0, 12)) / 2.1);
+                return wave > 0.78 && Smooth(x / 6.0, y / 6.0, 13) > 0.34;
+            }
+            case "shelves":
+                // Rows of shelves, with a crossing now and then.
+                return y % 4 == 0 && x % 11 > 1 && Corner(x / 11, y / 4, 14) < 0.88;
+            default: return cave;
         }
     }
 

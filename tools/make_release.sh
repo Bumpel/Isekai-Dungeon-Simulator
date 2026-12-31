@@ -15,8 +15,8 @@ dotnet build IsekaiDungeonSim.csproj -c Debug -v q --nologo -p:DebugType=none -p
 cp project.godot Main.tscn icon.ico "$OUT/game/"
 cp -r data mods "$OUT/game/"
 mkdir -p "$OUT/game/scripts" "$OUT/game/.godot/mono/temp/bin"
-echo "// The compiled game lies in .godot/mono." > "$OUT/game/scripts/Main.cs"
-[ -f scripts/Main.cs.uid ] && cp scripts/Main.cs.uid "$OUT/game/scripts/"
+for f in scripts/*.cs; do echo "// The compiled game lies in .godot/mono." > "$OUT/game/$f"; done
+cp scripts/*.cs.uid "$OUT/game/scripts/" 2>/dev/null || true
 cp -r .godot/mono/temp/bin/Debug "$OUT/game/.godot/mono/temp/bin/"
 rm -f "$OUT/game/.godot/mono/temp/bin/Debug/"*.pdb
 for f in global_script_class_cache.cfg uid_cache.bin; do [ -f ".godot/$f" ] && cp ".godot/$f" "$OUT/game/.godot/"; done

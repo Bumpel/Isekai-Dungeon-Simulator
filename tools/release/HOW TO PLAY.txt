@@ -1,5 +1,5 @@
 ISEKAI DUNGEON SIMULATOR
-Alpha 0.2
+Alpha 0.3
 
 START
   Double-click "Isekai Dungeon Simulator.exe". Nothing has to be installed.
@@ -12,11 +12,18 @@ THE IDEA
   remember. People build a town above the dungeon and send adventurers down.
   You watch, and stories happen. In God mode you can take part.
 
+WHERE TO BEGIN
+  Press J and choose "Show me somebody to follow". Click the star on the card.
+  Then let the time run. L opens the chronicle with the stories of this world.
+
 KEYS
   Left click            Open the card of a creature
   Right drag, wheel     Move, zoom
   Space, 1 2 3 4        Pause, speed
   E                     Run until something important happens
+  J                     Find anybody and anything
+  K                     Keep an eye on the selected creature
+  V                     Let the view find stories by itself
   F                     Follow the selected creature
   Page Up, Page Down    Other floors
   P  L  T  C  N         Creatures, chronicle, town, dungeon core, book

@@ -1,0 +1,9 @@
+[
+  // Names have to carry the whole joke here: a trap has no description.
+  { "id": "loose_slab", "name": "Loose Slab", "color": "#a8a49c", "effect": "damage", "power": 6, "cost": 16, "weight": 1.4 },
+  { "id": "comfortable_rug", "name": "Comfortable Rug", "color": "#c86a5a", "effect": "snare", "power": 18, "cost": 30, "from_floor": 2 },
+  { "id": "spore_pot", "name": "Pot of Old Spores", "color": "#b48cd0", "effect": "poison", "power": 16, "cost": 50, "from_floor": 3 },
+  { "id": "swinging_log", "name": "Swinging Log", "color": "#a87c4c", "effect": "damage", "power": 15, "cost": 58, "from_floor": 4 },
+  { "id": "singing_kettle", "name": "Singing Kettle", "color": "#ffb060", "effect": "fire", "power": 20, "cost": 85, "from_floor": 5, "rearm_days": 1 },
+  { "id": "tempting_lever", "name": "Lever with a Sign Saying No", "color": "#e8c84c", "effect": "damage", "power": 24, "cost": 110, "from_floor": 7, "rearm_days": 1.5, "weight": 0.8 }
+]

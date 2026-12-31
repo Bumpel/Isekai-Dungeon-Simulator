@@ -4,7 +4,7 @@ using System.IO;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Isekai Dungeon Simulator")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
 
 /// <summary>Starts the engine with the game and the .NET runtime that lie beside it.</summary>
 static class Start

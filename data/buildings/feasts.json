@@ -1,0 +1,157 @@
+[
+  // Feasts belong to the building that holds them. "day" is the day of the year (1 to 40), "from" and "until" are hours, "place" is a place as in data/jobs.
+  // "rests": no party leaves on this day. "lamps": everybody carries a light. "feeds": the guild eats for nothing. "settles_prices": 0 to 1, how far strange prices return to normal.
+  // "twists": a condition and what is told instead of "begins", see MODDING.md. A mod can add a feast to any building by naming only its id and the new feast.
+  { "id": "inn", "feasts": { "second_breakfast": {
+      "name": "Feast of the Second Breakfast", "when": "at the Second Breakfast", "day": 9, "from": 9, "until": 14, "place": "square", "feeds": true, "reason": "has a second breakfast",
+      "description": "In the first spring there was a morning on which everybody had something to eat, and then somebody asked if there was more. There was.",
+      "begins": [
+        "{town} has eaten breakfast twice today, at long tables on the square. It is said to go back to the first spring, when there was suddenly enough",
+        "Second Breakfast in {town}. {people} people sat down, and the bench at the end gave up",
+        "Second Breakfast in {town}. One table had been asked for the recipe of the first breakfast, and could not remember it",
+        "Second Breakfast in {town}. The chickens were told to stay at home. They did not",
+        "Second Breakfast in {town}. The guild has eaten for nothing, and has eaten accordingly"
+      ],
+      "twists": {
+        "stampede": "The Second Breakfast in {town} was eaten by somebody else this year. The tables were on the square when the monsters came up",
+        "hungry": "Second Breakfast in {town}. There was one breakfast this year. They have cut it in half and eaten it twice",
+        "monster_member": "At the Second Breakfast in {town} the seat beside {guest} stayed empty for a while. Then a child sat down there and asked for the butter",
+        "dish": "At the Second Breakfast in {town} there was \"{dish}\" for everyone. Some have had a third breakfast at home, behind closed curtains",
+        "ruins": "Second Breakfast in {town}, between the burnt walls. They have used the doors that were left as tables",
+        "goblin_guest": "After the Second Breakfast in {town} two pots were missing, and in their place there was a basket of mushrooms. The innkeeper calls it a fair price"
+      },
+      "lives": [
+        "Ate a second breakfast on the square, and then a first lunch",
+        "Sat at the long table beside people who are usually only greeted. They eat like everybody else",
+        "Won the egg race at the Second Breakfast. The egg did not",
+        "Was asked to give the speech at the Second Breakfast. It had three words: \"There is more.\"",
+        "Took the seat at the end of the long table, and moved up eleven times in one morning",
+        "Ate two breakfasts and was asked whether anything was wrong with the first one",
+        "Has carried the chairs to the square for the Second Breakfast, and one more back than there had been",
+        "Fell asleep on the grass after the Second Breakfast. Somebody has put a blanket over them, and a sausage"
+      ],
+      "soon": [
+        "On day 9 there is Second Breakfast on the square. Please bring a chair. Last year there were fewer chairs afterwards than before.",
+        "Second Breakfast is coming. The innkeeper asks everybody to have a first one, for the sake of order."
+      ],
+      "after": [
+        "Second Breakfast is over. Found under the tables: four spoons, a shoe, and the mayor's speech.",
+        "After the Second Breakfast: the tables may be fetched again. The one with the bite mark belongs to nobody, so far.",
+        "Second Breakfast was a success, says the inn. Second Breakfast was a success, says the healer too.",
+        "After the Second Breakfast somebody is still asleep on the square. We walk around it."
+      ]
+  } } },
+  { "id": "guild", "feasts": { "quiet_day": {
+      "name": "Quiet Day", "when": "on Quiet Day", "day": 19, "from": 16, "until": 22, "place": "square", "rests": true, "reason": "listens to how quiet it is",
+      "description": "One day in the year nobody goes down. They say that the dungeon should have a day for itself. Nobody has asked it whether it wants one.",
+      "begins": [
+        "Quiet Day in {town}. Nobody goes down today. They say that the dungeon should have one day in the year for itself. It has not been asked",
+        "Quiet Day in {town}. The guild has hung a cloth over the notice board, and people walked around it the whole day",
+        "Quiet Day in {town}. In the evening it was so quiet that one could hear the stairs. They made a sound as if somebody were sweeping them",
+        "Quiet Day in {town}. The guild played bowls on the square, and {inn} has run out of everything",
+        "Quiet Day in {town}. A child asked if it is lonely down there today. The grown-ups have talked about the weather"
+      ],
+      "twists": {
+        "stampede": "It was Quiet Day in {town}, and nobody went down. So they came up",
+        "wave": "Quiet Day in {town}, but the wells are humming. The dungeon does not seem to know what day it is",
+        "impostor": "Quiet Day in {town}. One member of the guild stood at the stairs the whole evening and looked down as if it were homesick",
+        "party_below": "Quiet Day in {town}. {below} of the guild are still down there. For their sake everybody has been a little quieter than usual"
+      },
+      "lives": [
+        "Sat on the square on Quiet Day, and heard for the first time how loud the other days are",
+        "Did nothing at all on Quiet Day. It was harder than the work",
+        "Put a lantern beside the stairs on Quiet Day, so that it does not feel left out down there",
+        "Lost at bowls on Quiet Day against somebody with one arm",
+        "Heard their own steps on Quiet Day, and walked a little more softly",
+        "Told a story on the square on Quiet Day. It was the old one, and everybody asked for it",
+        "On Quiet Day a whole party sat in the grass and did not know what to do with their hands. Has shown them how one shells peas",
+        "Asked on Quiet Day what the dungeon does today. Everybody had an idea, and nobody wanted to say it first"
+      ],
+      "soon": [
+        "Day 19 is Quiet Day. Nobody goes down. Whoever has forgotten something down there is asked to go on having forgotten it.",
+        "Quiet Day is near. The guild reminds its members that \"only for a moment\" counts as going down."
+      ],
+      "after": [
+        "Quiet Day went by quietly. In the morning there was a chest at the top of the first stairs, says a guard, and it had looked hopeful. Nobody else has seen it.",
+        "The guild thanks everybody for a quiet Quiet Day, and asks for the bowls back.",
+        "On the morning after Quiet Day three parties wanted to be the first on the stairs. They went down together, and each of them has won.",
+        "It was so quiet on Quiet Day that two neighbours heard what they think of each other."
+      ]
+  } } },
+  { "id": "market", "feasts": { "counting_day": {
+      "name": "Counting Day", "when": "on Counting Day", "day": 29, "from": 14, "until": 20, "place": "square", "settles_prices": 0.6, "reason": "is being counted",
+      "description": "After the harvest everything is counted: sacks, chickens, people. They say that what is counted cannot get lost. They say it every year.",
+      "begins": [
+        "Counting Day in {town}: {people} people, {chickens}, {dogs}, {cats} and {stones} in the graveyard. May it be noted",
+        "Counting Day in {town}. This year there are {people} people. One of them was counted twice, and is said to have enjoyed it",
+        "Counting Day in {town}: {people} people and {stones}. The two numbers were read out one after the other, as always, and then there was cake",
+        "Counting Day in {town}. {people} people, {cats}. The cats have counted too, and do not say what came out",
+        "Counting Day in {town}. Everything has its old price again, and {people} people stood in line to hear that they are still there"
+      ],
+      "twists": {
+        "stampede": "Counting Day in {town} was called off. Too much of what stood in the streets did not want to be counted",
+        "impostor": "Counting Day in {town}. {people} people came out, and there are only {names} names in the book. They have counted again. Now it was right, and everybody was very quiet",
+        "monster_member": "On Counting Day in {town} there was a long talk about the page on which {guest} belongs. It says \"people\" now. The ink was dry before anybody could think it over",
+        "dead_walk": "Counting Day in {town}. Somebody who has a stone in the graveyard was seen on floor one. The clerk asks for a new column",
+        "ruins": "Counting Day in {town}: {people} people. The houses were not counted this year. Everybody can see them, or cannot"
+      },
+      "lives": [
+        "Was counted on Counting Day, and got number eleven. It is a good number",
+        "Helped with the counting. The chickens took longer than the people",
+        "Said \"here\" on Counting Day when it was their turn. It sounded more certain than it felt",
+        "Counted along on Counting Day and came to another number. Has kept it to themselves",
+        "Stood behind somebody on Counting Day who smelled of moss and gave a name very slowly",
+        "Was forgotten on Counting Day and had to go there and say so. It was not a good feeling",
+        "On Counting Day the names of last year were read out too. Some of them were quick, and some were not",
+        "Has got the same number on Counting Day as last year, and takes it as a compliment"
+      ],
+      "soon": [
+        "Day 29 is Counting Day. Please stand still. It will only take until evening.",
+        "Before Counting Day: whoever has borrowed a child is asked to bring it back by day 29."
+      ],
+      "after": [
+        "Counting Day is over, and the number is right. Those who were not counted may collect their number at the trading house.",
+        "After Counting Day one chicken is left over. The owner is asked to describe it.",
+        "Counting Day is over. The clerk has gone to bed and asks that nobody is born before Thursday.",
+        "The book of Counting Day lies open at the trading house. Whoever does not find their name should come soon."
+      ]
+  } } },
+  { "id": "temple", "feasts": { "night_of_lamps": {
+      "name": "Night of Lamps", "when": "in the Night of Lamps", "day": 38, "from": 18, "until": 24, "place": "gate", "lamps": true, "reason": "holds a lamp for those who did not come up",
+      "description": "For those who did not come up. The lamps stand at the stairs so that they can see where up is.",
+      "begins": [
+        "Night of Lamps in {town}. They stand at the stairs with a light for everyone who did not come up, so that they can see where up is",
+        "Night of Lamps in {town}, with {lamps} lamps for this year. It took a while until all of them were lit, and longer until somebody went home",
+        "Night of Lamps in {town}. The wind came from below and was careful. {lamps} lamps, and not one went out",
+        "Night of Lamps in {town}. {lamps} names were read out at the stairs. After every name they waited for a moment, in case of an answer",
+        "Night of Lamps in {town}: {lamps} for this year, {fallen} since the beginning. The oil is paid for by the guild"
+      ],
+      "twists": {
+        "stampede": "The Night of Lamps in {town} has been put off. There is somebody on the stairs",
+        "none_fallen": "Night of Lamps in {town}, and nobody has been lost since the last one. They stood there with one lamp and did not know where to put it. Then they left it on the stairs, just in case",
+        "many_fallen": "Night of Lamps in {town}. There were not enough lamps for {lamps} names. The children have fetched the lanterns from the street, and it stayed dark there",
+        "came_up": "In the Night of Lamps in {town} somebody came up the stairs, into all that light. It was {came_up}, with a full bag, who asked who had died",
+        "dead_walk": "Night of Lamps in {town}. One of the lamps was gone in the morning. The guards say that a hand took it, very carefully, from below, and that they knew the ring"
+      },
+      "lives": [
+        "Held a lamp at the stairs until it burned down. Went home in the dark, without hurry",
+        "Carried two lamps in the Night of Lamps. The second one was for somebody whose name is not known",
+        "Stood at the stairs in the Night of Lamps. It was warm from below, as if somebody were breathing",
+        "Lit a lamp at the stairs, and said out loud what was for dinner tonight. One never knows who is listening",
+        "Could not get the lamp to light in the Night of Lamps. Somebody lent a flame, without a word",
+        "Went home early from the Night of Lamps, came back, and stayed until the end",
+        "Sang along in the Night of Lamps. From the third verse on there was one voice too many, and it was a good one",
+        "Has explained to a child in the Night of Lamps what the lamps are for. It took three tries and one handkerchief"
+      ],
+      "soon": [
+        "Day 38 is the Night of Lamps. Oil can be had at the temple. Whoever has nobody to stand there for may stand there for somebody else.",
+        "The Night of Lamps is coming. The priest asks for jars, wicks, and for names that might be missing on the list."
+      ],
+      "after": [
+        "Thanks to all who stood at the stairs in the Night of Lamps. Those lamps that nobody has fetched will be left burning.",
+        "After the Night of Lamps the guards have swept the stairs. All lamps were there, and one more.",
+        "The lamps of that night can be fetched at the temple. Many leave them there for next year. One does not know, they say.",
+        "It was a clear night. From the hill, says a carter, it looked as if the town had a second sky, a little lower down."
+      ]
+  } } }
+]

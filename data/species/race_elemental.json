@@ -14,7 +14,7 @@
   },
   {
     "id": "elemental", "copy_from": "elemental_mote", "name": "Elemental", "element_name": "{0} Elemental", "tier": 1, "level_cap": 20, "offspring": "elemental_mote", "forms": null,
-    "description": "The ley line got up and went for a walk.",
+    "description": "It came through the crack to fetch the mote, and has not thought about going home since.",
     "symbol": "e", "slayer_title": "Elementbane", "skills": ["made_of_it", "spirit_surge"],
     "attributes": { "strength": 16, "endurance": 21, "agility": 11, "magic": 19, "mind": 5, "spirit": 13 },
     "speed": 2.8, "max_energy": 90, "hunger_per_day": 24, "body_energy": 5, "lifespan_days": 500, "drops": { "spirit_essence": 1, "mana_crystal": 0.4 },

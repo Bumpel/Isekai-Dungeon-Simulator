@@ -31,6 +31,7 @@ public sealed partial class World
         Surface = Grow(Surface);
         bool[] rock = [];
         var biomes = new int[size];
+        List<(PlaceDef Def, int X, int Y, List<int> Inside)> places = [];
         if (f.Town) rock = BuildTown(size);
         else for (int attempt = 0; ; attempt++)
         {
@@ -40,6 +41,7 @@ public sealed partial class World
             for (int i = 0; i < size; i++) rock[i] = IsEdge(i % W, i / W) || Rng.Chance(Content.Biomes.Count > 0 ? share + Content.Biomes[biomes[i]].Rock : share);
             for (int pass = 0; pass < 5; pass++) rock = Smooth(rock);
             if (Content.Biomes.Count > 0) BuildHalls(rock, biomes);
+            places = DrawPlaces(f, z, rock, biomes);
             if (KeepLargestCave(rock) > size * 0.4 || attempt >= 30) break;
         }
         Rock = Grow(Rock);
@@ -92,6 +94,12 @@ public sealed partial class World
         if (z == 1 && Town is { Plan: null }) LayOutTown();
         if (z > 0) BuildStairs(z - 1);
         foreach (var colony in Colonies) colony.HomeDist = null;
+        foreach (var p in places)
+        {
+            var tiles = p.Inside.Where(i => !rock[i]).Select(i => start + i).ToList();
+            if (tiles.Count >= p.Inside.Count * 0.6) Settle(p.Def, p.X, z * FloorHeight + p.Y, tiles, ""); // the others were cut off from the caves
+        }
+        if (places.Count > 0 && Population.Length > 0) foreach (var p in Places) if (FloorOf(p.Y) == z) PutGuards(p);
     }
 
     /// <summary>Connects a floor with the one below at places that are open on both.</summary>
@@ -228,6 +236,6 @@ public sealed partial class World
         c.Log(TickCount, "Made a pickaxe from stone and bone");
         if (_toolSeen) return;
         _toolSeen = true;
-        Record(Importance.Major, $"{c.FullName} has made the first tool of this world: a pickaxe", c);
+        Record(Importance.Normal, $"{c.FullName} has made the first tool of this world: a pickaxe", c);
     }
 }

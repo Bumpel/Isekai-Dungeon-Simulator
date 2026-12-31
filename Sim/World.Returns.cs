@@ -39,7 +39,7 @@ public sealed partial class World
                 }
             }
         }
-        Record(News($"back {lineage}", 1, Importance.Historic), $"The dungeon spends its mana and brings back the {lineage} on {FloorText(floor)}");
+        Record(News("back any", 2, Importance.Historic, Importance.Normal), $"The dungeon spends its mana and brings back the {lineage} on {FloorText(floor)}{(_told.GetValueOrDefault($"back {lineage}") > 1 ? ". It seems to like them" : "")}");
     }
 
     /// <summary>Hides a newcomer until its first young are grown. Its children are hidden with it.</summary>
@@ -75,20 +75,38 @@ public sealed partial class World
 
     // ---- Too many of one kind ----
 
-    /// <summary>By lineage: 0 while there is room, up to 1 when a lineage is twice as many as the dungeon has room for.</summary>
+    /// <summary>From this share of a floor on a lineage has fewer young. A nest is always crowded, so those who build one may be more.</summary>
+    private const double FairShare = 0.22, FairShareOfNests = 0.32;
+    /// <summary>How many monsters feel comfortable on a floor of the usual size, and in a whole dungeon with floors of that size. Up to one and a half times as many can live there.</summary>
+    private const double FloorSpace = 160, DungeonSpace = 1450;
+    /// <summary>How many monsters a floor of this world has room for. The more floors, the quieter each of them.</summary>
+    private double SpacePerFloor => Math.Min(FloorSpace * Room, DungeonSpace * Room / Math.Max(1, Floors.Count - FirstDungeonFloor));
+
+    /// <summary>By floor and lineage: how many times as long they wait for their next young. 1 while there is room.</summary>
     private double[] _crowding = [];
-    private double Crowding(SpeciesDef s) => s.LineageIndex < _crowding.Length ? _crowding[s.LineageIndex] : 0;
+    private double Crowding(SpeciesDef s, int floor) => floor * Content.Lineages.Count + s.LineageIndex is var i && i < _crowding.Length ? Math.Max(1, _crowding[i]) : 1;
 
     private void CountCrowds()
     {
         // In a single cave everybody sees everybody, and hunger does the counting.
-        int floors = Floors.Count - FirstDungeonFloor;
-        double[] now = new double[Content.Lineages.Count];
-        if (floors > 1)
+        int kinds = Content.Lineages.Count;
+        double[] now = new double[Floors.Count * kinds], all = new double[Floors.Count];
+        if (Floors.Count - FirstDungeonFloor > 1)
         {
-            double limit = 95 * Room * floors;
-            foreach (var (_, members) in Content.Lineages)
-                now[members[0].LineageIndex] = Math.Clamp(members.Sum(m => Population[m.Index]) / limit - 1, 0, 1);
+            foreach (var c in Creatures) if (c.Person == null) { now[FloorOf(c.Y) * kinds + c.Species.LineageIndex]++; all[FloorOf(c.Y)]++; }
+            double space = SpacePerFloor;
+            for (int i = 0; i < now.Length; i++)
+            {
+                if (now[i] == 0) continue;
+                // On an almost empty floor nobody is too many.
+                double here = all[i / kinds], share = now[i] / Math.Max(here, space * 0.35);
+                bool nests = Content.Lineages[i % kinds].Members[0].Reproduction.Mode == "colony";
+                double fair = share / (nests ? FairShareOfNests : FairShare), many = Math.Max(1, fair), full = Math.Max(1, here / space);
+                // Where it is full, the rare ones may still have young. Otherwise the hunters would be the first to disappear.
+                // Only when it is bursting everybody has to wait, except for the last few of a kind and for nests, which have a limit of their own.
+                double bursting = nests || now[i] < 10 ? 1 : Math.Pow(Math.Max(1, full / 1.25), 6);
+                now[i] = Math.Min(60, Math.Pow(many, 4) * Math.Pow(full, 4 * Math.Min(1, fair * fair)) * bursting);
+            }
         }
         _crowding = now;
         var known = Creatures.Select(c => c.TotalLevel).OrderDescending().Take(30).ToList();

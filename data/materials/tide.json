@@ -1,0 +1,7 @@
+[
+  { "id": "snake_skin", "name": "Snake Skin", "value": 6, "description": "Hardly worn. The owner had grown out of it." },
+  { "id": "frog_slime", "name": "Frog Slime", "value": 3, "description": "Good for burns, hinges and quarrels about who touches it first." },
+  { "id": "turtle_shell", "name": "Turtle Shell", "value": 10, "description": "Rings like a bell if you knock. After a while something in it says \"No\"." },
+  { "id": "drift_glass", "name": "Drift Glass", "value": 8, "description": "Weighs nothing. The traders have complained about that." },
+  { "id": "crow_feather", "name": "Crow Feather", "value": 4, "description": "Writes by itself, but only complaints." }
+]

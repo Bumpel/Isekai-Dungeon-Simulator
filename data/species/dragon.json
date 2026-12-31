@@ -36,13 +36,13 @@
   },
   {
     "id": "elder_dragon", "copy_from": "true_dragon", "name": "Elder Dragon", "element_name": "Elder {0} Dragon", "tier": 3, "level_cap": 60,
-    "description": "Remembers the dungeon as a crack in the ground, and the town as a rumour.",
+    "description": "Has outlived four towns above this dungeon, and can only tell two of them apart.",
     "symbol": "E", "attributes": { "strength": 82, "endurance": 92, "agility": 28, "magic": 88, "mind": 80, "spirit": 76 },
     "sight": 20, "max_energy": 700, "hunger_per_day": 60, "body_energy": 1400, "lifespan_days": 60000, "drops": { "dragon_scale": 24, "dragon_heart": 1, "bone": 14 }
   },
   {
     "id": "dragon_sovereign", "copy_from": "elder_dragon", "name": "Dragon Sovereign", "element_name": "Sovereign {0} Dragon", "tier": 4, "level_cap": 90,
-    "description": "There is one name for the end of an age, and this is what it looks like.",
+    "description": "It never conquered the dungeon. It lay down, and the dungeon moved over.",
     "symbol": "S", "attributes": { "strength": 145, "endurance": 160, "agility": 44, "magic": 160, "mind": 150, "spirit": 140 },
     "speed": 5.0, "sight": 24, "max_energy": 1100, "hunger_per_day": 70, "body_energy": 2800, "lifespan_days": 200000, "drops": { "dragon_scale": 50, "dragon_heart": 2, "mana_crystal": 12 }
   }

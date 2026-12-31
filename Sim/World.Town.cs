@@ -58,7 +58,7 @@ public sealed partial class World
         c.Level = 8;
         c.Refresh();
         c.Hp = c.MaxHp;
-        c.Log(TickCount, $"Works as {job} in {Town!.Name}");
+        c.Log(TickCount, $"Works as {A(job)} in {Town!.Name}");
     }
 
     private Creature? NewPerson(int x, int y)
@@ -90,7 +90,7 @@ public sealed partial class World
         return c;
     }
 
-    private static readonly string[] Motives = ["gold", "fame", "curiosity", "revenge", "family debts", "a promise", "nothing to lose"];
+    private static readonly string[] Motives = ["gold", "fame", "curiosity", "revenge", "family debts", "a promise", "want of a better idea"];
 
     /// <summary>Turns a newcomer into somebody who has already made a name elsewhere.</summary>
     private void MakeVeteran(Creature c, int tier)
@@ -121,7 +121,7 @@ public sealed partial class World
         }
         Renew(c);
         (c.Hp, c.Mp) = (c.MaxHp, c.MaxMp);
-        MakeNotable(c, "arrived with a name of their own");
+        MakeNotable(c, "arrived one day later than the stories about them");
     }
 
     /// <summary>A dungeon that kills many becomes famous, and fame brings those who want to be the one to end it.</summary>
@@ -139,13 +139,13 @@ public sealed partial class World
         t.RenownSeen = t.RenownLevel;
         if (t.RenownLevel < 1 || TickCount < t.NextHeroes || !Rng.Chance(0.05 * t.RenownLevel)) return;
         // A whole party of the famous arrives together.
-        t.NextHeroes = TickCount + (long)(Math.Max(6, 26 - 4 * t.RenownLevel) * Def.TicksPerDay);
+        t.NextHeroes = TickCount + (long)(Math.Max(20, 52 - 8 * t.RenownLevel) * Def.TicksPerDay);
         int size = Rng.Between(3, 5), tier = Math.Clamp(1 + t.RenownLevel - (Rng.Chance(0.3) ? 1 : 0), 2, 4);
         var names = new List<string>();
         for (int i = 0; i < size; i++)
             if (Arrive(first: true, tier: tier, role: i == 0 ? "front" : i == 1 ? "healer" : i == 2 ? "back" : "") is { } hero) names.Add(hero.Name);
         string from = Rng.Pick(new[] { "the capital", "the northern wastes", "an order of knights", "the academy of the eastern isles", "a dungeon that no longer exists", "across the sea", "the court of the elven queen", "the deep halls of the dwarves" });
-        if (names.Count > 0) Record(Importance.Major, $"Drawn by the name of the dungeon, {string.Join(", ", names)} have come to {t.Name} from {from}. All of them are of tier {tier}");
+        if (names.Count > 0) Record(Importance.Major, $"Drawn by the name of the dungeon, {And(names)} {(names.Count == 1 ? "has" : "have")} come to {t.Name} from {from}. {(names.Count == 1 ? "They have" : "All of them have")} been to other dungeons, and have come back from them");
     }
 
     private Creature? Arrive(bool first = false, int tier = 1, string role = "")
@@ -154,12 +154,13 @@ public sealed partial class World
         int tile = 0;
         if (!first && Town!.Plan is { } plan) tile = plan.EntryY * W + plan.EntryX; else
         for (int i = 0; i < 300; i++) { tile = RandomOpen(0); if (Surface[tile] == Ground.Wood) continue; if (first || tile % W < 12 || tile % W > W - 13 || tile / W > FloorHeight - 12) break; }
-        if (Surface[tile] == Ground.Wood || (first ? null : LocalHero()) is not { } c && (c = NewPerson(tile % W, tile / W)) == null) return null;
+        if (Surface[tile] == Ground.Wood || (first || tier > 1 ? null : LocalHero()) is not { } c && (c = NewPerson(tile % W, tile / W)) == null) return null;
         var p = c.Person!;
         double total = 0;
         foreach (var k in Content.Classes) { if (k.Weight <= 0 || role != "" && k.Role != role) continue; total += k.Weight; if (Rng.Chance(k.Weight / total)) p.Class = k; }
         if (p.Class != null) c.LevelCap = p.Class.LevelCap;
         c.Level = Rng.Between(2, 5) + (Rng.Chance(0.12 * Town!.Prosperity) ? Rng.Between(3, 8) : 0);
+        if (p.Family != "" && Practised(c)) c.Level = Math.Max(c.Level, 7 + c.Id % 3);
         p.Rank = c.Level >= 9 ? 2 : c.Level >= 5 ? 1 : 0;
         p.Gold = Rng.Between(10, 40) + c.Level * 5;
         p.Motive = Rng.Pick(Motives);
@@ -178,7 +179,8 @@ public sealed partial class World
 
     /// <summary>"dwarf warrior of rank E".</summary>
     public static string Describe(Creature c) => c.Person == null ? c.Kind.ToLowerInvariant()
-        : $"{(c.Mask ?? c.Species).Name.ToLowerInvariant()} {(c.Person.Job != "" ? c.Person.Job : $"{(c.Person.Class is { Tier: > 1 } k ? $"tier {k.Tier} " : "")}{c.Person.Class?.Name.ToLowerInvariant() ?? "adventurer"} of rank {c.Person.RankName}")}";
+        : c.Person is { Job: "", Class.Tier: >= 4 } great ? $"{(c.Mask ?? c.Species).Name.ToLowerInvariant()} of rank {great.RankName}, called {great.Class.Name}"
+        : $"{(c.Mask ?? c.Species).Name.ToLowerInvariant()} {(c.Person.Job != "" ? c.Person.Job : $"{c.Person.Class?.Name.ToLowerInvariant() ?? "adventurer"} of rank {c.Person.RankName}")}";
 
     private void Import(string id)
     {
@@ -204,24 +206,34 @@ public sealed partial class World
 
         foreach (int z in t.Danger.Keys.ToList()) t.Danger[z] *= 0.87;
         SmithDay(t);
+        TradesDay(t);
+        HallsDay(t);
+        RivalsDay(t);
+        VigilDay(t);
+        CityDay(t);
         QuestDay(t);
         ProtectionDay(t);
+        ClosureDay(t);
 
         RenownDay(t);
         // Profit brings many, danger brings the strong.
-        int room = 12 + (int)(14 * t.Prosperity) + 5 * t.RenownLevel;
+        int room = 12 + (int)(14 * t.Prosperity) + 5 * t.RenownLevel + 3 * Math.Max(0, t.Level - 3);
         // Where there is little to hunt, few people make a living.
         if (Settled.Count > 0) room = Math.Min(room, 8 + Creatures.Count(c => c.Person == null) / 14);
+        // An empty table at the inn is talked about, and somebody comes to sit there.
+        double empty = adventurers.Count < Math.Min(room, 12) ? 0.25 : 0;
         for (int i = 0; i <= t.RenownLevel / 2 && adventurers.Count + i < room; i++)
-            if (Rng.Chance(Math.Min(0.95, 0.22 + 0.4 * t.Prosperity + 0.12 * t.RenownLevel))) Arrive(tier: Rng.Chance(0.15 * t.RenownLevel) ? 1 + Rng.Between(1, Math.Min(3, t.RenownLevel)) : 1);
+            if (Rng.Chance(Math.Min(0.4, (0.11 + empty + 0.17 * t.Prosperity + 0.06 * t.RenownLevel) * LawFactor("arrivals")))) Arrive(tier: Rng.Chance(0.15 * t.RenownLevel) ? 1 + Rng.Between(1, Math.Min(3, t.RenownLevel)) : 1);
         foreach (var c in adventurers)
         {
             var p = c.Person!;
             if (p.Party != null || !InTown(c)) continue;
             if (p.Gold > 2500 && Rng.Chance(0.05)) Leave(c, $"has made a fortune and retires with {p.Gold:0} gold", retired: true);
+            else if (p.Spouse != null || StaysFor(c)) continue; // has a reason to stay
             else if (p.Famous && t.RenownLevel == 0 && Rng.Chance(0.04)) Leave(c, "has seen enough here and moves on to greater dangers");
             else if (p.BadTrips >= 3 && Rng.Chance(0.25)) Leave(c, "finds no profit here any more and leaves for another dungeon");
         }
+        if (t.Plan != null) RetireOfficials(t);
         foreach (var (job, kind) in new[] { ("guildmaster", "guild"), ("innkeeper", "inn"), ("smith", "smithy"), ("merchant", "market"), ("priest", "temple"), ("enchanter", "enchanter") })
             if (!Creatures.Exists(c => c.Person?.Job == job) && t.Buildings.Find(b => b.Kind == kind) is { } b) Appoint(job, b);
         TownGrowth(t);
@@ -236,7 +248,7 @@ public sealed partial class World
         foreach (var i in c.Items) if (i.Name != "") Town.Shop.Add(i); // famous things stay in town
         c.Items.Clear();
         LetGo(c);
-        c.DeathTick = TickCount; // gone from this world, but not dead: no corpse and no mourning
+        (c.DeathTick, c.Departed) = (TickCount, true); // gone from this world, but not dead: no corpse and no mourning
     }
 
     private void SmithDay(Town t)
@@ -257,12 +269,14 @@ public sealed partial class World
             {
                 var item = Craft(t.Stock, best, t.SmithLevel, smith.FullName);
                 if (Rng.Chance(new[] { 0.02, 0.05, 0.12, 0.25, 0.6 }[t.SmithTier - 1])) Enchant(item, 0.3 + 0.08 * t.SmithTier, smith.FullName);
+                Sign(smith, item);
                 t.Shop.Add(item);
                 t.SmithXp += 2;
+                if (smith.Trade != null) Practise(smith, 2);
                 if (t.SmithTier > t.SmithTierSeen)
                 {
                     t.SmithTierSeen = t.SmithTier;
-                    Record(t.SmithTier >= 3 ? Importance.Major : Importance.Normal, $"{smith.FullName}, smith of {t.Name}, is now {A(t.SmithTitle)}", smith);
+                    if (smith.Trade == null) Record(t.SmithTier >= 3 ? Importance.Major : Importance.Normal, $"{smith.FullName}, smith of {t.Name}, is now {A(t.SmithTitle)}", smith);
                 }
                 smith.Deeds[(int)Deed.ItemsCrafted]++;
             }
@@ -280,31 +294,31 @@ public sealed partial class World
         foreach (var k in t.Known.Keys.ToList())
         {
             // A monster that has killed guild members is worth a bounty. Only known ones, of course.
-            var wanted = Creatures.Where(c => c.Alive && c.Person == null && c.Species.Lineage == k && c.VictimsOfGuild > 0 && !t.Quests.Exists(q => q.Wanted == c)).MaxBy(c => c.VictimsOfGuild);
+            var wanted = Creatures.Where(c => c.Alive && c.Person == null && c.Species.Lineage == k && c.VictimsOfGuild > 0 && !Has(c, SkillRule.SideCharacter) && !t.Quests.Exists(q => q.Wanted == c)).MaxBy(c => c.VictimsOfGuild);
             if (wanted == null || t.Quests.Count(q => q.Kind == QuestKind.Bounty) >= 4) continue;
             MakeNotable(wanted, "is feared by the guild");
             int floor = FloorNumber(FloorOf(wanted.Y));
             double reward = 40 + wanted.Level * 12 + wanted.VictimsOfGuild * 25;
             t.Quests.Add(new Quest { Kind = QuestKind.Bounty, Target = wanted.Species.Lineage, Wanted = wanted, Needed = 1, Floor = Math.Min(floor, t.DeepestKnown), Rank = Math.Min(5, wanted.Level / 4), Reward = reward, Expires = TickCount + 40L * Def.TicksPerDay,
-                Text = $"Bounty: {wanted.FullName}, {wanted.Kind.ToLowerInvariant()} on floor {floor}" });
-            Record(News("bounty", 12), $"The guild offers {reward:0} gold for the head of {wanted.FullName}, who has killed {wanted.VictimsOfGuild} of its members", wanted);
+                Text = $"Kill {wanted.FullName}, {A(wanted.Kind.ToLowerInvariant())} on floor {floor}" });
+            Record(News("bounty", 12), $"The guild offers {reward:0} gold for the head of {wanted.FullName}, who has killed {(wanted.VictimsOfGuild == 1 ? "one" : $"{wanted.VictimsOfGuild}")} of its members", wanted);
         }
         if (t.Quests.Count >= 9) return;
         if (Rng.Chance(0.6) && t.Known.Count > 0)
         {
             var (id, know) = t.Known.ElementAt(Rng.Next(t.Known.Count));
-            if (!t.Protected.ContainsKey(id) && Content.Lineages.Find(l => l.Id == id).Members is { } kin && kin.Sum(m => Population[m.Index]) >= 20)
+            if (id != "people" && !t.Protected.ContainsKey(id) && Content.Lineages.Find(l => l.Id == id).Members is { } kin && kin.Sum(m => Population[m.Index]) >= 20)
             {
-                int n = id is "rat" or "slime" ? Rng.Between(8, 16) : Rng.Between(3, 8);
+                int n = id is "rat" or "slime" ? Rng.Between(5, 10) : Rng.Between(2, 5);
                 double worth = kin.Max(m => m.Tier == 0 ? m.Attributes.Strength : 0);
-                t.Quests.Add(new Quest { Kind = QuestKind.Hunt, Target = id, Needed = n, Floor = Rng.Between(1, Math.Clamp(know.DeepestFloor, 1, t.DeepestKnown)), Rank = Math.Clamp((int)(worth / 5), 0, 4), Reward = n * (2 + worth * 0.8), Expires = TickCount + 15L * Def.TicksPerDay, Text = $"Hunt {n} {id.Plural()}" });
+                t.Quests.Add(new Quest { Kind = QuestKind.Hunt, Target = id, Needed = n, Floor = WhereMost(o => o.Species.Lineage == id, Rng.Between(1, Math.Clamp(know.DeepestFloor, 1, t.DeepestKnown))), Rank = Math.Clamp((int)(worth / 5), kin.Exists(m => m.Colony != null) ? 2 : 0, 4), Reward = n * (2 + worth * 0.8), Expires = TickCount + 15L * Def.TicksPerDay, Text = $"Hunt {n} {id.Plural()}" });
             }
         }
         if (Rng.Chance(0.4) && Content.Materials.Count > 0)
         {
             var m = Rng.Pick(Content.Materials);
-            int n = Math.Max(2, (int)(40 / (m.Value + 4)));
-            t.Quests.Add(new Quest { Kind = QuestKind.Gather, Target = m.Id, Needed = n, Floor = Rng.Between(1, t.DeepestKnown), Rank = m.Value > 20 ? 3 : m.Value > 7 ? 1 : 0, Reward = n * m.Value * 1.5, Expires = TickCount + 15L * Def.TicksPerDay, Text = $"Bring {n} {m.Name.ToLowerInvariant().Plural()}" });
+            int n = Math.Max(m.Value > 30 ? 1 : 2, (int)(28 / (m.Value + 4)));
+            t.Quests.Add(new Quest { Kind = QuestKind.Gather, Target = m.Id, Needed = n, Floor = WhereMost(o => o.Species.Drops.ContainsKey(m.Id), Rng.Between(1, t.DeepestKnown)), Rank = m.Value > 20 ? 3 : m.Value > 7 ? 1 : 0, Reward = n * m.Value * 1.5, Expires = TickCount + 15L * Def.TicksPerDay, Text = $"Bring {n} {m.Name.ToLowerInvariant().Plural()}" });
         }
         // A town that suffers more from its dungeon than it earns sends its best to end it.
         if (Core != null && t.DeepestKnown >= FloorNumber(FloorOf(Core.Y)) && !t.Quests.Exists(q => q.Kind == QuestKind.Conquest) && (t.Prosperity < 0.6 || t.Danger.Values.Sum() > 12) && Rng.Chance(0.04))
@@ -331,7 +345,7 @@ public sealed partial class World
             if (usual < 20 || now > usual * 0.35) continue;
             t.Protected[id] = TickCount + 12L * Def.TicksPerDay;
             t.Quests.RemoveAll(q => q.TakenBy == null && q.Kind == QuestKind.Hunt && q.Target == id);
-            Record(News("hunting ban", 4), $"The guild has forbidden hunting {id}s for twelve days. Too few are left");
+            Record(News("hunting ban", 2), $"The guild has forbidden hunting {id.Plural()} for twelve days. Too few are left");
         }
     }
 
@@ -359,7 +373,7 @@ public sealed partial class World
     private void SellAll(Creature c)
     {
         var (t, p) = (Town!, c.Person!);
-        foreach (var (id, count) in c.Bag.ToList())
+        foreach (var (id, count) in c.Bag.OrderBy(b => b.Key, StringComparer.Ordinal).ToList())
         {
             var m = Content.Materials.Find(m => m.Id == id);
             if (m == null) continue;
@@ -378,6 +392,20 @@ public sealed partial class World
     }
 
     public static double RepairPrice(Item item) => (1 - item.Condition) * (3 + item.Def.Value * 0.35);
+    /// <summary>"a Rusty Sword", but "The Tax Collector's Letter Opener" as it is.</summary>
+    private static string ItemWords(Item i) => i.Name != "" ? i.Name : i.Def.Name.StartsWith("The ") || i.Def.Name.Contains("'s ") ? i.Def.Name : A(i.Def.Name.ToLowerInvariant());
+
+    /// <summary>The guild asks those who have been there. It sends nobody to a floor where there is nothing of the kind.</summary>
+    private int WhereMost(Func<Creature, bool> kind, int otherwise)
+    {
+        var count = new double[Math.Min(Floors.Count, Town!.DeepestKnown + 1)];
+        foreach (var c in Creatures) if (c.Alive && c.Person == null && FloorNumber(FloorOf(c.Y)) is >= 1 and var z && z < count.Length && kind(c)) count[z]++;
+        double most = count.Max();
+        // Not always the fullest one: any floor with a good number will do.
+        var good = Enumerable.Range(0, count.Length).Where(z => count[z] >= 3 && count[z] >= most * 0.4).ToList();
+        return good.Count == 0 ? otherwise : Rng.Pick(good);
+    }
+
     public static double ShopPrice(Item item) => item.Worth * 1.5;
     private double EnchantPrice(Item item) => 60 + item.Def.Value;
 

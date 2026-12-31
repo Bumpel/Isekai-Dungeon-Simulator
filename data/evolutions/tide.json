@@ -1,0 +1,67 @@
+[
+  // Measured in runs of 10 and 28 years: tier 1 every year, tier 2 several times in ten years, tier 3 now and then, tier 4 about once in a long world.
+
+  // ---- Serpents: one road is polite and poisonous, the other one is long
+  { "id": "bootlace_to_adder", "from": "bootlace_snake", "to": "hearth_adder", "level": 4, "deeds": { "hits": 12 }, "bravery": -0.2 },
+  { "id": "bootlace_to_python", "from": "bootlace_snake", "to": "knot_python", "level": 4, "deeds": { "kills": 6 }, "bravery": 0.4 },
+  { "id": "adder_to_cobra", "from": "hearth_adder", "to": "courteous_cobra", "level": 9, "deeds": { "kills": 35 }, "weight": 1.5 },
+  { "id": "snakes_to_sand_swimmer", "from_any": ["knot_python", "hearth_adder"], "to": "sand_swimmer", "level": 10, "deeds": { "hidden": 40 }, "bravery": -0.2 },
+  { "id": "python_to_cobra", "from": "knot_python", "to": "courteous_cobra", "level": 10, "parts": { "serpent_fangs": 4 }, "weight": 0.6 },
+  { "id": "cobra_to_basilisk", "from": "courteous_cobra", "to": "crowned_basilisk", "level": 10, "deeds": { "kills": 75 }, "min_core": 3, "grants": ["mana_control"] },
+  { "id": "swimmer_to_pillar", "from": "sand_swimmer", "to": "pillar_serpent", "level": 13, "parts": { "serpent_coils": 5 }, "min_core": 3 },
+  { "id": "serpents_to_long_way", "from_any": ["pillar_serpent", "crowned_basilisk"], "to": "long_way_round", "level": 16, "deeds": { "kills": 220 }, "min_core": 5, "grants": ["dread_aura"] },
+  { "id": "side_python_to_adder", "from": "knot_python", "to": "hearth_adder", "level": 4, "biome": "ember" },
+  { "id": "side_adder_to_python", "from": "hearth_adder", "to": "knot_python", "level": 4, "biome": "jungle" },
+
+  // ---- Frogs: those who sing, those who catch, and those whom nobody eats twice
+  { "id": "frog_to_choir", "from": "puddle_frog", "to": "choir_frog", "level": 3, "deeds": { "followers": 25 }, "bravery": -0.2 },
+  { "id": "frog_to_tongue", "from": "puddle_frog", "to": "tongue_toad", "level": 3, "deeds": { "hits": 2 }, "bravery": 0.5, "weight": 1.5 },
+  { "id": "frog_to_tongue_patient", "from": "puddle_frog", "to": "tongue_toad", "level": 4, "deeds": { "hidden": 20 }, "bravery": 0.3 },
+  { "id": "frog_to_bitter", "from": "puddle_frog", "to": "bitter_toad", "level": 4, "deeds": { "hurt": 1 } },
+  { "id": "choir_to_master", "from": "choir_frog", "to": "choirmaster", "level": 4, "deeds": { "followers": 130 } },
+  { "id": "bitter_to_master", "from": "bitter_toad", "to": "choirmaster", "level": 3, "deeds": { "followers": 15 }, "bravery": -0.3 },
+  { "id": "toads_to_strongbox", "from_any": ["tongue_toad", "bitter_toad"], "to": "strongbox_toad", "level": 7, "deeds": { "hits": 25 } },
+  { "id": "bitter_to_strongbox", "from": "bitter_toad", "to": "strongbox_toad", "level": 4, "deeds": { "hurt": 5 }, "bravery": 0.4 },
+  { "id": "master_to_rainmaker", "from": "choirmaster", "to": "rainmaker", "level": 8, "deeds": { "mana_days": 80 }, "min_core": 3, "grants": ["mana_control"] },
+  { "id": "strongbox_to_hill", "from": "strongbox_toad", "to": "toad_under_the_hill", "level": 12, "deeds": { "kills": 80 }, "min_core": 3 },
+  { "id": "frogs_to_pond", "from_any": ["rainmaker", "toad_under_the_hill"], "to": "old_pond", "level": 18, "deeds": { "mana_days": 170 }, "min_core": 5, "grants": ["mana_heart"] },
+  { "id": "side_choir_to_bitter", "from_any": ["choir_frog", "tongue_toad"], "to": "bitter_toad", "level": 4, "biome": "rot" },
+  { "id": "side_bitter_to_choir", "from": "bitter_toad", "to": "choir_frog", "level": 4, "biome": "water" },
+
+  // ---- Turtles: the patient and the offended
+  { "id": "pebble_to_mossback", "from": "pebble_turtle", "to": "mossback", "level": 5, "deeds": { "moss_eaten": 30 }, "bravery": -0.4 },
+  { "id": "pebble_to_snapper", "from": "pebble_turtle", "to": "grumbling_snapper", "level": 4, "deeds": { "hurt": 0.6 }, "bravery": 0.4, "weight": 1.5 },
+  { "id": "mossback_to_orchard", "from": "mossback", "to": "orchard_tortoise", "level": 7, "deeds": { "moss_eaten": 190 } },
+  { "id": "mossback_to_geode", "from": "mossback", "to": "geode_tortoise", "level": 7, "deeds": { "mana_days": 115 } },
+  { "id": "snapper_to_geode", "from": "grumbling_snapper", "to": "geode_tortoise", "level": 7, "attuned": "earth" },
+  { "id": "snapper_to_grudge", "from": "grumbling_snapper", "to": "old_grudge", "level": 6, "deeds": { "hits": 6 } },
+  { "id": "tortoises_to_temple", "from_any": ["orchard_tortoise", "geode_tortoise"], "to": "temple_tortoise", "level": 9, "deeds": { "mana_days": 170 }, "min_core": 4, "grants": ["mana_control"] },
+  { "id": "tortoises_to_cave", "from_any": ["old_grudge", "geode_tortoise"], "to": "cave_in_the_east_wall", "level": 6, "deeds": { "kills": 14 }, "min_core": 3 },
+  { "id": "geode_to_cave_earth", "from": "geode_tortoise", "to": "cave_in_the_east_wall", "level": 7, "attuned": "earth", "min_core": 4 },
+  { "id": "tortoises_to_valley", "from_any": ["temple_tortoise", "cave_in_the_east_wall"], "to": "wandering_valley", "level": 14, "deeds": { "mana_days": 220 }, "min_core": 5, "grants": ["mana_heart"] },
+  { "id": "side_mossback_to_snapper", "from": "mossback", "to": "grumbling_snapper", "level": 4, "biome": "bone" },
+  { "id": "side_snapper_to_mossback", "from": "grumbling_snapper", "to": "mossback", "level": 4, "biome": "moss" },
+
+  // ---- Drifters: threads, light, or many opinions
+  { "id": "bell_to_nettle", "from": "drift_bell", "to": "nettle_veil", "level": 4, "deeds": { "hurt": 0.3 }, "bravery": 0.4, "weight": 1.3 },
+  { "id": "bell_to_lamp", "from": "drift_bell", "to": "reading_lamp", "level": 6, "deeds": { "mana_days": 30 }, "bravery": -0.3 },
+  { "id": "nettle_to_bridal", "from": "nettle_veil", "to": "bridal_drifter", "level": 5, "deeds": { "hits": 6 } },
+  { "id": "lamp_to_moon", "from": "reading_lamp", "to": "low_moon", "level": 8, "deeds": { "mana_days": 90 } },
+  { "id": "drifters_to_crowd", "from_any": ["nettle_veil", "reading_lamp"], "to": "crowd_of_one", "level": 7, "deeds": { "children": 8 } },
+  { "id": "moon_to_chandelier", "from_any": ["low_moon", "crowd_of_one"], "to": "chandelier", "level": 12, "deeds": { "mana_days": 170 }, "min_core": 4, "grants": ["mana_control"] },
+  { "id": "bridal_to_curtain", "from_any": ["bridal_drifter", "crowd_of_one"], "to": "last_curtain", "level": 10, "deeds": { "kills": 20 }, "min_core": 3 },
+  { "id": "drifters_to_sky", "from_any": ["chandelier", "last_curtain"], "to": "borrowed_sky", "level": 15, "deeds": { "mana_days": 220 }, "min_core": 5, "grants": ["mana_heart"] },
+  { "id": "side_lamp_to_nettle", "from": "reading_lamp", "to": "nettle_veil", "level": 3, "biome": "silk" },
+  { "id": "side_nettle_to_lamp", "from": "nettle_veil", "to": "reading_lamp", "level": 3, "biome": "crystal" },
+
+  // ---- Crows: collect things, or collect what people have done
+  { "id": "crow_to_button", "from": "cellar_crow", "to": "button_crow", "level": 5, "deeds": { "escaped": 8 }, "bravery": -0.3 },
+  { "id": "crow_to_grave", "from": "cellar_crow", "to": "grave_crow", "level": 5, "deeds": { "corpses_eaten": 3 }, "bravery": 0.3 },
+  { "id": "button_to_treasurer", "from": "button_crow", "to": "crow_treasurer", "level": 12, "min_mind": 22, "deeds": { "hits": 18 } },
+  { "id": "crows_to_witness", "from_any": ["grave_crow", "button_crow"], "to": "crow_witness", "level": 12, "deeds": { "corpses_eaten": 140 } },
+  { "id": "witness_to_judge", "from_any": ["crow_witness", "crow_treasurer"], "to": "crow_high_judge", "level": 21, "deeds": { "followers": 300 }, "min_core": 5, "min_mind": 80 },
+  { "id": "treasurer_to_coat", "from_any": ["crow_treasurer", "crow_witness"], "to": "crow_in_the_kings_coat", "level": 17, "deeds": { "kills": 38 }, "min_core": 4 },
+  { "id": "crows_to_majesty", "from_any": ["crow_high_judge", "crow_in_the_kings_coat"], "to": "majesty_in_black", "level": 22, "deeds": { "followers": 500 }, "min_core": 5, "grants": ["command"] },
+  { "id": "side_button_to_grave", "from": "button_crow", "to": "grave_crow", "level": 4, "biome": "bone" },
+  { "id": "side_grave_to_button", "from": "grave_crow", "to": "button_crow", "level": 4, "biome": "ruins" }
+]

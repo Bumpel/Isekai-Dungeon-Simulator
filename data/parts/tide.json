@@ -1,0 +1,94 @@
+[
+  // ---- Serpents have no legs to improve, so they work on the rest.
+  { "id": "serpent_fangs", "name": "Snake Fangs", "families": ["serpent"], "grows_with": "hits", "effects": { "damage": 0.015, "venom": 0.05 },
+    "mutations": [
+      { "id": "hollow_fangs", "name": "Hollow Fangs", "at": 5, "bravery": -0.3, "effects": { "venom": 1.2 } },
+      { "id": "backward_fangs", "name": "Backward Fangs", "at": 5, "bravery": 0.4, "effects": { "damage": 0.14 } },
+      { "id": "fangs_like_doors", "name": "Fangs Like Doors", "at": 10, "effects": { "damage": 0.18, "corpse_food": 0.3 } } ] },
+  { "id": "serpent_coils", "name": "Coils", "families": ["serpent"], "grows_with": "kills", "effects": { "strength": 0.013, "max_hp": 0.01 },
+    "mutations": [
+      { "id": "one_more_loop", "name": "One More Loop", "at": 5, "bravery": 0.3, "effects": { "strength": 0.1, "max_hp": 0.05 } },
+      { "id": "quick_knots", "name": "Quick Knots", "at": 5, "bravery": -0.3, "effects": { "speed": 0.08, "dodge": 0.05 } },
+      { "id": "coils_without_end", "name": "Coils without End", "at": 10, "effects": { "strength": 0.2, "max_hp": 0.12 } } ] },
+  { "id": "serpent_scales", "name": "Snake Scales", "families": ["serpent"], "grows_with": "hurt", "effects": { "armor": 0.09, "endurance": 0.008 },
+    "mutations": [
+      { "id": "sand_scales", "name": "Sand-Coloured Scales", "at": 5, "bravery": -0.5, "effects": { "stealth": 0.18 } },
+      { "id": "ember_scales", "name": "Ember Scales", "at": 5, "bravery": 0.2, "effects": { "fire_resistance": 0.3, "armor": 0.5 } },
+      { "id": "slate_scales", "name": "Slate Scales", "at": 10, "effects": { "armor": 1.8 } } ] },
+  { "id": "heat_pits", "name": "Heat Pits", "families": ["serpent"], "max_level": 8, "grows_with": "hidden", "effects": { "sight": 0.15, "trap_sense": 0.03 },
+    "mutations": [
+      { "id": "feels_you_blush", "name": "Feels You Blush", "at": 5, "bravery": 0.2, "effects": { "sight": 2, "damage": 0.05 } },
+      { "id": "tastes_the_air", "name": "Tastes the Air Twice", "at": 5, "bravery": -0.2, "effects": { "dodge": 0.05, "trap_sense": 0.3 } } ] },
+
+  // ---- Frogs
+  { "id": "frog_tongue", "name": "Tongue", "families": ["amphibian"], "grows_with": "hits", "effects": { "damage": 0.02 },
+    "mutations": [
+      { "id": "sticky_tongue", "name": "Very Sticky Tongue", "at": 5, "bravery": -0.2, "effects": { "damage": 0.08, "corpse_food": 0.3 } },
+      { "id": "whip_tongue", "name": "Whip Tongue", "at": 5, "bravery": 0.5, "effects": { "damage": 0.15 } },
+      { "id": "tongue_with_a_memory", "name": "Tongue with a Memory", "at": 10, "effects": { "damage": 0.2, "agility": 0.12 } } ] },
+  { "id": "jumping_legs", "name": "Jumping Legs", "families": ["amphibian"], "grows_with": "fled", "effects": { "speed": 0.012, "dodge": 0.004 },
+    "mutations": [
+      { "id": "legs_that_leave_first", "name": "Legs That Leave First", "at": 5, "bravery": -0.4, "effects": { "dodge": 0.07 } },
+      { "id": "shovel_feet", "name": "Shovel Feet", "at": 5, "bravery": 0.3, "weight": 0.6, "effects": { "dig": 0.4, "strength": 0.05 } },
+      { "id": "one_enormous_jump", "name": "One Enormous Jump", "at": 10, "effects": { "speed": 0.12, "dodge": 0.1 } } ] },
+  { "id": "wet_skin", "name": "Wet Skin", "families": ["amphibian"], "grows_with": "hurt", "effects": { "max_hp": 0.012, "regeneration": 0.02 },
+    "mutations": [
+      { "id": "warts", "name": "Warts", "at": 5, "bravery": 0.3, "effects": { "acid": 1.0 } },
+      { "id": "leaf_skin", "name": "Leaf-Coloured Skin", "at": 5, "bravery": -0.5, "effects": { "stealth": 0.18 } },
+      { "id": "skin_that_grows_back", "name": "Skin That Grows Back", "at": 10, "effects": { "regeneration": 0.9, "max_hp": 0.08 } } ] },
+  { "id": "throat_sac", "name": "Throat", "families": ["amphibian"], "max_level": 8, "grows_with": "followers", "effects": { "spirit": 0.02, "max_mana": 0.02 },
+    "mutations": [
+      { "id": "bass_throat", "name": "Bass Throat", "at": 5, "bravery": 0.3, "effects": { "fear": 0.12, "leadership": 0.04 } },
+      { "id": "silver_throat", "name": "Silver Throat", "at": 5, "bravery": -0.2, "effects": { "magic": 0.2, "spirit": 0.1 } } ] },
+
+  // ---- Turtles
+  { "id": "turtle_dome", "name": "Domed Shell", "families": ["turtle"], "grows_with": "hurt", "effects": { "armor": 0.14, "endurance": 0.008 },
+    "mutations": [
+      { "id": "ridged_dome", "name": "Ridged Shell", "at": 5, "bravery": 0.4, "effects": { "armor": 0.6, "acid": 0.4 } },
+      { "id": "shell_with_a_lid", "name": "Shell with a Lid", "at": 5, "bravery": -0.4, "effects": { "armor": 1.1 } },
+      { "id": "shell_with_an_echo", "name": "Shell with an Echo", "at": 10, "effects": { "armor": 2.2, "max_hp": 0.08 } } ] },
+  { "id": "turtle_beak", "name": "Beak", "families": ["turtle"], "grows_with": "hits", "effects": { "damage": 0.02 },
+    "mutations": [
+      { "id": "bolt_cutter", "name": "Bolt Cutter", "at": 5, "bravery": 0.4, "effects": { "damage": 0.15 } },
+      { "id": "clover_beak", "name": "Clover Beak", "at": 5, "bravery": -0.3, "effects": { "hunger": -0.08, "regeneration": 0.2 } },
+      { "id": "beak_that_does_not_let_go", "name": "Beak That Does Not Let Go", "at": 10, "effects": { "damage": 0.22, "strength": 0.08 } } ] },
+  { "id": "whatever_grows_there", "name": "Whatever Grows There", "families": ["turtle"], "grows_with": "moss_eaten", "effects": { "regeneration": 0.03, "spirit": 0.012 },
+    "mutations": [
+      { "id": "herb_garden", "name": "Herb Garden", "at": 5, "bravery": -0.2, "effects": { "regeneration": 0.4, "poison_resistance": 0.2 } },
+      { "id": "bramble_hedge", "name": "Bramble Hedge", "at": 5, "bravery": 0.3, "effects": { "acid": 0.9 } },
+      { "id": "a_place_with_a_bench", "name": "A Place with a Bench", "at": 10, "effects": { "spirit": 0.18, "mind": 0.12, "regeneration": 0.4 } } ] },
+
+  // ---- Drifters
+  { "id": "drifter_bell", "name": "Bell", "families": ["drifter"], "grows_with": "mana_days", "effects": { "max_hp": 0.012, "dodge": 0.004 },
+    "mutations": [
+      { "id": "clear_bell", "name": "Clear Bell", "at": 5, "bravery": -0.4, "effects": { "stealth": 0.2 } },
+      { "id": "thick_bell", "name": "Thick Bell", "at": 5, "bravery": 0.3, "effects": { "armor": 0.7, "max_hp": 0.06 } },
+      { "id": "bell_within_a_bell", "name": "Bell within a Bell", "at": 10, "effects": { "max_hp": 0.18, "dodge": 0.07 } } ] },
+  { "id": "drifter_threads", "name": "Threads", "families": ["drifter"], "grows_with": "hits", "effects": { "venom": 0.09, "damage": 0.008 },
+    "mutations": [
+      { "id": "forgotten_threads", "name": "Forgotten Threads", "at": 5, "bravery": -0.2, "effects": { "acid": 0.9 } },
+      { "id": "patient_threads", "name": "Patient Threads", "at": 5, "bravery": 0.3, "effects": { "venom": 1.3 } },
+      { "id": "threads_across_the_room", "name": "Threads across the Room", "at": 10, "effects": { "venom": 2.2, "damage": 0.1 } } ] },
+  { "id": "drifter_glow", "name": "Small Glow", "families": ["drifter"], "grows_with": "mana_drunk", "effects": { "magic": 0.018, "max_mana": 0.02 },
+    "mutations": [
+      { "id": "steady_light", "name": "Steady Light", "at": 5, "bravery": -0.2, "effects": { "mana_food": 0.3, "spirit": 0.08 } },
+      { "id": "flickering_light", "name": "Flickering Light", "at": 5, "bravery": 0.3, "effects": { "magic": 0.15, "dodge": 0.03 } },
+      { "id": "light_on_the_stairs", "name": "Light on the Stairs", "at": 10, "effects": { "magic": 0.25, "sight": 2, "spirit": 0.1 } } ] },
+
+  // ---- Crows
+  { "id": "crow_beak", "name": "Beak", "families": ["bird"], "grows_with": "hits", "effects": { "damage": 0.018 },
+    "mutations": [
+      { "id": "locksmiths_beak", "name": "Locksmith's Beak", "at": 5, "bravery": -0.3, "effects": { "trap_sense": 0.3, "mind": 0.08 } },
+      { "id": "chisel_beak", "name": "Chisel Beak", "at": 5, "bravery": 0.4, "effects": { "damage": 0.15 } },
+      { "id": "beak_with_the_last_word", "name": "Beak with the Last Word", "at": 10, "effects": { "damage": 0.2, "fear": 0.15 } } ] },
+  { "id": "crow_wings", "name": "Crow Wings", "families": ["bird"], "grows_with": "fled", "effects": { "speed": 0.011, "agility": 0.006 },
+    "mutations": [
+      { "id": "elbow_wings", "name": "Wings with Elbows", "at": 5, "bravery": 0.4, "effects": { "damage": 0.08, "dodge": 0.04 } },
+      { "id": "hushed_wings", "name": "Hushed Wings", "at": 5, "bravery": -0.4, "effects": { "stealth": 0.15 } },
+      { "id": "wings_like_a_closed_umbrella", "name": "Wings Like an Umbrella", "at": 10, "effects": { "speed": 0.1, "armor": 0.8 } } ] },
+  { "id": "crow_eyes", "name": "Eyes", "families": ["bird"], "grows_with": "deaths_witnessed", "effects": { "sight": 0.15, "mind": 0.006 },
+    "mutations": [
+      { "id": "eye_for_a_bargain", "name": "Eye for a Bargain", "at": 5, "bravery": -0.2, "effects": { "xp": 0.08, "craft": 0.06 } },
+      { "id": "eye_for_an_eye", "name": "Eye for an Eye", "at": 5, "bravery": 0.4, "effects": { "damage": 0.1, "dodge": 0.02 } },
+      { "id": "eyes_on_every_ledge", "name": "Eyes on Every Ledge", "at": 10, "effects": { "sight": 3, "dodge": 0.08, "mind": 0.12 } } ] }
+]

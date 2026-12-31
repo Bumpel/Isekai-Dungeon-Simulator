@@ -56,7 +56,7 @@ public sealed partial class World
             if (truth > 0 && r.Tale == "")
             {
                 int z = FloorOf(c.Y);
-                string place = Rng.Chance(0.5) || Floors[z].Name == "" ? $"Floor {FloorNumber(z)}" : $"the {Floors[z].Name}";
+                string place = Rng.Chance(0.5) || Floors[z].Name == "" ? $"Floor {FloorNumber(z)}" : Floors[z].Name.StartsWith("The ") ? $"the {Floors[z].Name[4..]}" : NeedsNoArticle(Floors[z].Name) ? Floors[z].Name : $"the {Floors[z].Name}";
                 r.Tale = $"the {Rng.Pick(["Demon", "Horror", "Nightmare", "Shadow", "Devourer", "Old One"])} of {place}";
                 MakeNotable(c, "is on everybody's lips");
                 Record(Importance.Major, $"In {Town.Name} they tell of {r.Tale}. It is only {c.FullName}, {A(c.Kind.ToLowerInvariant())}, but it has begun to feel larger", c);
@@ -66,6 +66,9 @@ public sealed partial class World
         }
     }
 
+    /// <summary>"The Horror of Under the Orchard", but "the Horror of the Moss Caves".</summary>
+    private static bool NeedsNoArticle(string name) => name.Contains("'s ") || name.Split(' ')[0] is "Under" or "Below" or "Where" or "What" or "Never" or "Next" or "Halfway" or "First" or "Second" or "Third" or "Six" or "Nobody" or "Behind" or "Almost" or "Not";
+
     private void SetTale(Creature c, SkillDef def, int level)
     {
         var s = c.Find(def.Id);
@@ -74,7 +77,7 @@ public sealed partial class World
         else if (s == null) { if (!Give(c, def, SkillSource.Granted, level)) return; c.Log(TickCount, "Feels strange, as if it were being thought about"); }
         else
         {
-            if (level == 5 && s.Level < 5) Record(Importance.Major, $"{c.FullName} has become what people say. Nobody in town understands how", c);
+            if (level == 5 && s.Level < 5 && Once(c, 5)) Record(Importance.Major, $"{c.FullName} has become what people say. Nobody in town understands how", c);
             s.Level = level;
         }
         Renew(c);
@@ -96,7 +99,7 @@ public sealed partial class World
         HashSet<int>? living = null;
         foreach (var child in Creatures)
         {
-            if (child.Adult || child.FosterId > 0 || child.MotherId < 0 || child.Person != null || child.Colony != null || child.Species.Undead || child.Species.Reproduction.Mode != "birth" || !child.Alive) continue;
+            if (child.Adult || child.Maturity > 0.72 || child.FosterId > 0 || child.MotherId < 0 || child.Person != null || child.Colony != null || child.Species.Undead || child.Species.Reproduction.Mode != "birth" || !child.Alive) continue;
             living ??= [.. Creatures.Select(c => c.Id)];
             if (living.Contains(child.MotherId)) continue;
             Creature? mother = null;
@@ -110,7 +113,7 @@ public sealed partial class World
             MakeNotable(mother, $"took in an orphaned {child.Species.Name.ToLowerInvariant()}");
             MakeNotable(child, $"was raised by {A(mother.Species.Name.ToLowerInvariant())}");
             child.Title = "Foundling";
-            Record(Importance.Major, $"{mother.FullName}, {A(mother.Kind.ToLowerInvariant())}, has found {child.Name}, an orphaned {child.Kind.ToLowerInvariant()}, and does not eat it. It stays", child);
+            Record(News("foundling", 2), $"{mother.FullName}, {A(mother.Kind.ToLowerInvariant())}, has found {child.Name}, an orphaned {child.Kind.ToLowerInvariant()}, and does not eat it. It stays", child);
             return;
         }
     }
@@ -183,6 +186,18 @@ public sealed partial class World
         {
             var q = c.Oath!;
             OathsKept++;
+            if (q.Wanted is { Alive: true } wanted)
+            {
+                // The one it went out for is still down there. What it can still do is say where.
+                q.TakenBy = null;
+                q.Reward *= 1.5;
+                q.Floor = FloorNumber(FloorOf(wanted.Y));
+                if (!Town!.Quests.Contains(q)) Town.Quests.Add(q);
+                foreach (var o in Creatures.Where(o => o.Alive && o.Person != null && c.Comrades.Contains(o.Id))) { o.Log(TickCount, $"Saw {c.Name} once more. It had drawn a map"); Remember(o, wanted, -0.7, Cause.KilledKin, $"comrade {c.Name}"); }
+                Record(News("last map", 1, Importance.Historic, Importance.Major), $"{c.FullName} has walked into the guild of {Town.Name} and put an unfinished quest back on the table. On the back it has drawn where {wanted.FullName} sleeps. Then there was only dust", c);
+                Die(c, "having nothing left to do");
+                return;
+            }
             Town!.QuestsDone++;
             Town.Quests.Remove(q);
             var friends = Creatures.Where(o => o.Alive && o.Person != null && c.Comrades.Contains(o.Id)).ToList();

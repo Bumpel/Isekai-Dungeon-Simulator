@@ -1,0 +1,75 @@
+[
+  {
+    // Crows. Clever from the first day: they remember faces, tidy up after everybody, and keep what shines.
+    "id": "cellar_crow", "name": "Cellar Crow", "lineage": "crow", "family": "bird",
+    "description": "Has counted your buttons. Would you like to know the new number?",
+    "symbol": "k", "color": "#5a5a78", "name_list": "crow", "named_at_birth": true, "slayer_title": "Scarecrow", "skills": ["one_eye_on_you"],
+    "attributes": { "strength": 4, "endurance": 4, "agility": 14, "magic": 1, "mind": 10, "spirit": 4 },
+    "speed": 4.6, "sight": 13, "max_energy": 66, "hunger_per_day": 9, "body_energy": 18, "camouflage": 0.3, "social": 0.9, "scavenger": true,
+    "drops": { "crow_feather": 1 }, "maturity_days": 7, "lifespan_days": 280,
+    "starts_on": { "Goblin Halls": 10, "Drowned Grotto": 4, "Crystal Depths": 6, "Catacombs": 10, "Storm Rift": 6, "Throne of Shadows": 6, "Silk Cathedral": 12, "Iron Barrows": 8, "Hollow Sky": 8, "The Root of Everything": 8 },
+    "lives_in": ["silk", "bone"],
+    "diet": { "moss": 0.4, "corpses": 1.0, "prey": { "insect": 0.7, "frog": 0.8, "ant": 0.3, "rat": 0.4, "drifter": 0.3 } },
+    "hunted_by": { "goblin": 0.2, "orc": 0.15, "people": 0.1, "wolf": 0.12, "fox": 0.3, "spider": 0.35, "bear": 0.1, "dragon": 0.4, "undead": 0.3, "demon": 0.4, "snapvine": 0.7, "strangler_vine": 0.6, "mantis": 0.25, "wasp_soldier": 0.2, "ant_soldier": 0.25, "behemoth_rat": 0.3, "night_duke": 0.4 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 3, "gestation_days": 3, "cooldown_days": 24, "min_energy": 0.7, "crowd_limit": 3, "crowd_radius": 32 }
+  },
+  {
+    "id": "button_crow", "copy_from": "cellar_crow", "name": "Button Crow", "tier": 1, "offspring": "cellar_crow", "level_cap": 20, "uses_items": true,
+    "description": "Eleven buttons, two keys and an eye. The eye was a mistake.",
+    "symbol": "b", "slayer_title": "Who Got the Button Back", "skills": ["one_eye_on_you", "deep_pockets"], "drops": { "crow_feather": 1.5, "iron_ore": 0.3 },
+    "attributes": { "strength": 8, "endurance": 9, "agility": 18, "magic": 4, "mind": 18, "spirit": 8 },
+    "speed": 4.9, "sight": 14, "max_energy": 85, "hunger_per_day": 10, "body_energy": 26, "lifespan_days": 500
+  },
+  {
+    "id": "grave_crow", "copy_from": "cellar_crow", "name": "Grave Crow", "tier": 1, "offspring": "cellar_crow", "level_cap": 20,
+    "description": "Comes early to funerals. Sometimes a day early.",
+    "symbol": "g", "slayer_title": "Late to the Funeral", "skills": ["one_eye_on_you", "sorry_for_your_loss"], "drops": { "crow_feather": 1.5, "grave_dust": 0.4 },
+    "attributes": { "strength": 11, "endurance": 12, "agility": 16, "magic": 6, "mind": 14, "spirit": 12 },
+    "speed": 4.8, "sight": 13, "max_energy": 100, "hunger_per_day": 11, "body_energy": 34, "lifespan_days": 480,
+    "diet": { "prey": { "rat": 0.7, "rabbit": 0.5, "undead": 0.3, "serpent": 0.6 } }
+  },
+  {
+    "id": "crow_witness", "copy_from": "grave_crow", "name": "Witness", "tier": 2, "level_cap": 35,
+    "description": "It saw you do it. It has told the children, and they have told everybody.",
+    "symbol": "w", "slayer_title": "Who Has an Alibi", "skills": ["one_eye_on_you", "sorry_for_your_loss", "it_was_that_one"], "drops": { "crow_feather": 3, "mana_crystal": 0.5 },
+    "attributes": { "strength": 22, "endurance": 22, "agility": 28, "magic": 17, "mind": 34, "spirit": 24 },
+    "speed": 5.0, "sight": 17, "max_energy": 150, "hunger_per_day": 14, "body_energy": 55, "lifespan_days": 1300,
+    "diet": { "prey": { "goblin": 0.3, "fox": 0.4, "spider": 0.3 } },
+    "starts_on": { "Catacombs": 1, "Silk Cathedral": 1 }
+  },
+  {
+    "id": "crow_treasurer", "copy_from": "button_crow", "name": "Crow Treasurer", "tier": 2, "level_cap": 35,
+    "description": "Everything in the pile has a number. You have one too, but it is not in the pile yet.",
+    "symbol": "t", "slayer_title": "Auditor", "skills": ["one_eye_on_you", "deep_pockets", "small_change"], "drops": { "crow_feather": 2.5, "gold_nugget": 0.6, "iron_ore": 1.5 },
+    "attributes": { "strength": 19, "endurance": 21, "agility": 27, "magic": 15, "mind": 40, "spirit": 20 },
+    "speed": 4.9, "sight": 16, "max_energy": 140, "hunger_per_day": 13, "body_energy": 50, "lifespan_days": 1500,
+    "diet": { "prey": { "fox": 0.4, "goblin": 0.2 } },
+    "starts_on": { "Storm Rift": 1, "Iron Barrows": 1 }
+  },
+  {
+    "id": "crow_high_judge", "copy_from": "crow_witness", "name": "High Judge of Crows", "tier": 3, "level_cap": 50,
+    "description": "The court has already met. You may hear the result now.",
+    "symbol": "J", "slayer_title": "Acquitted", "skills": ["one_eye_on_you", "it_was_that_one", "the_court_rises", "guilty"], "drops": { "crow_feather": 7, "mana_crystal": 3 },
+    "attributes": { "strength": 42, "endurance": 46, "agility": 40, "magic": 54, "mind": 70, "spirit": 56 },
+    "speed": 4.7, "sight": 19, "max_energy": 230, "hunger_per_day": 19, "body_energy": 95, "lifespan_days": 9000,
+    "diet": { "prey": { "orc": 0.3, "people": 0.3, "wolf": 0.4 } },
+    "starts_on": { "Throne of Shadows": 1 }
+  },
+  {
+    "id": "crow_in_the_kings_coat", "copy_from": "crow_treasurer", "name": "Crow in the King's Coat", "tier": 3, "level_cap": 50,
+    "description": "There used to be a king in that coat. Nobody has asked for him.",
+    "symbol": "C", "slayer_title": "Tailor", "skills": ["one_eye_on_you", "deep_pockets", "small_change", "the_court_rises"], "drops": { "crow_feather": 6, "gold_nugget": 3, "mana_crystal": 2 },
+    "attributes": { "strength": 48, "endurance": 54, "agility": 42, "magic": 34, "mind": 66, "spirit": 46 },
+    "speed": 4.4, "sight": 18, "max_energy": 240, "hunger_per_day": 20, "body_energy": 110, "lifespan_days": 9000,
+    "diet": { "prey": { "orc": 0.3, "people": 0.25 } },
+    "starts_on": { "Iron Barrows": 1 }
+  },
+  {
+    "id": "majesty_in_black", "only_one": true, "copy_from": "crow_high_judge", "name": "Majesty in Black", "tier": 4, "level_cap": 75, "uses_items": true,
+    "description": "Has never forgotten a face. The best ones are in a drawer.",
+    "symbol": "M", "slayer_title": "The Forgotten", "skills": ["one_eye_on_you", "it_was_that_one", "deep_pockets", "the_court_rises", "guilty", "every_roof_every_window"], "drops": { "crow_feather": 20, "gold_nugget": 5, "mana_crystal": 7 },
+    "attributes": { "strength": 82, "endurance": 92, "agility": 76, "magic": 96, "mind": 134, "spirit": 102 },
+    "speed": 5.2, "sight": 24, "max_energy": 400, "hunger_per_day": 28, "body_energy": 180, "lifespan_days": 120000,
+    "starts_on": { "The Root of Everything": 1 }
+  }
+]

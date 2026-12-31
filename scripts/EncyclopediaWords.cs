@@ -31,13 +31,28 @@ public static class EncyclopediaWords
 
     public static string Upper(string s) => s == "" ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
+    /// <summary>What a spell does, in one sentence.</summary>
+    public static string Spell(ActiveDef a, Content content)
+    {
+        string element = a.Element == Element.None ? "" : $"{Plain(a.Element.ToString())} ";
+        string Kinds(IEnumerable<string> ids) => List(ids.Select(id => Plural((content.Species.Find(s => s.Id == id)?.Name ?? Plain(id)).ToLowerInvariant())), "or");
+        return a.Kind switch
+        {
+            ActiveKind.Bolt => $"Throws a {element}bolt at an enemy up to {a.Range} tiles away. Base power {Num(a.Power)}, more with magic and skill level.",
+            ActiveKind.Blast => $"A burst of {(element == "" ? "force" : element.Trim())} up to {a.Range} tiles away, which hits everyone within {Of(a.Radius, "tile", "tiles")} of the target. Base power {Num(a.Power)}.",
+            ActiveKind.Heal => $"Heals itself or its kin within {a.Range} tiles. Base power {Num(a.Power)}, more with magic and skill level.",
+            ActiveKind.Ward => $"A shield of {(element == "" ? "mana" : element.Trim())} that takes {Num(a.Power)} damage and more, for itself or a friend within {a.Range} tiles.",
+            ActiveKind.RaiseDead => $"Raises a corpse within {a.Range} tiles as an undead servant.",
+            ActiveKind.Summon => $"Calls {Kinds(a.Summons)} for {Of(a.Days, "day", "days")}. The higher the skill, the stronger the one who comes.",
+            ActiveKind.Tame => $"Can win over {(a.Tames.Count == 0 ? "wild creatures" : Kinds(a.Tames))} within {a.Range} tiles.",
+            _ => $"{Upper(Plain(a.Kind.ToString()))}, reaches {a.Range} tiles, power {Num(a.Power)}.",
+        };
+    }
+
     public static string Plural(string name)
     {
         if (name == "" || name is "people" or "undead" || name.EndsWith('s')) return name;
-        if (name.EndsWith("elf")) return name[..^1] + "ves";
-        if (name.EndsWith('y') && name.Length > 1 && !"aeiou".Contains(name[^2])) return name[..^1] + "ies";
-        if (name.EndsWith("man")) return name == "human" ? "humans" : name[..^2] + "en";
-        return name.EndsWith("ch") || name.EndsWith("sh") || name.EndsWith('x') ? name + "es" : name + "s";
+        return IsekaiSim.TextTools.Plural(name);
     }
 
     public static string List(IEnumerable<string> parts, string last = "and")

@@ -1,0 +1,188 @@
+[
+  // Dungeons with a character of their own. Everything that is not said here is as in dungeon.json.
+  {
+    "id": "catacombs",
+    "copy_from": "dungeon",
+    "name": "The Long Sleep",
+    "description": "A city of the dead below a small, careful town. Nobody who falls here stays down for long, and the slimes have a lot to do.",
+    "places_per_floor": 3,
+    "place_tastes": {"bone_chapel": 5, "battlefield": 4, "hungry_altar": 3, "wall_of_names": 3, "tally_wall": 2, "lamp_garden": 0.4, "truce_stone": 0.5},
+    "undead": {"natural_chance": 0.05, "natural_min_mana": 0.6, "dungeon_will": 0.7, "dungeon_limit": 60, "dungeon_strength": 1.5, "most_undead": 160, "fresh": "zombie", "bones": "skeleton"},
+    "mana_kinds": {"dark": 5, "pure": 2, "light": 1, "earth": 1},
+    "floors": [
+      {"name": "Surface", "town": true, "base_mana": 0.2, "ley_lines": 0, "burrows": 0, "moss_growth": 0},
+      {"name": "The Quiet Rows", "base_mana": 0.35, "ley_lines": 9, "moss_growth": 1.2, "biomes": ["bone", "moss", "cave"], "monster_level": 1, "start_counts": {"rat": 90, "slime": 22, "rabbit": 20, "bat": 10, "goblin": 8, "beetle": 6, "moth_larva": 8, "grave_crow": 0, "cellar_crow": 8, "skeleton": 2}},
+      {"name": "Halls of Farewell", "base_mana": 0.42, "ley_lines": 9, "moss_growth": 1.0, "biomes": ["ruins", "bone", "moss"], "monster_level": 2, "start_counts": {"rat": 60, "slime": 18, "goblin": 10, "spider": 8, "skeleton": 4, "zombie": 3, "living_armor": 2, "cellar_crow": 6, "moth_larva": 8, "rabbit": 16}},
+      {"name": "The Family Vaults", "base_mana": 0.48, "ley_lines": 10, "moss_growth": 0.9, "biomes": ["bone", "ruins", "silk"], "monster_level": 4, "start_counts": {"rat": 50, "slime": 14, "spider": 10, "bat": 10, "skeleton_knight": 2, "skeleton": 5, "wraith": 1, "mimic": 3, "left_shadow": 4, "gargling": 5, "rabbit": 12}},
+      {"name": "The Weeping Hall", "base_mana": 0.55, "ley_lines": 11, "moss_growth": 1.0, "biomes": ["water", "bone", "fungal"], "monster_level": 5, "start_counts": {"rat": 44, "slime": 18, "mana_slime": 3, "bat": 8, "zombie": 6, "wraith": 2, "seedling": 8, "puddle_frog": 14, "wisp": 4, "rabbit": 10}},
+      {"name": "Field of Ribs", "base_mana": 0.62, "ley_lines": 12, "moss_growth": 0.8, "biomes": ["bone", "rot", "sand"], "monster_level": 6, "start_counts": {"rat": 40, "slime": 12, "centipede": 6, "skeleton": 8, "skeleton_knight": 3, "death_knight": 1, "bat": 8, "imp": 3, "lesser_angel": 3, "rabbit": 10}}
+    ],
+    "deeper_floors": [
+      {"name": "The Restless Quarter", "base_mana": 0.68, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["ruins", "bone", "shelves"], "monster_level": 8, "start_counts": {"rat": 36, "slime": 12, "mimic": 3, "haunted_armor": 2, "left_shadow": 5, "long_shadow": 2, "skeleton_knight": 4, "wraith": 3, "gargoyle": 2, "rabbit": 10}},
+      {"name": "Choir of Bones", "base_mana": 0.74, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["bone", "silk", "void"], "monster_level": 10, "start_counts": {"rat": 34, "slime": 12, "spider": 10, "web_weaver": 2, "wraith": 4, "death_knight": 2, "lich": 1, "moth_larva": 12, "skull_moth": 2}},
+      {"name": "The Unlit Cathedral", "base_mana": 0.8, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["void", "ruins", "bone"], "monster_level": 13, "start_counts": {"rat": 30, "slime": 10, "lesser_angel": 5, "angel": 2, "fallen_angel": 1, "imp": 5, "fiend": 2, "abhorrent": 2, "second_shadow": 2, "gargoyle": 3}},
+      {"name": "House of the Count", "base_mana": 0.88, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["shelves", "ruins", "bone"], "monster_level": 16, "start_counts": {"rat": 30, "slime": 10, "mimic": 4, "treasure_horror": 1, "cursed_champion": 2, "death_knight": 3, "lich": 1, "grave_crow": 3, "cellar_crow": 8}},
+      {"name": "The Second Sunset", "base_mana": 0.95, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["void", "bone", "ember"], "monster_level": 20, "start_counts": {"rat": 30, "slime": 10, "imp": 6, "horned_demon": 2, "greater_demon": 1, "dread_lord": 1, "lich": 2, "wraith": 6, "archangel": 1}},
+      {"name": "Everybody's Grave", "base_mana": 1.05, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["bone", "void", "rot"], "monster_level": 26, "start_counts": {"rat": 34, "slime": 12, "abomination": 1, "primordial_slime": 1, "bone_dragon": 1, "dread_lord": 2, "crypt_sovereign": 1, "wraith": 8, "skeleton_knight": 8}}
+    ]
+  },
+  {
+    "id": "hive",
+    "copy_from": "dungeon",
+    "name": "The Hum",
+    "description": "Wax, silk and six legs. The town above sells honey and does not say where it comes from.",
+    "places_per_floor": 2,
+    "max_colonies": 10,
+    "place_tastes": {"cocoon_hall": 5, "lamp_garden": 3, "nursery": 3, "mushroom_ring": 2, "sunken_library": 0.4},
+    "floors": [
+      {"name": "Surface", "town": true, "base_mana": 0.2, "ley_lines": 0, "burrows": 0, "moss_growth": 0},
+      {"name": "Clover Caves", "base_mana": 0.35, "ley_lines": 9, "moss_growth": 1.4, "biomes": ["moss", "hive", "cave"], "monster_level": 1, "start_counts": {"beetle": 20, "moth_larva": 22, "rabbit": 22, "rat": 36, "wasp_queen": 1, "slime": 8, "seedling": 12, "mantis": 3, "cellar_crow": 5}},
+      {"name": "Ant Warrens", "base_mana": 0.42, "ley_lines": 9, "moss_growth": 1.1, "biomes": ["cave", "sand", "hive"], "monster_level": 3, "start_counts": {"ant_queen": 2, "beetle": 16, "centipede": 6, "rat": 40, "moth_larva": 12, "rabbit": 14, "spider": 6, "slime": 6, "rock_lizard": 6}},
+      {"name": "The Paper Halls", "base_mana": 0.48, "ley_lines": 10, "moss_growth": 1.0, "biomes": ["hive", "silk", "fungal"], "monster_level": 4, "start_counts": {"wasp_queen": 2, "moth_larva": 18, "spider": 12, "beetle": 14, "mantis": 4, "rat": 30, "rabbit": 10, "seedling": 10}},
+      {"name": "Silk Hollows", "base_mana": 0.55, "ley_lines": 11, "moss_growth": 1.0, "biomes": ["silk", "fungal", "hive"], "monster_level": 6, "start_counts": {"spider": 16, "web_weaver": 3, "moth_larva": 24, "lantern_moth": 3, "beetle": 14, "centipede": 6, "rat": 26, "slime": 8}},
+      {"name": "The Wax Quarter", "base_mana": 0.62, "ley_lines": 12, "moss_growth": 1.1, "biomes": ["hive", "gardens", "jungle"], "monster_level": 7, "start_counts": {"ant_queen": 1, "wasp_queen": 1, "hornet": 3, "bombardier": 4, "beetle": 14, "mantis": 5, "blade_mantis": 1, "moth_larva": 14, "rabbit": 16, "pixie": 6}}
+    ],
+    "deeper_floors": [
+      {"name": "The Humming Dark", "base_mana": 0.68, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["hive", "void", "silk"], "monster_level": 9, "start_counts": {"wasp_queen": 1, "spider": 12, "huntsman_spider": 2, "dream_moth": 1, "centipede": 8, "venom_centipede": 2, "moth_larva": 16, "beetle": 14, "rat": 24}},
+      {"name": "Mandible Market", "base_mana": 0.75, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["sand", "hive", "ruins"], "monster_level": 11, "start_counts": {"ant_queen": 2, "centipede": 8, "tunnel_centipede": 2, "rune_scarab": 3, "beetle": 16, "rat": 26, "goblin": 8, "mimic": 2}},
+      {"name": "Garden of Wings", "base_mana": 0.82, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["gardens", "jungle", "hive"], "monster_level": 14, "start_counts": {"moth_larva": 20, "moon_moth": 1, "silk_moth": 3, "mantis": 6, "ghost_mantis": 1, "blossom_mantis": 2, "rabbit": 18, "wasp_queen": 1, "petal_courtier": 2, "pixie": 6}},
+      {"name": "The Loom", "base_mana": 0.9, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["silk", "shelves", "void"], "monster_level": 17, "start_counts": {"spider": 14, "grey_widow": 2, "veil_spider": 2, "brood_mother": 2, "arachne": 1, "moth_larva": 18, "beetle": 12, "rat": 24}},
+      {"name": "Feeler Parliament", "base_mana": 0.98, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["hive", "works", "ember"], "monster_level": 21, "start_counts": {"ant_queen": 2, "wasp_queen": 1, "hornet_knight": 2, "red_harvester": 1, "hundred_blades": 1, "beetle": 18, "moth_larva": 14, "rat": 24}},
+      {"name": "The First Egg", "base_mana": 1.08, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["hive", "gardens", "crystal"], "monster_level": 28, "start_counts": {"ant_queen": 1, "wasp_queen": 1, "sky_tyrant": 1, "sun_roller": 1, "abyss_centipede": 1, "dream_moth": 2, "mantis_saint": 1, "beetle": 20, "moth_larva": 20, "rabbit": 16}}
+    ]
+  },
+  {
+    "id": "frost",
+    "copy_from": "dungeon",
+    "name": "Winter Below",
+    "description": "Cold, wide and very quiet. Everything here is either fur or teeth, and the best are both.",
+    "places_per_floor": 2,
+    "place_tastes": {"warm_spring": 5, "star_window": 3, "singing_cave": 2, "mirror_hall": 2, "nursery": 2},
+    "mana_kinds": {"water": 4, "wind": 3, "light": 1.5, "pure": 2},
+    "floors": [
+      {"name": "Surface", "town": true, "base_mana": 0.2, "ley_lines": 0, "burrows": 0, "moss_growth": 0},
+      {"name": "First Snow", "base_mana": 0.35, "ley_lines": 9, "moss_growth": 1.3, "biomes": ["frost", "moss", "cave"], "monster_level": 1, "start_counts": {"rabbit": 40, "deer": 16, "rat": 40, "wolf": 5, "fox": 4, "boar": 6, "slime": 6, "bat": 6, "moth_larva": 8}},
+      {"name": "The White Pasture", "base_mana": 0.42, "ley_lines": 9, "moss_growth": 1.2, "biomes": ["frost", "water", "moss"], "monster_level": 3, "start_counts": {"rabbit": 34, "deer": 20, "wolf": 8, "bear": 3, "fox": 4, "rat": 30, "boar": 8, "pebble_turtle": 8, "slime": 6}},
+      {"name": "Icicle Halls", "base_mana": 0.48, "ley_lines": 10, "moss_growth": 1.1, "biomes": ["frost", "crystal", "ruins"], "monster_level": 4, "start_counts": {"rabbit": 26, "deer": 14, "wolf": 8, "bear": 4, "goblin": 12, "rat": 34, "stone_golem": 1, "wisp": 4, "elemental_mote": 3}},
+      {"name": "The Long Lake", "base_mana": 0.55, "ley_lines": 11, "moss_growth": 1.1, "biomes": ["water", "frost", "crystal"], "monster_level": 5, "start_counts": {"puddle_frog": 14, "pebble_turtle": 10, "slime": 12, "rabbit": 20, "deer": 12, "wolf": 6, "dire_wolf": 1, "drift_bell": 6, "rat": 24}},
+      {"name": "Wolf Court", "base_mana": 0.62, "ley_lines": 12, "moss_growth": 1.1, "biomes": ["frost", "storm", "cave"], "monster_level": 7, "start_counts": {"wolf": 12, "dire_wolf": 2, "winter_wolf": 1, "deer": 20, "rabbit": 28, "bear": 5, "rat": 26, "orc": 6, "wyrmling": 2}}
+    ],
+    "deeper_floors": [
+      {"name": "Blue Ice", "base_mana": 0.68, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["frost", "crystal", "water"], "monster_level": 9, "start_counts": {"deer": 18, "rabbit": 24, "bear": 4, "cave_bear": 1, "winter_wolf": 2, "wisp": 4, "elemental": 2, "wyrmling": 3, "drake": 1, "rat": 22}},
+      {"name": "The Howling", "base_mana": 0.75, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["storm", "frost", "cloudsea"], "monster_level": 12, "start_counts": {"wolf": 12, "alpha_wolf": 1, "night_stalker": 1, "deer": 18, "rabbit": 24, "bat": 10, "cellar_crow": 8, "wyvern": 1, "rat": 20}},
+      {"name": "Hall of Breath", "base_mana": 0.82, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["frost", "ruins", "crystal"], "monster_level": 15, "start_counts": {"bear": 6, "armored_bear": 1, "orc": 10, "orc_raider": 2, "deer": 18, "rabbit": 24, "stone_golem": 2, "crystal_golem": 1, "rat": 22}},
+      {"name": "The Last Hearth", "base_mana": 0.9, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["ember", "frost", "cave"], "monster_level": 18, "start_counts": {"wyrmling": 3, "drake": 2, "hellhound": 2, "deer": 18, "rabbit": 24, "wolf": 8, "winter_wolf": 3, "crystal_stag": 2, "rat": 20}},
+      {"name": "Where Winter Sleeps", "base_mana": 0.98, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["frost", "void", "crystal"], "monster_level": 23, "start_counts": {"old_winter": 1, "winter_wolf": 5, "alpha_wolf": 2, "pale_hart": 2, "deer": 20, "rabbit": 30, "greater_elemental": 2, "true_dragon": 1, "rat": 20}},
+      {"name": "Never Thaw", "base_mana": 1.08, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["frost", "cloudsea", "crystal"], "monster_level": 30, "start_counts": {"thunderpaw": 1, "den_mother": 1, "mountain_king_bear": 1, "elder_dragon": 1, "deer": 24, "rabbit": 34, "winter_wolf": 6, "bear": 6, "rat": 20}}
+    ]
+  },
+  {
+    "id": "ember",
+    "copy_from": "dungeon",
+    "name": "The Furnace",
+    "description": "Somewhere below, a fire has been burning since before there was wood. Demons and dragons share it, badly.",
+    "places_per_floor": 2,
+    "place_tastes": {"cold_forge": 4, "hungry_altar": 3, "old_arena": 3, "doormat": 4, "warm_spring": 0.5},
+    "mana_kinds": {"fire": 6, "earth": 3, "dark": 1, "pure": 2},
+    "floors": [
+      {"name": "Surface", "town": true, "base_mana": 0.2, "ley_lines": 0, "burrows": 0, "moss_growth": 0},
+      {"name": "Warm Stones", "base_mana": 0.35, "ley_lines": 9, "moss_growth": 1.3, "biomes": ["cave", "sand", "moss"], "monster_level": 1, "start_counts": {"rat": 80, "rabbit": 26, "slime": 8, "beetle": 10, "rock_lizard": 10, "goblin": 10, "boar": 8, "centipede": 3, "kobold": 8}},
+      {"name": "Cinder Tunnels", "base_mana": 0.42, "ley_lines": 9, "moss_growth": 1.1, "biomes": ["sand", "cave", "ember"], "monster_level": 3, "start_counts": {"rat": 60, "kobold": 14, "goblin": 8, "rock_lizard": 10, "bootlace_snake": 6, "beetle": 10, "rabbit": 18, "centipede": 5, "imp": 2}},
+      {"name": "The Old Forges", "base_mana": 0.48, "ley_lines": 10, "moss_growth": 1.0, "biomes": ["works", "ruins", "ember"], "monster_level": 4, "start_counts": {"kobold": 14, "kobold_digger": 2, "clay_golem": 2, "stone_golem": 1, "living_armor": 3, "rat": 44, "rabbit": 14, "goblin": 10, "orc": 6, "mimic": 2}},
+      {"name": "Ember Fields", "base_mana": 0.55, "ley_lines": 11, "moss_growth": 0.9, "biomes": ["ember", "sand", "cave"], "monster_level": 6, "start_counts": {"imp": 6, "fiend": 1, "hellhound": 1, "wyrmling": 4, "elemental_mote": 4, "rat": 40, "rabbit": 14, "boar": 10, "ember_boar": 2, "hearth_adder": 2}},
+      {"name": "Dragon Kindergarten", "base_mana": 0.62, "ley_lines": 12, "moss_growth": 1.0, "biomes": ["ember", "crystal", "ruins"], "monster_level": 7, "start_counts": {"wyrmling": 8, "drake": 2, "kobold": 12, "orc": 8, "orc_raider": 1, "rat": 40, "boar": 12, "rabbit": 16, "deer": 8}}
+    ],
+    "deeper_floors": [
+      {"name": "The Argument Below", "base_mana": 0.68, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["ember", "ruins", "sand"], "monster_level": 9, "start_counts": {"imp": 8, "fiend": 2, "succubus": 1, "orc": 10, "orc_shaman": 1, "lesser_angel": 3, "rat": 36, "boar": 12, "rabbit": 14}},
+      {"name": "Slag River", "base_mana": 0.75, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["ember", "works", "rot"], "monster_level": 12, "start_counts": {"elemental": 3, "slime": 10, "hellhound": 2, "imp": 6, "bombardier": 4, "iron_golem": 1, "rat": 34, "boar": 12, "rabbit": 12}},
+      {"name": "Court of Horns", "base_mana": 0.82, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["ember", "void", "ruins"], "monster_level": 15, "start_counts": {"imp": 8, "horned_demon": 2, "nightmare": 1, "orc": 10, "orc_berserker": 1, "rat": 34, "boar": 12, "rabbit": 12, "wyrmling": 3}},
+      {"name": "The Hoard", "base_mana": 0.9, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["sand", "ruins", "ember"], "monster_level": 18, "start_counts": {"true_dragon": 1, "drake": 3, "wyrmling": 6, "kobold": 12, "paper_dragon": 1, "mimic": 4, "treasure_horror": 1, "rat": 34, "boar": 12, "deer": 12}},
+      {"name": "Where Doors Are Made", "base_mana": 0.98, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["works", "ember", "void"], "monster_level": 23, "start_counts": {"greater_demon": 1, "horned_demon": 3, "imp": 8, "iron_golem": 2, "ancient_guardian": 1, "rat": 34, "boar": 14, "rabbit": 14}},
+      {"name": "The Pilot Light", "base_mana": 1.1, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["ember", "crystal", "void"], "monster_level": 30, "start_counts": {"elder_dragon": 1, "archdemon": 1, "greater_elemental": 3, "elemental_prince": 1, "imp": 8, "wyrmling": 6, "rat": 36, "boar": 16, "deer": 14}}
+    ]
+  },
+  {
+    "id": "drowned",
+    "copy_from": "dungeon",
+    "name": "The Drowned Street",
+    "description": "There was a second town here once, below the first. The water came slowly, and most people had time to pack.",
+    "places_per_floor": 2.6,
+    "place_tastes": {"wishing_well": 4, "warm_spring": 2, "sunken_library": 3, "forgotten_vault": 2, "waiting_room": 2},
+    "mana_kinds": {"water": 7, "light": 1, "dark": 1, "pure": 2},
+    "floors": [
+      {"name": "Surface", "town": true, "base_mana": 0.2, "ley_lines": 0, "burrows": 0, "moss_growth": 0},
+      {"name": "Puddle Lane", "base_mana": 0.35, "ley_lines": 9, "moss_growth": 1.3, "biomes": ["water", "moss", "cave"], "monster_level": 1, "start_counts": {"puddle_frog": 22, "slime": 14, "rat": 60, "rabbit": 20, "pebble_turtle": 10, "moth_larva": 8, "bat": 6, "seedling": 6, "bootlace_snake": 4}},
+      {"name": "The Wet Market", "base_mana": 0.42, "ley_lines": 9, "moss_growth": 1.1, "biomes": ["ruins", "water", "fungal"], "monster_level": 3, "start_counts": {"puddle_frog": 18, "slime": 12, "rat": 50, "goblin": 12, "mimic": 3, "bootlace_snake": 6, "pebble_turtle": 8, "rabbit": 14, "drift_bell": 5}},
+      {"name": "Lantern Canal", "base_mana": 0.48, "ley_lines": 10, "moss_growth": 1.1, "biomes": ["water", "ruins", "crystal"], "monster_level": 4, "start_counts": {"drift_bell": 10, "slime": 14, "mana_slime": 2, "puddle_frog": 14, "wisp": 5, "rat": 36, "goblin": 8, "spider": 6, "rabbit": 12}},
+      {"name": "Upside-Down Belfry", "base_mana": 0.55, "ley_lines": 11, "moss_growth": 1.0, "biomes": ["ruins", "water", "shelves"], "monster_level": 6, "start_counts": {"gargling": 8, "gargoyle": 1, "cellar_crow": 8, "bat": 8, "drift_bell": 8, "slime": 12, "puddle_frog": 12, "rat": 32, "left_shadow": 3, "rabbit": 12}},
+      {"name": "The Deep Quarter", "base_mana": 0.62, "ley_lines": 12, "moss_growth": 1.0, "biomes": ["water", "sand", "ruins"], "monster_level": 7, "start_counts": {"slime": 16, "mana_slime": 4, "corrosive_ooze": 1, "pebble_turtle": 12, "mossback": 2, "puddle_frog": 16, "tongue_toad": 2, "knot_python": 1, "bootlace_snake": 6, "rat": 30, "deer": 8}}
+    ],
+    "deeper_floors": [
+      {"name": "Garden of the Tide", "base_mana": 0.68, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["gardens", "water", "moss"], "monster_level": 9, "start_counts": {"drift_bell": 10, "nettle_veil": 2, "puddle_frog": 16, "pixie": 6, "slime": 12, "rabbit": 18, "deer": 10, "seedling": 10, "pebble_turtle": 8}},
+      {"name": "The Pump Room", "base_mana": 0.75, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["works", "water", "rot"], "monster_level": 12, "start_counts": {"slime": 16, "corrosive_ooze": 2, "clay_golem": 2, "goblin": 10, "rat": 36, "puddle_frog": 16, "bitter_toad": 2, "grumbling_snapper": 2, "rabbit": 12}},
+      {"name": "Library of Ink", "base_mana": 0.82, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["shelves", "water", "void"], "monster_level": 15, "start_counts": {"mimic": 4, "moth_larva": 14, "left_shadow": 5, "long_shadow": 2, "wisp": 5, "slime": 12, "puddle_frog": 14, "rat": 30, "reading_lamp": 2}},
+      {"name": "The Quiet Harbour", "base_mana": 0.9, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["water", "crystal", "bone"], "monster_level": 18, "start_counts": {"slime": 16, "crystal_slime": 3, "drift_bell": 12, "low_moon": 1, "old_grudge": 1, "skull_crab": 4, "puddle_frog": 16, "choirmaster": 1, "rat": 28, "deer": 10}},
+      {"name": "What the Tide Kept", "base_mana": 0.98, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["rot", "water", "ruins"], "monster_level": 23, "start_counts": {"devouring_sea": 1, "corrosive_ooze": 3, "abomination": 1, "treasure_horror": 1, "mimic": 4, "slime": 14, "puddle_frog": 18, "rat": 30, "deer": 10}},
+      {"name": "Sea Without a Shore", "base_mana": 1.1, "ley_lines": 12, "moss_growth": 0.9, "biomes": ["water", "sand", "cloudsea"], "monster_level": 30, "start_counts": {"old_pond": 1, "borrowed_sky": 1, "wandering_valley": 1, "keep_crab": 1, "greater_elemental": 2, "slime": 16, "puddle_frog": 20, "pebble_turtle": 12, "deer": 14, "rat": 26}}
+    ]
+  },
+  {
+    "id": "shaft",
+    "copy_from": "dungeon",
+    "name": "The Narrow Shaft",
+    "description": "Small floors, and very many of them. Everybody meets everybody here, sooner than they would like.",
+    "width": 72,
+    "height": 48,
+    "places_per_floor": 1.3,
+    "floors": [
+      {"name": "Surface", "town": true, "base_mana": 0.2, "ley_lines": 0, "burrows": 0, "moss_growth": 0},
+      {"name": "First Ledge", "base_mana": 0.35, "ley_lines": 5, "moss_growth": 1.3, "biomes": ["moss", "cave"], "monster_level": 1, "start_counts": {"rat": 40, "rabbit": 14, "slime": 6, "goblin": 6, "bat": 4, "beetle": 4, "moth_larva": 5}},
+      {"name": "Second Ledge", "base_mana": 0.38, "ley_lines": 5, "moss_growth": 1.2, "biomes": ["cave", "moss", "fungal"], "monster_level": 2, "start_counts": {"rat": 34, "rabbit": 10, "slime": 5, "spider": 4, "goblin": 6, "fox": 2, "boar": 4, "beetle": 4}},
+      {"name": "The Landing", "base_mana": 0.42, "ley_lines": 5, "moss_growth": 1.1, "biomes": ["ruins", "cave"], "monster_level": 3, "start_counts": {"rat": 30, "rabbit": 10, "goblin": 8, "hobgoblin": 1, "mimic": 2, "wolf": 3, "kobold": 6, "moth_larva": 5}},
+      {"name": "The Wet Bit", "base_mana": 0.46, "ley_lines": 6, "moss_growth": 1.2, "biomes": ["water", "moss"], "monster_level": 3, "start_counts": {"puddle_frog": 10, "slime": 8, "rat": 22, "rabbit": 10, "pebble_turtle": 5, "seedling": 5, "wisp": 2}},
+      {"name": "Where the Rope Ends", "base_mana": 0.5, "ley_lines": 6, "moss_growth": 1.1, "biomes": ["cave", "sand"], "monster_level": 4, "start_counts": {"rat": 28, "rabbit": 10, "centipede": 4, "beetle": 8, "rock_lizard": 6, "orc": 4, "wolf": 3, "deer": 5}},
+      {"name": "The Draughty Floor", "base_mana": 0.54, "ley_lines": 6, "moss_growth": 1.1, "biomes": ["storm", "cave"], "monster_level": 5, "start_counts": {"bat": 8, "cellar_crow": 6, "rat": 26, "rabbit": 12, "deer": 6, "wolf": 4, "lesser_angel": 2}},
+      {"name": "Halfway, They Say", "base_mana": 0.58, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["ruins", "bone"], "monster_level": 6, "start_counts": {"rat": 26, "rabbit": 10, "orc": 5, "skeleton": 3, "spider": 5, "living_armor": 2, "left_shadow": 3, "deer": 5}},
+      {"name": "Halfway, This Time", "base_mana": 0.62, "ley_lines": 6, "moss_growth": 1.1, "biomes": ["fungal", "silk"], "monster_level": 7, "start_counts": {"rat": 24, "moth_larva": 10, "spider": 7, "seedling": 6, "mantis": 2, "rabbit": 10, "boar": 6, "pixie": 4}}
+    ],
+    "deeper_floors": [
+      {"name": "The Warm Ledge", "base_mana": 0.66, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["ember", "sand"], "monster_level": 8, "start_counts": {"rat": 24, "boar": 8, "imp": 3, "wyrmling": 2, "kobold": 6, "rabbit": 10}},
+      {"name": "The Cold Ledge", "base_mana": 0.7, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["frost", "crystal"], "monster_level": 9, "start_counts": {"rabbit": 16, "deer": 10, "wolf": 5, "bear": 2, "wisp": 2, "rat": 18}},
+      {"name": "Six Walls", "base_mana": 0.74, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["hive", "silk"], "monster_level": 10, "start_counts": {"wasp_queen": 1, "beetle": 10, "moth_larva": 10, "spider": 5, "rat": 20, "rabbit": 10}},
+      {"name": "The Shelf", "base_mana": 0.78, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["shelves", "ruins"], "monster_level": 11, "start_counts": {"mimic": 2, "moth_larva": 10, "left_shadow": 3, "rat": 24, "goblin": 6, "spider": 4, "rabbit": 10}},
+      {"name": "Somebody's Cellar", "base_mana": 0.82, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["ruins", "works"], "monster_level": 13, "start_counts": {"goblin": 8, "kobold": 8, "stone_golem": 1, "orc": 6, "rat": 24, "boar": 8, "rabbit": 8, "mimic": 2}},
+      {"name": "The Glass Step", "base_mana": 0.86, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["crystal", "water"], "monster_level": 14, "start_counts": {"wisp": 3, "spirit": 1, "slime": 8, "crystal_slime": 1, "drift_bell": 6, "rabbit": 12, "deer": 8, "rat": 18}},
+      {"name": "The Red Step", "base_mana": 0.9, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["ember", "rot"], "monster_level": 16, "start_counts": {"imp": 5, "horned_demon": 1, "hellhound": 1, "rat": 26, "boar": 10, "slime": 6, "rabbit": 8}},
+      {"name": "The Missing Step", "base_mana": 0.94, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["void", "cloudsea"], "monster_level": 18, "start_counts": {"left_shadow": 4, "second_shadow": 1, "bat": 8, "cellar_crow": 6, "rat": 24, "rabbit": 12, "deer": 8, "wraith": 2}},
+      {"name": "Garden on the Wall", "base_mana": 0.98, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["gardens", "jungle"], "monster_level": 20, "start_counts": {"seedling": 10, "treant": 1, "mantis": 3, "rabbit": 16, "deer": 10, "pixie": 5, "moth_larva": 8, "rat": 16}},
+      {"name": "Next to Last", "base_mana": 1.02, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["bone", "void"], "monster_level": 23, "start_counts": {"death_knight": 1, "lich": 1, "skeleton": 4, "rat": 26, "slime": 8, "spider": 5, "rabbit": 10}},
+      {"name": "Next to Last, Again", "base_mana": 1.06, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["crystal", "ember"], "monster_level": 26, "start_counts": {"true_dragon": 1, "drake": 1, "wyrmling": 3, "rat": 22, "boar": 10, "deer": 10, "rabbit": 10}},
+      {"name": "The Bottom", "base_mana": 1.12, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["void", "crystal", "moss"], "monster_level": 30, "start_counts": {"elder_dragon": 1, "greater_demon": 1, "spirit_lord": 1, "rat": 26, "rabbit": 16, "deer": 12, "slime": 8, "imp": 4}},
+      {"name": "Below the Bottom", "base_mana": 1.2, "ley_lines": 6, "moss_growth": 1.0, "biomes": ["moss", "cloudsea"], "monster_level": 36, "start_counts": {"rat": 34, "rabbit": 26, "slime": 10, "goblin": 10, "deer": 14, "bat": 8, "beetle": 8, "archangel": 1, "abomination": 1}}
+    ]
+  },
+  {
+    "id": "garden",
+    "copy_from": "dungeon",
+    "name": "The Kind Garden",
+    "description": "A dungeon that likes its visitors. Hunters are few, graves are fewer, and the moss is excellent. For quiet evenings.",
+    "places_per_floor": 3,
+    "place_tastes": {"truce_stone": 6, "lamp_garden": 5, "warm_spring": 4, "nursery": 4, "mushroom_ring": 3, "wishing_well": 3, "hungry_altar": 0, "battlefield": 0, "bone_chapel": 0.2, "old_arena": 0.3},
+    "undead": {"natural_chance": 0.001, "natural_min_mana": 1.4, "dungeon_will": 0, "fresh": "zombie", "bones": "skeleton"},
+    "mana_kinds": {"light": 3, "water": 3, "earth": 2, "wind": 2, "pure": 4},
+    "floors": [
+      {"name": "Surface", "town": true, "base_mana": 0.2, "ley_lines": 0, "burrows": 0, "moss_growth": 0},
+      {"name": "Clover Room", "base_mana": 0.38, "ley_lines": 10, "moss_growth": 1.6, "biomes": ["moss", "gardens", "cave"], "monster_level": 1, "start_counts": {"rabbit": 40, "rat": 40, "deer": 14, "moth_larva": 14, "beetle": 10, "seedling": 14, "slime": 8, "pixie": 6, "cellar_crow": 5, "fox": 1}},
+      {"name": "The Lily Halls", "base_mana": 0.45, "ley_lines": 10, "moss_growth": 1.5, "biomes": ["water", "gardens", "moss"], "monster_level": 2, "start_counts": {"puddle_frog": 20, "pebble_turtle": 12, "rabbit": 26, "deer": 12, "slime": 10, "drift_bell": 8, "wisp": 5, "rat": 26, "seedling": 10, "bootlace_snake": 2}},
+      {"name": "Under the Orchard", "base_mana": 0.52, "ley_lines": 11, "moss_growth": 1.5, "biomes": ["gardens", "jungle", "fungal"], "monster_level": 3, "start_counts": {"deer": 18, "rabbit": 26, "boar": 8, "pixie": 10, "seedling": 16, "treeling": 3, "moth_larva": 16, "mantis": 2, "rat": 24, "bear": 2}},
+      {"name": "The Humming Meadow", "base_mana": 0.58, "ley_lines": 11, "moss_growth": 1.5, "biomes": ["hive", "moss", "gardens"], "monster_level": 4, "start_counts": {"wasp_queen": 1, "beetle": 16, "moth_larva": 20, "rabbit": 26, "deer": 12, "spider": 3, "rat": 26, "slime": 8, "fox": 2}}
+    ],
+    "deeper_floors": [
+      {"name": "Glass Greenhouse", "base_mana": 0.66, "ley_lines": 12, "moss_growth": 1.4, "biomes": ["crystal", "gardens", "water"], "monster_level": 6, "start_counts": {"wisp": 6, "spirit": 1, "deer": 16, "crystal_stag": 1, "rabbit": 24, "slime": 8, "drift_bell": 8, "pixie": 8, "rat": 20, "fox": 2}},
+      {"name": "The Big Trees", "base_mana": 0.74, "ley_lines": 12, "moss_growth": 1.5, "biomes": ["jungle", "gardens", "moss"], "monster_level": 9, "start_counts": {"treant": 2, "treeling": 4, "seedling": 16, "deer": 18, "rabbit": 22, "bear": 3, "moss_bear": 1, "boar": 8, "rat": 20, "mantis": 2}},
+      {"name": "Sky Pasture", "base_mana": 0.84, "ley_lines": 12, "moss_growth": 1.4, "biomes": ["cloudsea", "gardens", "storm"], "monster_level": 12, "start_counts": {"cellar_crow": 10, "deer": 18, "rabbit": 26, "lesser_angel": 4, "angel": 1, "bat": 8, "drift_bell": 8, "rat": 18, "wolf": 3}},
+      {"name": "The Winter Room", "base_mana": 0.94, "ley_lines": 12, "moss_growth": 1.4, "biomes": ["frost", "gardens", "crystal"], "monster_level": 16, "start_counts": {"jade_hare": 1, "rabbit": 34, "deer": 22, "wolf": 4, "fox": 3, "pale_hart": 1, "wisp": 5, "rat": 16}},
+      {"name": "The Gardener's Shed", "base_mana": 1.06, "ley_lines": 12, "moss_growth": 1.5, "biomes": ["gardens", "moss", "void"], "monster_level": 22, "start_counts": {"elder_treant": 1, "fungal_lord": 1, "petal_courtier": 2, "pixie": 10, "deer": 22, "rabbit": 30, "slime": 10, "rat": 20, "wisp": 6}}
+    ]
+  }
+]

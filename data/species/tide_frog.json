@@ -1,0 +1,81 @@
+[
+  {
+    // Frogs and toads. There are very many of them, and nearly everybody is glad about that.
+    "id": "puddle_frog", "name": "Puddle Frog", "lineage": "frog", "family": "amphibian",
+    "description": "Sits. Thinks about a fly. Sits.",
+    "symbol": "f", "color": "#6fae5a", "name_list": "frog", "slayer_title": "Hush", "skills": ["sits_very_well"],
+    "attributes": { "strength": 2.5, "endurance": 3, "agility": 11, "magic": 1, "mind": 2, "spirit": 3 },
+    "speed": 2.6, "sight": 7, "reach": 2, "max_energy": 38, "hunger_per_day": 9, "body_energy": 16, "camouflage": 0.8, "uses_burrows": true, "social": 0.7, "can_rise": false,
+    "drops": { "frog_slime": 0.4 }, "maturity_days": 4, "lifespan_days": 90,
+    "starts_on": { "Moss Caves": 16, "Ant Warrens": 8, "Drowned Grotto": 26, "Crystal Depths": 8, "Fungal Forest": 16, "Sunken Sanctum": 16, "Lightless Jungle": 18, "Sea without a Shore": 34, "The Root of Everything": 16 },
+    "lives_in": ["water", "rot"],
+    "diet": { "moss": 0.9, "prey": { "insect": 0.4, "ant": 0.3, "moth": 0.6 } },
+    "hunted_by": { "wolf": 0.4, "goblin": 0.4, "orc": 0.4, "people": 0.15, "bear": 0.4, "boar": 0.2, "fox": 0.8, "spider": 0.8, "crow": 0.6, "bat": 0, "centipede": 0.7, "mantis": 0.7, "dragon": 0.4, "undead": 0.4, "demon": 0.4, "snapvine": 0.8, "strangler_vine": 0.7, "sporeling": 0.4, "wasp_soldier": 0.4, "ant_soldier": 0.4, "ant_vanguard": 0.4, "dire_rat": 0.5, "plague_rat": 0.5, "behemoth_rat": 0.4 },
+    "reproduction": { "mode": "birth", "litter_min": 3, "litter_max": 5, "gestation_days": 2, "cooldown_days": 13, "min_energy": 0.7, "crowd_limit": 4, "crowd_radius": 19 }
+  },
+  {
+    "id": "choir_frog", "copy_from": "puddle_frog", "name": "Choir Frog", "tier": 1, "offspring": "puddle_frog", "level_cap": 20,
+    "description": "Knows one note. It is holding it for the others.",
+    "symbol": "c", "slayer_title": "Who Asked for Quiet", "skills": ["sits_very_well", "the_one_note"], "drops": { "frog_slime": 0.8 },
+    "attributes": { "strength": 5, "endurance": 9, "agility": 13, "magic": 7, "mind": 8, "spirit": 13 },
+    "speed": 2.7, "sight": 9, "max_energy": 60, "hunger_per_day": 10, "body_energy": 24, "social": 1.0, "lifespan_days": 260
+  },
+  {
+    "id": "tongue_toad", "copy_from": "puddle_frog", "name": "Tongue Toad", "tier": 1, "offspring": "puddle_frog", "level_cap": 20, "reach": 4,
+    "description": "There was a fly over there. That is the end of the story about the fly.",
+    "symbol": "t", "slayer_title": "Flyfriend", "skills": ["sits_very_well", "and_gone"], "drops": { "frog_slime": 1 },
+    "attributes": { "strength": 10, "endurance": 11, "agility": 15, "magic": 2, "mind": 7, "spirit": 6 },
+    "speed": 2.2, "sight": 10, "max_energy": 80, "hunger_per_day": 11, "body_energy": 38, "social": 0.2, "lifespan_days": 300,
+    "diet": { "moss": 0.4, "prey": { "insect": 0.8, "ant": 0.4, "rat": 0.7, "bat": 0.7, "drifter": 0.2 } }
+  },
+  {
+    "id": "bitter_toad", "copy_from": "puddle_frog", "name": "Bitter Toad", "tier": 1, "offspring": "puddle_frog", "level_cap": 20,
+    "description": "Everyone who has eaten one agrees that it was the last one.",
+    "symbol": "b", "slayer_title": "Mouthrinser", "skills": ["sits_very_well", "acquired_taste"], "drops": { "frog_slime": 1, "venom_gland": 0.5 },
+    "attributes": { "strength": 7, "endurance": 15, "agility": 7, "magic": 5, "mind": 6, "spirit": 9 },
+    "speed": 1.8, "sight": 8, "max_energy": 80, "hunger_per_day": 9, "body_energy": 36, "camouflage": 0.1, "social": 0.3, "lifespan_days": 400
+  },
+  {
+    "id": "choirmaster", "copy_from": "choir_frog", "name": "Choirmaster", "tier": 2, "level_cap": 35,
+    "description": "Lifts one finger, and four hundred throats wait for it to come down.",
+    "symbol": "C", "slayer_title": "Who Coughed", "skills": ["sits_very_well", "the_one_note", "evening_song"], "drops": { "frog_slime": 2, "mana_crystal": 0.5 },
+    "attributes": { "strength": 13, "endurance": 25, "agility": 20, "magic": 22, "mind": 24, "spirit": 30 },
+    "speed": 2.9, "sight": 12, "max_energy": 120, "hunger_per_day": 13, "body_energy": 50, "camouflage": 0.3, "lifespan_days": 900,
+    "starts_on": { "Sunken Sanctum": 1, "Lightless Jungle": 1, "Sea without a Shore": 2 }
+  },
+  {
+    // Whoever looks for treasure sees a chest, until the chest looks back.
+    "id": "strongbox_toad", "copy_from": "tongue_toad", "name": "Strongbox Toad", "tier": 2, "level_cap": 35, "reach": 3, "mimic": true,
+    "description": "Was told to guard a chest. It took no chances, and swallowed it.",
+    "symbol": "S", "slayer_title": "Who Had the Key", "skills": ["sits_very_well", "and_gone", "nothing_in_here"], "drops": { "frog_slime": 2, "gold_nugget": 0.6, "iron_ore": 2 },
+    "attributes": { "strength": 27, "endurance": 37, "agility": 16, "magic": 6, "mind": 14, "spirit": 16 },
+    "speed": 1.9, "sight": 11, "max_energy": 190, "hunger_per_day": 14, "body_energy": 120, "camouflage": 0.2, "lifespan_days": 1500,
+    "diet": { "moss": 0.4, "corpses": 0.4, "prey": { "goblin": 0.4, "people": 0.5, "rabbit": 0.6, "fox": 0.5 } },
+    "starts_on": { "Catacombs": 1, "Fungal Forest": 1, "Iron Barrows": 2 }
+  },
+  {
+    // Moss grows where its rain falls.
+    "id": "rainmaker", "copy_from": "choirmaster", "name": "Rainmaker", "tier": 3, "level_cap": 50, "greens": true,
+    "description": "It has never rained down here. It sings as if that were an oversight.",
+    "symbol": "R", "slayer_title": "Drought", "skills": ["sits_very_well", "the_one_note", "evening_song", "weather_from_memory"], "drops": { "frog_slime": 4, "mana_crystal": 3 },
+    "attributes": { "strength": 26, "endurance": 52, "agility": 28, "magic": 58, "mind": 50, "spirit": 66 },
+    "speed": 2.9, "sight": 14, "max_energy": 210, "hunger_per_day": 18, "body_energy": 100, "mana_affinity": 1.8, "lifespan_days": 9000, "diet": { "mana": 10 },
+    "starts_on": { "Sea without a Shore": 1 }
+  },
+  {
+    "id": "toad_under_the_hill", "copy_from": "strongbox_toad", "name": "Toad under the Hill", "tier": 3, "level_cap": 50, "reach": 4, "mimic": false,
+    "description": "Keeps a key under its tongue. The door is also under its tongue.",
+    "symbol": "T", "slayer_title": "Who Wiped Both Feet", "skills": ["sits_very_well", "and_gone", "nothing_in_here", "please_come_in"], "drops": { "frog_slime": 5, "gold_nugget": 3, "mana_crystal": 1 },
+    "attributes": { "strength": 56, "endurance": 84, "agility": 18, "magic": 20, "mind": 32, "spirit": 40 },
+    "speed": 1.7, "sight": 13, "max_energy": 420, "hunger_per_day": 24, "body_energy": 380, "camouflage": 0.7, "lifespan_days": 20000,
+    "starts_on": { "Lightless Jungle": 1 }
+  },
+  {
+    "id": "old_pond", "only_one": true, "copy_from": "rainmaker", "name": "Old Pond", "tier": 4, "level_cap": 75, "reach": 4,
+    "description": "The pond was always here. One evening it opened its eyes, and the frogs moved over a little.",
+    "symbol": "O", "slayer_title": "Who Drained the Pond", "skills": ["sits_very_well", "the_one_note", "evening_song", "weather_from_memory", "still_water"], "drops": { "frog_slime": 14, "mana_crystal": 7 },
+    "attributes": { "strength": 74, "endurance": 146, "agility": 30, "magic": 106, "mind": 90, "spirit": 128 },
+    "speed": 2.0, "sight": 17, "max_energy": 560, "hunger_per_day": 26, "body_energy": 520, "lifespan_days": 200000, "diet": { "mana": 22 },
+    "starts_on": { "The Root of Everything": 1 }
+  }
+]

@@ -1,0 +1,67 @@
+[
+  // The fae. They live on moss and dew, there are many of them, and almost everybody eats them. Those who survive have read the rules.
+  {
+    "id": "pixie", "name": "Pixie", "lineage": "fae", "family": "fae",
+    "description": "Knows eleven rules. You have already broken three of them.",
+    "symbol": "p", "color": "#e58fc4", "name_list": "fae", "slayer_title": "Who Did Not Say Please", "skills": ["rule_one"], "can_rise": false,
+    "attributes": { "strength": 2, "endurance": 4, "agility": 14, "magic": 5, "mind": 6, "spirit": 7 },
+    "speed": 3.6, "sight": 8, "max_energy": 34, "hunger_per_day": 9, "body_energy": 13, "camouflage": 0.8, "uses_burrows": true, "social": 0.6, "mana_affinity": 1.5,
+    "drops": { "fae_button": 0.3 }, "maturity_days": 6, "lifespan_days": 130, "lives_in": ["moss", "jungle"],
+    "starts_on": { "Moss Caves": 14, "Drowned Grotto": 12, "Fungal Forest": 14, "Sunken Sanctum": 8, "Lightless Jungle": 20, "The Root of Everything": 12 },
+    "diet": { "moss": 0.9, "mana": 4 },
+    "hunted_by": { "spider": 0.8, "mantis": 0.7, "bat": 0.4, "goblin": 0.35, "kobold": 0.2, "orc": 0.2, "fox": 0.4, "wolf": 0.2, "centipede": 0.5, "shadow": 0.4, "demon": 0.5, "dragon": 0.3, "people": 0.1, "undead": 0.3, "snapvine": 0.8, "strangler_vine": 0.8, "dire_rat": 0.3, "plague_rat": 0.4, "ant_soldier": 0.4, "ant_vanguard": 0.4, "wasp_soldier": 0.4, "hornet": 0.5 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 3, "gestation_days": 2, "cooldown_days": 15, "min_energy": 0.7, "crowd_limit": 3, "crowd_radius": 22 }
+  },
+  {
+    "id": "petal_courtier", "copy_from": "pixie", "name": "Petal Courtier", "tier": 1, "offspring": "pixie", "level_cap": 20,
+    "description": "Has excellent manners. It has never said whose.",
+    "symbol": "c", "color": "#f0a8c0", "slayer_title": "Who Left Before Dessert", "skills": ["rule_one", "until_the_candles_go_out"],
+    "attributes": { "strength": 4, "endurance": 9, "agility": 17, "magic": 14, "mind": 14, "spirit": 15 },
+    "speed": 3.8, "sight": 10, "max_energy": 55, "hunger_per_day": 10, "body_energy": 20, "camouflage": 0.5, "starts_on": { "Fungal Forest": 2, "Lightless Jungle": 2 }, "lifespan_days": 300, "drops": { "fae_button": 1 }, "diet": { "mana": 9 }
+  },
+  {
+    "id": "thorn_pixie", "copy_from": "pixie", "name": "Thorn Pixie", "tier": 1, "offspring": "pixie", "level_cap": 20,
+    "description": "It read the rules from the other end. It turned out that they work in both directions.",
+    "symbol": "t", "color": "#9cc25a", "slayer_title": "Rosegardener", "skills": ["rule_one", "thorns_on_the_inside"],
+    "attributes": { "strength": 9, "endurance": 11, "agility": 20, "magic": 8, "mind": 9, "spirit": 9 },
+    "speed": 4.0, "sight": 10, "max_energy": 60, "hunger_per_day": 10, "body_energy": 20, "camouflage": 0.9, "starts_on": { "Lightless Jungle": 2 }, "lifespan_days": 260, "drops": { "fae_button": 0.5, "venom_gland": 0.2 },
+    "diet": { "moss": 0.4, "prey": { "insect": 0.6, "rat": 0.4, "spider": 0.4, "bat": 0.4 } }
+  },
+  {
+    "id": "tooth_collector", "copy_from": "pixie", "name": "Tooth Collector", "tier": 1, "offspring": "pixie", "level_cap": 20,
+    "description": "Leaves a coin for every tooth. It does not wait until they fall out.",
+    "symbol": "o", "color": "#d8d0c0", "slayer_title": "Kept All Thirty-Two", "skills": ["rule_one"],
+    "attributes": { "strength": 8, "endurance": 10, "agility": 19, "magic": 7, "mind": 16, "spirit": 8 },
+    "speed": 3.9, "sight": 12, "max_energy": 65, "hunger_per_day": 9, "body_energy": 20, "camouflage": 0.7, "uses_items": true, "lifespan_days": 320, "drops": { "fae_button": 0.5, "bone": 2 },
+    "diet": { "moss": 0.6, "corpses": 0.8, "prey": { "rat": 0.5, "goblin": 0.3, "kobold": 0.3, "people": 0.4 } }
+  },
+  {
+    "id": "ring_dancer", "copy_from": "petal_courtier", "name": "Ring Dancer", "tier": 2, "level_cap": 35,
+    "description": "Only one dance, it said. There is moss on the shoes by now.",
+    "symbol": "R", "color": "#c8a0f0", "slayer_title": "Who Sat This One Out", "skills": ["rule_one", "until_the_candles_go_out", "your_feet_said_yes"],
+    "attributes": { "strength": 10, "endurance": 20, "agility": 28, "magic": 32, "mind": 26, "spirit": 32 },
+    "speed": 4.2, "sight": 12, "max_energy": 95, "hunger_per_day": 12, "body_energy": 30, "starts_on": { "Lightless Jungle": 1 }, "lifespan_days": 1500, "drops": { "fae_button": 3, "mana_crystal": 0.5 }, "diet": { "mana": 18 }
+  },
+  {
+    "id": "hedge_knight", "copy_from": "thorn_pixie", "name": "Hedge Knight", "tier": 2, "level_cap": 35, "uses_items": true,
+    "description": "Rides a beetle. Both of them have sworn the oath, and the beetle takes it more seriously.",
+    "symbol": "H", "color": "#7fae5a", "slayer_title": "Unhorsed a Beetle",
+    "attributes": { "strength": 25, "endurance": 30, "agility": 26, "magic": 13, "mind": 18, "spirit": 20 },
+    "speed": 4.0, "sight": 12, "max_energy": 120, "hunger_per_day": 15, "body_energy": 45, "camouflage": 0.5, "lifespan_days": 1200, "drops": { "fae_button": 2, "chitin": 3 },
+    "diet": { "prey": { "goblin": 0.3, "kobold": 0.2, "mantis": 0.4 } }
+  },
+  {
+    "id": "queen_under_the_hill", "copy_from": "ring_dancer", "name": "Queen under the Hill", "tier": 3, "level_cap": 50,
+    "description": "She knows your full name. You told her, do you not remember?",
+    "symbol": "Q", "color": "#f0c8e8", "slayer_title": "Bane of the Queen under the Hill", "skills": ["rule_one", "until_the_candles_go_out", "your_feet_said_yes", "your_full_name"],
+    "attributes": { "strength": 22, "endurance": 44, "agility": 44, "magic": 68, "mind": 62, "spirit": 66 },
+    "speed": 4.6, "sight": 16, "max_energy": 180, "hunger_per_day": 16, "body_energy": 60, "camouflage": 0.3, "lifespan_days": 12000, "drops": { "fae_button": 8, "mana_crystal": 4 }, "diet": { "mana": 28 }
+  },
+  {
+    "id": "midsummer", "copy_from": "queen_under_the_hill", "name": "Midsummer", "tier": 4, "level_cap": 75,
+    "description": "A whole season with one face. It has asked you to stay, and it was not a question.",
+    "symbol": "M", "color": "#f8d878", "slayer_title": "Who Went Home at Last",
+    "attributes": { "strength": 48, "endurance": 84, "agility": 74, "magic": 128, "mind": 108, "spirit": 120 },
+    "speed": 5.0, "sight": 20, "max_energy": 320, "hunger_per_day": 22, "body_energy": 120, "greens": true, "lifespan_days": 150000, "drops": { "fae_button": 20, "mana_crystal": 12 }, "diet": { "mana": 40 }
+  }
+]

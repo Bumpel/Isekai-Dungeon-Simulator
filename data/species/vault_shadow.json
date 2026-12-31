@@ -1,0 +1,65 @@
+[
+  // Shadows. They come from dark mana, one for everybody who once walked away from the light and did not look back.
+  {
+    "id": "left_shadow", "name": "Left Shadow", "lineage": "shadow", "family": "shadow", "bloodless": true, "can_rise": false,
+    "description": "Somebody walked away from the light and forgot to take it along.",
+    "symbol": "s", "color": "#6a5f94", "name_list": "shadow", "slayer_title": "Who Brought a Lamp", "skills": ["no_longer_attached"],
+    "forms": { "how": "mana", "mana": "dark", "min_mana": 0.55, "per_day": 0.3, "most": 14, "count_min": 1, "count_max": 2, "from_floor": 2 },
+    "attributes": { "strength": 5, "endurance": 6, "agility": 16, "magic": 7, "mind": 6, "spirit": 8 },
+    "speed": 3.9, "sight": 9, "max_energy": 60, "hunger_per_day": 12, "body_energy": 2, "camouflage": 0.6, "life_drain": 0.4, "mana_affinity": 1.6, "social": 0.1,
+    "drops": { "shadow_cloth": 0.4 }, "maturity_days": 2, "lifespan_days": 500, "lives_in": ["void", "silk", "bone"],
+    "starts_on": { "Goblin Halls": 3, "Crystal Depths": 3, "Catacombs": 6, "Throne of Shadows": 8, "Silk Cathedral": 5, "The Quiet": 10 },
+    "hunted_by": { "people": 0.2, "angel": 0.5, "demon": 0.3, "dragon": 0.1 },
+    "diet": { "mana": 24, "prey": { "rat": 0.3, "rabbit": 0.3, "moth": 0.3, "people": 0.5, "goblin": 0.3 } },
+    "reproduction": { "mode": "none", "crowd_limit": 6, "crowd_radius": 5 }
+  },
+  {
+    "id": "long_shadow", "copy_from": "left_shadow", "name": "Long Shadow", "tier": 1, "level_cap": 20, "forms": null, "reach": 2,
+    "description": "It must be evening somewhere.",
+    "symbol": "l", "color": "#5a5288", "slayer_title": "Noon", "skills": ["no_longer_attached", "cold_where_you_stood"],
+    "attributes": { "strength": 9, "endurance": 13, "agility": 18, "magic": 16, "mind": 12, "spirit": 17 },
+    "speed": 3.6, "sight": 12, "max_energy": 95, "hunger_per_day": 15, "starts_on": { "Throne of Shadows": 2 }, "lifespan_days": 1500, "drops": { "shadow_cloth": 1 }, "diet": { "mana": 48 }
+  },
+  {
+    "id": "second_shadow", "copy_from": "left_shadow", "name": "Second Shadow", "tier": 1, "level_cap": 20, "forms": null,
+    "description": "You had one this morning. Count again.",
+    "symbol": "2", "color": "#7a6aa8", "slayer_title": "Who Counted to One", "skills": ["no_longer_attached", "half_a_step_behind"],
+    "attributes": { "strength": 13, "endurance": 12, "agility": 22, "magic": 9, "mind": 11, "spirit": 11 },
+    "speed": 4.3, "sight": 11, "max_energy": 95, "hunger_per_day": 14, "life_drain": 1, "camouflage": 0.8, "starts_on": { "Catacombs": 2 }, "lifespan_days": 1200, "drops": { "shadow_cloth": 1 }, "diet": { "mana": 5, "prey": { "rat": 0.8, "rabbit": 0.8, "fae": 0.8, "moth": 0.5, "kobold": 0.6, "goblin": 0.5 } }
+  },
+  {
+    "id": "lamp_eater", "copy_from": "long_shadow", "name": "Lamp Eater", "tier": 2, "level_cap": 35,
+    "description": "No, that was not the wind.",
+    "symbol": "L", "color": "#4a4278", "slayer_title": "Who Had Matches",
+    "attributes": { "strength": 16, "endurance": 26, "agility": 24, "magic": 36, "mind": 25, "spirit": 34 },
+    "speed": 3.7, "sight": 14, "max_energy": 160, "hunger_per_day": 20, "starts_on": { "The Quiet": 1 }, "lifespan_days": 6000, "drops": { "shadow_cloth": 3, "mana_crystal": 1 }, "diet": { "mana": 85, "prey": { "moth": 0.6 } }
+  },
+  {
+    "id": "late_footstep", "copy_from": "second_shadow", "name": "Late Footstep", "tier": 2, "level_cap": 35,
+    "description": "It stops when you stop. Half a second later.",
+    "symbol": "f", "color": "#8478a0", "slayer_title": "Who Turned Around",
+    "attributes": { "strength": 29, "endurance": 25, "agility": 40, "magic": 17, "mind": 22, "spirit": 20 },
+    "speed": 4.8, "sight": 14, "max_energy": 150, "hunger_per_day": 18, "lifespan_days": 5000, "drops": { "shadow_cloth": 3 }, "diet": { "mana": 8 }
+  },
+  {
+    "id": "shadow_theatre", "copy_from": "lamp_eater", "name": "Shadow Theatre", "tier": 3, "level_cap": 50,
+    "description": "A hand, a candle and a wall. The hand left a long time ago.",
+    "symbol": "T", "color": "#8a6ac0", "slayer_title": "Bane of the Shadow Theatre", "skills": ["no_longer_attached", "cold_where_you_stood", "a_dog_a_bird_and_so_on"],
+    "attributes": { "strength": 28, "endurance": 52, "agility": 36, "magic": 72, "mind": 62, "spirit": 64 },
+    "sight": 17, "max_energy": 260, "hunger_per_day": 26, "lifespan_days": 40000, "drops": { "shadow_cloth": 8, "mana_crystal": 4 }, "diet": { "mana": 130 }
+  },
+  {
+    "id": "shape_in_the_doorway", "copy_from": "late_footstep", "name": "Shape in the Doorway", "tier": 3, "level_cap": 50, "reach": 2,
+    "description": "It has been standing there since you were seven.",
+    "symbol": "D", "color": "#4c4664", "slayer_title": "Bane of the Shape in the Doorway",
+    "attributes": { "strength": 54, "endurance": 52, "agility": 60, "magic": 34, "mind": 46, "spirit": 44 },
+    "speed": 4.9, "sight": 17, "max_energy": 260, "hunger_per_day": 24, "lifespan_days": 30000, "drops": { "shadow_cloth": 8, "mana_crystal": 2 }, "diet": { "mana": 14 }
+  },
+  {
+    "id": "nightfall", "copy_from": "shape_in_the_doorway", "name": "Nightfall", "tier": 4, "level_cap": 75,
+    "description": "It does not arrive. You only notice that it is already here.",
+    "symbol": "N", "color": "#322c58", "slayer_title": "Daybreak", "skills": ["no_longer_attached", "half_a_step_behind", "cold_where_you_stood", "a_dog_a_bird_and_so_on"],
+    "attributes": { "strength": 84, "endurance": 96, "agility": 92, "magic": 108, "mind": 90, "spirit": 104 },
+    "speed": 5.2, "sight": 20, "max_energy": 460, "hunger_per_day": 34, "lifespan_days": 300000, "drops": { "shadow_cloth": 20, "mana_crystal": 10 }, "diet": { "mana": 60 }
+  }
+]

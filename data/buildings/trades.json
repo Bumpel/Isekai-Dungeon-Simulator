@@ -1,0 +1,3 @@
+[
+  { "id": "apothecary", "name": "Apothecary", "description": "Everything is on the second shelf. The second shelf is very long.", "job": "apothecary", "sign": "apothecary", "from_level": 1, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]] }
+]

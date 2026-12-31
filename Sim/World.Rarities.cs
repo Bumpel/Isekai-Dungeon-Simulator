@@ -165,10 +165,10 @@ public sealed partial class World
         Renew(c);
         (c.Hp, c.Mp, c.Energy) = (c.MaxHp, c.MaxMp, c.MaxEnergy);
         Record(Importance.Historic, BirdLives == 1 ? $"A bird of fire has risen on {FloorText(FloorOf(tile / W))}. There is only one of its kind, and there will never be another"
-            : town ? $"The ash on the market of {Town!.Name} has opened its wings. The bird looks around, and decides to stay" : $"The {kind.Name.ToLowerInvariant()} has risen from its ash on {FloorText(FloorOf(tile / W))}. It has now lived {BirdLives} times", c);
+            : town ? $"The ash on the market of {Town!.Name} has opened its wings. The bird looks around, and decides to stay" : $"The {kind.Name.ToLowerInvariant()} has risen from its ash on {FloorText(FloorOf(tile / W))}. This is its {Nth(BirdLives)} life", c);
     }
 
-    private static string Nth(int n) => n switch { 1 => "first", 2 => "second", 3 => "third", 4 => "fourth", 5 => "fifth", _ => $"{n}th" };
+    private static string Nth(int n) => n switch { 1 => "first", 2 => "second", 3 => "third", 4 => "fourth", 5 => "fifth", _ => $"{n}{(n % 100 is > 10 and < 14 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" })}" };
 
     private void BurnDown(Creature bird)
     {
@@ -178,7 +178,7 @@ public sealed partial class World
         _hatch = TickCount + Rng.Between(2, 7) * Def.TicksPerDay;
         Drop(_ash, bird.X, bird.Y);
         LooseItems[^1].FadeTick = long.MaxValue / 4;
-        Record(Importance.Major, $"The bird of fire has burned down to a small pile of ash on {FloorText(FloorOf(bird.Y))}. It is still warm", bird);
+        Record(Importance.Major, $"The bird of fire has burned down to a small pile of ash {Where(bird.Y)}. It is still warm", bird);
     }
 
     /// <summary>The bird of the town sits on the roof and keeps people well.</summary>
@@ -220,7 +220,7 @@ public sealed partial class World
             for (int i = 0; i < n; i++) { var c = Spawn(kind, tile, special: false); c.LifeLog.Clear(); c.Log(TickCount, "Woke up in a money box"); first ??= c; }
             Town.CoinBeetles = 0;
             Town.CoinsHatch = 0;
-            Record(Importance.Major, $"{n} coins in the cash box of {Town.Name} have opened their wings. Some of the money was never money", first);
+            Record(Importance.Major, $"{Number(n).Capital()} coins in the cash box of {Town.Name} have opened their wings. Some of the money was never money", first);
         }
         int alive = 0;
         foreach (var c in Creatures)
@@ -243,6 +243,7 @@ public sealed partial class World
     /// <summary>Who has cheated death, and how often it was laughed at.</summary>
     public int Appointments { get; private set; }
     private readonly List<int> _ledger = [];
+    private long _nextVisit;
 
     private bool HasCheated(Creature c) => c.Alive && !c.Species.Untouchable && !c.Species.Collects && !c.Species.Reborn && (c.Returned
         || c.IsGuardian && TickCount - c.BirthTick > c.Species.LifespanDays * 2 * Def.TicksPerDay
@@ -253,13 +254,15 @@ public sealed partial class World
         if (Kind("grey_visitor") is not { } kind || Creatures.Exists(c => c.Species.Collects)) return;
         var names = Creatures.Where(HasCheated).ToList();
         double debt = names.Sum(c => c.Returned ? 2 : 1);
-        if (debt < 3 || !Rng.Chance(0.01 * debt)) return;
+        // It keeps its hours: at least three years lie between two visits, however long the list has become.
+        if (debt < 3 || _nextVisit > TickCount || !Rng.Chance(0.01 * Math.Min(debt, 10))) return;
+        _nextVisit = TickCount + 3L * Def.DaysPerYear * Def.TicksPerDay;
         _ledger.Clear();
         _ledger.AddRange(names.OrderBy(c => c.BirthTick).Take(6).Select(c => c.Id));
         int stairs = HasTown ? StairTiles.Find(t => t / W < FloorHeight) : RandomOpen(0);
         var v = Appear(kind, stairs, $"Has come with {_ledger.Count} names on the list");
         v.Name = "The Collector";
-        Record(Importance.Historic, $"A calm grey figure has walked {(HasTown ? $"through {Town!.Name} and down the stairs" : "into the cave")}. It has a list, and there are {_ledger.Count} names on it. It does not look at anybody else", v);
+        Record(News("collector", 2, Importance.Historic, Importance.Major), $"A calm grey figure has walked {(HasTown ? $"through {Town!.Name} and down the stairs" : "into the cave")}. It has a list, and there are {_ledger.Count} names on it. It does not look at anybody else", v);
     }
 
     private void ThinkCollector(Creature v)
@@ -274,7 +277,7 @@ public sealed partial class World
         }
         if (_ledger.Count == 0)
         {
-            Record(Importance.Historic, $"The list is empty. The Collector has closed the book and gone, {(Appointments == 1 ? "after one appointment" : $"after {Appointments} appointments in this world")}", v);
+            Record(News("list empty", 1, Importance.Historic), $"The list is empty. The Collector has closed the book and gone, {(Appointments == 1 ? "after one appointment" : $"after {Appointments} appointments in this world")}", v);
             Show("burst", v.X, v.Y);
             v.DeathTick = TickCount;
             Note(v);
@@ -285,7 +288,7 @@ public sealed partial class World
         {
             _ledger.RemoveAt(0);
             Appointments++;
-            Record(Importance.Major, $"The Collector has stopped in front of {next.FullName} and read out a date. {(next.IsGuardian ? "The post is free again" : next.Species.Undead ? "It was long ago" : "It had already passed")}", next);
+            Record(News("appointment", 6), $"The Collector has stopped in front of {next.FullName} and read out a date. {(next.IsGuardian ? "The post is free again" : next.Species.Undead ? "It was long ago" : "It had already passed")}", next);
             Die(next, "an appointment that could not be moved");
             return;
         }

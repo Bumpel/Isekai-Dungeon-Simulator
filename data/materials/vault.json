@@ -1,0 +1,8 @@
+[
+  { "id": "kobold_scale", "name": "Kobold Scale", "value": 3, "description": "The red comes off when it rains. There is a little red underneath, too." },
+  { "id": "gargoyle_claw", "name": "Gargoyle Claw", "value": 22, "description": "Carved with great care, by somebody who had never seen a claw." },
+  { "id": "lizard_skin", "name": "Lizard Skin", "value": 6, "description": "Left behind on a warm stone. The lizard has a new one." },
+  { "id": "basilisk_eye", "name": "Basilisk Eye", "value": 85, "description": "Sold in a closed box. Please believe the seller." },
+  { "id": "fae_button", "name": "Lost Button", "value": 9, "description": "It belongs to the coat you had when you were six." },
+  { "id": "shadow_cloth", "name": "Shadow Cloth", "value": 17, "description": "Weighs nothing. Put it down in the evening, and you will have to buy another." }
+]

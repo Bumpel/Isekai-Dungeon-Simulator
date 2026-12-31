@@ -1,12 +1,12 @@
 [
   { "id": "lesser_to_angel", "from": "lesser_angel", "to": "angel", "level": 5 },
-  { "id": "angel_to_battle", "from": "angel", "to": "battle_angel", "level": 8, "deeds": { "kills": 8 }, "bravery": 0.7, "grants": ["sword_oath"] },
-  { "id": "angel_to_archangel", "from": "angel", "to": "archangel", "level": 8, "deeds": { "healed": 10 }, "bravery": -0.4, "grants": ["mercy_oath"] },
+  { "id": "angel_to_battle", "from": "angel", "to": "battle_angel", "level": 8, "deeds": { "kills": 5 }, "bravery": 0.7, "grants": ["sword_oath"] },
+  { "id": "angel_to_archangel", "from": "angel", "to": "archangel", "level": 8, "weight": 0.7, "deeds": { "mana_days": 50 }, "bravery": -0.4, "grants": ["mercy_oath", "spoken_name"] },
   // The dark does not ask. It waits until somebody listens. The way back is long, but it exists.
   { "id": "angel_to_fallen", "from_any": ["lesser_angel", "angel"], "to": "fallen_angel", "level": 6, "attuned": "dark", "weight": 6, "grants": ["broken_halo"] },
-  { "id": "fallen_to_greater_demon", "from": "fallen_angel", "to": "greater_demon", "level": 16, "attuned": "dark", "deeds": { "kills": 60 }, "min_core": 3, "bravery": 0.5, "grants": ["abyssal_majesty"] },
-  { "id": "fallen_to_throne", "from": "fallen_angel", "to": "throne_angel", "level": 18, "attuned": "light", "min_core": 3, "weight": 3, "grants": ["halo"] },
-  { "id": "battle_to_throne", "from": "battle_angel", "to": "throne_angel", "level": 16, "deeds": { "kills": 60 }, "min_core": 3, "parts": { "feathers": 4 }, "grants": ["halo"] },
-  { "id": "archangel_to_throne", "from": "archangel", "to": "throne_angel", "level": 16, "deeds": { "healed": 40 }, "min_core": 3, "grants": ["halo"] },
-  { "id": "throne_to_seraph", "from": "throne_angel", "to": "seraph", "level": 30, "attuned": "light", "min_core": 5, "parts": { "inner_light": 6 } }
+  { "id": "fallen_to_greater_demon", "from": "fallen_angel", "to": "greater_demon", "level": 14, "attuned": "dark", "deeds": { "kills": 5 }, "min_core": 3, "bravery": 0.5, "grants": ["abyssal_majesty"] },
+  { "id": "fallen_to_throne", "from": "fallen_angel", "to": "throne_angel", "level": 14, "attuned": "light", "min_core": 3, "weight": 3, "grants": ["halo"] },
+  { "id": "battle_to_throne", "from": "battle_angel", "to": "throne_angel", "level": 12, "deeds": { "kills": 9 }, "min_core": 3, "parts": { "feathers": 4 }, "grants": ["halo"] },
+  { "id": "archangel_to_throne", "from": "archangel", "to": "throne_angel", "level": 12, "deeds": { "mana_days": 110 }, "min_core": 3, "grants": ["halo"] },
+  { "id": "throne_to_seraph", "from": "throne_angel", "to": "seraph", "level": 20, "attuned": "light", "min_core": 4, "parts": { "inner_light": 5 } }
 ]

@@ -1,0 +1,52 @@
+[
+  // Kobolds
+  { "id": "kobold_to_digger", "from": "kobold", "to": "kobold_digger", "level": 5, "deeds": { "tiles_dug": 3 }, "weight": 1.5, "bravery": 0.2 },
+  { "id": "kobold_to_trapper", "from": "kobold", "to": "kobold_trapper", "level": 5, "deeds": { "escaped": 10 }, "bravery": -0.6, "grants": ["trap_sense"] },
+  { "id": "kobold_to_candle", "from": "kobold", "to": "candle_bearer", "level": 5, "skills": { "mana_sense": 2 }, "weight": 0.9 },
+  { "id": "kobold_to_candle_fire", "from": "kobold", "to": "candle_bearer", "level": 4, "attuned": "fire", "weight": 3 },
+  { "id": "workers_to_foreman", "from_any": ["kobold_digger", "kobold_trapper"], "to": "kobold_foreman", "level": 6, "deeds": { "followers": 150 }, "grants": ["command"] },
+  { "id": "candle_to_preacher", "from": "candle_bearer", "to": "ember_preacher", "level": 5, "deeds": { "skills_used": 10 } },
+  { "id": "kobolds_to_paper_dragon", "from_any": ["kobold_foreman", "ember_preacher"], "to": "paper_dragon", "level": 7, "deeds": { "followers": 150 }, "min_core": 3 },
+  { "id": "paper_dragon_to_dragon", "from": "paper_dragon", "to": "dragon_after_all", "level": 28, "min_core": 5, "parts": { "hopeful_horns": 5 }, "grants": ["dread_aura"] },
+
+  // Gargoyles
+  { "id": "gargling_to_gargoyle", "from": "gargling", "to": "gargoyle", "level": 4, "bravery": 0.6 },
+  { "id": "gargling_to_waterspout", "from": "gargling", "to": "waterspout", "level": 4, "deeds": { "mana_days": 20 }, "bravery": -0.6 },
+  { "id": "gargling_to_waterspout_water", "from": "gargling", "to": "waterspout", "level": 3, "attuned": "water", "weight": 3 },
+  { "id": "gargoyle_to_porter", "from": "gargoyle", "to": "night_porter", "level": 7, "deeds": { "kills": 4 } },
+  { "id": "gargoyle_to_porter_wings", "from": "gargoyle", "to": "night_porter", "level": 7, "parts": { "stone_wings": 3 } },
+  { "id": "waterspout_to_statue", "from": "waterspout", "to": "patient_statue", "level": 6, "deeds": { "mana_days": 45 } },
+  { "id": "porter_to_cathedral", "from": "night_porter", "to": "cathedral_beast", "level": 8, "min_core": 3, "grants": ["four_hundred_pigeons"] },
+  { "id": "statue_to_wall", "from": "patient_statue", "to": "wall_of_faces", "level": 8, "min_core": 3, "grants": ["four_hundred_pigeons"] },
+  { "id": "gargoyles_to_skyline", "from_any": ["cathedral_beast", "wall_of_faces"], "to": "skyline", "level": 34, "min_core": 6, "parts": { "frame": 6 }, "grants": ["four_hundred_pigeons"] },
+
+  // Basilisks
+  { "id": "lizard_to_monitor", "from": "rock_lizard", "to": "monitor_lizard", "level": 5, "deeds": { "kills": 8 }, "bravery": 0.4, "weight": 1.6 },
+  { "id": "lizard_to_monitor_fire", "from": "rock_lizard", "to": "monitor_lizard", "level": 5, "biome": "ember", "biome_days": 20 },
+  { "id": "lizard_to_crowned", "from": "rock_lizard", "to": "crowned_lizard", "level": 5, "deeds": { "mana_days": 10 }, "bravery": -0.3 },
+  { "id": "monitor_to_boulder", "from": "monitor_lizard", "to": "boulder_lizard", "level": 5, "parts": { "hide": 2 } },
+  { "id": "crowned_to_basilisk", "from": "crowned_lizard", "to": "basilisk", "level": 7, "deeds": { "skills_used": 15 } },
+  { "id": "boulder_to_ridge", "from": "boulder_lizard", "to": "sleeping_ridge", "level": 7, "min_core": 3 },
+  { "id": "basilisk_to_king", "from": "basilisk", "to": "basilisk_king", "level": 8, "min_core": 3, "deeds": { "kills": 30 } },
+  { "id": "kings_to_unfinished", "from_any": ["basilisk_king", "sleeping_ridge"], "to": "unfinished_sentence", "level": 34, "min_core": 6, "parts": { "heavy_eyes": 7 }, "grants": ["heavy_look", "made_of_afternoon"] },
+
+  // Fae
+  { "id": "pixie_to_courtier", "from": "pixie", "to": "petal_courtier", "level": 4, "deeds": { "mana_days": 14 } },
+  { "id": "pixie_to_thorn", "from": "pixie", "to": "thorn_pixie", "level": 4, "deeds": { "hurt": 0.5 }, "bravery": 0.7, "weight": 1.5 },
+  { "id": "pixie_to_collector", "from": "pixie", "to": "tooth_collector", "level": 4, "deeds": { "escaped": 35 }, "bravery": -0.4, "weight": 0.7 },
+  { "id": "courtier_to_dancer", "from": "petal_courtier", "to": "ring_dancer", "level": 5, "deeds": { "mana_days": 60 } },
+  { "id": "thorn_to_knight", "from": "thorn_pixie", "to": "hedge_knight", "level": 4, "deeds": { "hits": 4 } },
+  { "id": "collector_to_knight", "from": "tooth_collector", "to": "hedge_knight", "level": 5, "deeds": { "kills": 4 }, "bravery": 0.4, "weight": 0.8 },
+  { "id": "collector_to_dancer", "from": "tooth_collector", "to": "ring_dancer", "level": 5, "skills": { "mana_sense": 2 }, "bravery": -0.4, "weight": 0.8 },
+  { "id": "fae_to_queen", "from_any": ["ring_dancer", "hedge_knight"], "to": "queen_under_the_hill", "level": 8, "min_core": 3, "deeds": { "mana_days": 90 } },
+  { "id": "queen_to_midsummer", "from": "queen_under_the_hill", "to": "midsummer", "level": 18, "min_core": 5, "deeds": { "skills_used": 20 } },
+
+  // Shadows
+  { "id": "shadow_to_long", "from": "left_shadow", "to": "long_shadow", "level": 5, "deeds": { "mana_days": 12 }, "bravery": -0.4 },
+  { "id": "shadow_to_second", "from": "left_shadow", "to": "second_shadow", "level": 4, "deeds": { "escaped": 15 }, "bravery": 0.4, "weight": 1.5 },
+  { "id": "long_to_lamp_eater", "from": "long_shadow", "to": "lamp_eater", "level": 7, "deeds": { "mana_days": 35 } },
+  { "id": "second_to_footstep", "from": "second_shadow", "to": "late_footstep", "level": 7, "deeds": { "kills": 12 } },
+  { "id": "lamp_eater_to_theatre", "from": "lamp_eater", "to": "shadow_theatre", "level": 7, "min_core": 3, "attuned": "dark" },
+  { "id": "footstep_to_doorway", "from": "late_footstep", "to": "shape_in_the_doorway", "level": 8, "min_core": 3, "deeds": { "kills": 24 }, "grants": ["cold_where_you_stood"] },
+  { "id": "shadows_to_nightfall", "from_any": ["shadow_theatre", "shape_in_the_doorway"], "to": "nightfall", "level": 26, "min_core": 5 }
+]

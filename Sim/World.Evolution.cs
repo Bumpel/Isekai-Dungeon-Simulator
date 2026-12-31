@@ -67,6 +67,8 @@ public sealed partial class World
         if (!e.Sideways) c.KeepAttributes(Def.EvolutionKeeps);
         c.Species = e.Target!;
         c.Evolved++;
+        c.Deeds[(int)Deed.Evolutions]++;
+        if (c.Elders.Length > 0) TellElders(c);
         c.LevelCap = e.Sideways ? Math.Max(c.LevelCap, c.Species.LevelCap) : Math.Max(c.LevelCap + Def.LevelCapStep, c.Species.LevelCap);
         if (!e.Sideways) (c.Level, c.Xp) = (1, 0);
         if (c.Concept is { } idea) TakeConcept(c, idea);
@@ -80,8 +82,15 @@ public sealed partial class World
         }
         c.SkillsChanged();
         foreach (var def in c.Species.SkillDefs) Give(c, def, SkillSource.Species);
-        foreach (var id in e.Grants)
-            if (Content.Skills.Find(s => s.Id == id) is { } def && Give(c, def, SkillSource.Evolution)) Announce(c, def, "gained");
+        var gained = new List<SkillDef>();
+        foreach (var id in e.Grants) if (Content.Skills.Find(s => s.Id == id) is { } def && Give(c, def, SkillSource.Evolution)) gained.Add(def);
+        // The new body may have less room. What was learned last and least goes first.
+        while (c.SlotsUsed > c.Slots && c.Skills.Where(s => s.Source is SkillSource.Learned or SkillSource.Absorbed or SkillSource.Remembered && s.Def.Rule == SkillRule.None).OrderBy(s => s.Level).ThenBy(s => s.Def.Rarity).FirstOrDefault() is { } least)
+        {
+            c.Skills.Remove(least);
+            c.Log(TickCount, $"Has forgotten {least.Def.Name}. The new body has no place for it");
+            c.SkillsChanged();
+        }
         c.Hp = c.MaxHp;
         c.Mp = c.MaxMp;
         c.Energy = c.MaxEnergy * fullness;
@@ -92,6 +101,7 @@ public sealed partial class World
         bool first = _formsSeen.Add(c.Species.Id);
         Record(first || c.Species.Tier >= 4 || c.Species.Tier == 3 && EvolutionStats[c.Species.Id] <= 3 ? Importance.Major : Importance.Normal,
             $"{before} {(e.Sideways ? "changed into" : "evolved into")} {A(c.Kind)}{named}{(first ? ", the first of its form in this world" : "")}", c);
+        foreach (var def in gained) Announce(c, def, "gained");
         if (c.Species.OnlyOne) BecameWhole(c);
         if (c.Rung >= 5) FirstEver(c, "fifth_tier");
     }

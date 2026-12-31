@@ -54,7 +54,7 @@ public sealed partial class World
             if (crew.Count < 2) continue;
             var (prize, place, _) = Rng.Pick(Prizes);
             if (Town!.Buildings.Find(b => b.Kind == place) == null) continue;
-            var raid = new RaidParty { Name = $"{leader.Name}'s {Rng.Pick(["Brave", "Fearless", "Hungry", "Nearly", "First"])} {crew.Count + 1}", Leader = leader, Prize = prize, Place = place, HomeTile = leader.Y * W + leader.X, Until = TickCount + 4L * Def.TicksPerDay };
+            var raid = new RaidParty { Name = $"{leader.Name}'s {Rng.Pick(["Brave", "Fearless", "Hungry", "Nearly", "First"])} {Number(crew.Count + 1).Capital()}", Leader = leader, Prize = prize, Place = place, HomeTile = leader.Y * W + leader.X, Until = TickCount + 4L * Def.TicksPerDay };
             foreach (var c in crew.Prepend(leader)) { raid.Members.Add(c); c.Raid = raid; c.Sneaking = true; MakeNotable(c, $"joined {raid.Name}"); }
             Raids.Add(raid);
             Record(Importance.Major, $"{raid.Name} have formed a party. They have heard of a dungeon above floor 1, full of treasure and dangerous beings. Their quest: {prize}", leader);
@@ -114,7 +114,7 @@ public sealed partial class World
             RaidsDone++;
             r.Leader = r.Members.Contains(r.Leader) ? r.Leader : r.Members[0];
             if (r.Leader.Title == "") r.Leader.Title = "Delver of Floor Zero";
-            Record(News("raid home", 2, Importance.Historic, Importance.Major), $"{r.Name} have come home with {r.Prize}{(r.Lost > 0 ? $". {r.Lost} did not return from Floor Zero" : "")}. The tribe has never been so proud", r.Leader);
+            Record(News("raid home", 2, Importance.Historic, Importance.Major), $"{r.Name} have come home with {r.Prize.Split(',')[0]}{(r.Lost > 0 ? $". {Number(r.Lost).Capital()} did not return from Floor Zero" : "")}. The tribe has never been so proud", r.Leader);
             if (Town != null) Town.Prosperity = Math.Max(0.1, Town.Prosperity - 0.03);
         }
         else if (r.Members.Count > 0) Record(Importance.Normal, $"{r.Name} have given up. The dungeon above is too dangerous", r.Members[0]);
@@ -132,7 +132,7 @@ public sealed partial class World
             if (s.Keeper.Alive) continue;
             foreach (var i in s.Stock) Drop(i, s.X, s.Y);
             Shops.Remove(s);
-            Record(Importance.Major, $"The shop of {s.Keeper.Name} on {FloorText(FloorOf(s.Y))} is closed for ever. It has sold {s.Sold} things", s.Keeper);
+            Record(Importance.Major, $"The shop of {s.Keeper.Name} on {FloorText(FloorOf(s.Y))} is closed for ever. It has sold {(s.Sold == 0 ? "nothing" : TextTools.Counted(s.Sold, "thing"))}", s.Keeper);
         }
         if (!HasTown || Shops.Count >= 2 || !Rng.Chance(0.04)) return;
         // Somebody clever, not too brave, who has seen what the dead leave behind.
@@ -183,7 +183,7 @@ public sealed partial class World
                 {
                     s.Stock.Add(i);
                     Remember(c, s.Keeper, -0.8, Cause.Robbed, i.LastOwner);
-                    Record(Importance.Major, $"{c.FullName} has recognised the {i.Def.Name.ToLowerInvariant()} of {i.LastOwner} on the blanket of {s.Keeper.Name}, and drew their own", c);
+                    Record(Importance.Major, $"{c.FullName} has recognised something of {i.LastOwner}, {ItemWords(i)}, on the blanket of {s.Keeper.Name}, and drew their own", c);
                 }
                 else
                 {
@@ -191,7 +191,7 @@ public sealed partial class World
                     p.Gold -= all; s.Gold += all; s.Sold++;
                     i.Log(TickCount, $"Bought back by {c.FullName}");
                     if (Wants(c, i)) Equip(c, i, "Bought back"); else p.Spares.Add(i);
-                    Record(Importance.Major, $"{c.FullName} has recognised the {i.Def.Name.ToLowerInvariant()} of {i.LastOwner} in the shop of {s.Keeper.Name}. They paid without a word, and {s.Keeper.Name} gave half of it back", c);
+                    Record(Importance.Major, $"{c.FullName} has recognised something of {i.LastOwner}, {ItemWords(i)}, in the shop of {s.Keeper.Name}. They paid without a word, and {s.Keeper.Name} gave half of it back", c);
                     p.Gold += all / 2; s.Gold -= all / 2;
                 }
                 return true;
@@ -240,6 +240,8 @@ public sealed partial class World
         (v.Captor, a.Prisoner, v.CaughtTick) = (a, v, TickCount);
         (v.Target, v.LastAttacker, v.Path) = (null, null, null);
         v.Goal = Goal.Rest;
+        foreach (var o in Creatures) if (o.Target == v) { o.Target = null; if (o.Goal is Goal.Fight or Goal.Hunt) o.Goal = Goal.Idle; }
+        if (a.LastAttacker == v) a.LastAttacker = null;
         Captured++;
         if (p.Party is { } party)
         {
@@ -253,7 +255,7 @@ public sealed partial class World
         double ransom = 40 + 25 * p.Rank + 10 * v.TotalLevel;
         v.Ransom = ransom;
         MakeNotable(a, $"took {v.Name} prisoner");
-        Record(Importance.Major, $"{a.FullName} did not strike the last blow. {v.FullName} is a prisoner on {FloorText(FloorOf(v.Y))}, and a note has been left at the stairs: {ransom:0} gold", v);
+        Record(News("prisoner", 2), $"{a.FullName} did not strike the last blow. {v.FullName} is a prisoner on {FloorText(FloorOf(v.Y))}, and a note has been left at the stairs: {ransom:0} gold", v);
         Town.Quests.Add(new Quest { Kind = QuestKind.Rescue, Target = v.Name, Wanted = v, Needed = 1, Floor = FloorNumber(FloorOf(v.Y)), Rank = Math.Clamp(p.Rank, 1, 4), Reward = ransom * 1.3, Expires = TickCount + 30L * Def.TicksPerDay, Text = $"Bring {v.Name} home alive from floor {FloorNumber(FloorOf(v.Y))}" });
         return true;
     }

@@ -13,7 +13,7 @@ namespace IsekaiDungeon;
 /// </summary>
 public partial class Hud : Control
 {
-    public const float Edge = 12, Row = 40, FloorsWidth = 150;
+    public const float Edge = 12, Row = 40, FloorsWidth = 178;
 
     public Main Main = null!;
     public Encyclopedia Book = null!;
@@ -51,7 +51,7 @@ public partial class Hud : Control
         BuildFloors();
         BuildTop();
         AddChild(_card = new Inspector { Main = Main });
-        foreach (var w in new GameWindow[] { new PeoplesWindow(), new ChronicleWindow(), new TownWindow(), new LoadWindow(), new NewWorldWindow(), new RulesWindow(), new HelpWindow() })
+        foreach (var w in new GameWindow[] { new FindWindow(), new WelcomeWindow(), new ReturnWindow(), new NewsWindow(), new MeanwhileWindow(), new OtherWorldWindow(), new PeoplesWindow(), new ChronicleWindow(), new TownWindow(), new LoadWindow(), new NewWorldWindow(), new CardsWindow(), new RulesWindow(), new HelpWindow() })
         {
             w.Main = Main;
             _windows.Add(w);
@@ -61,7 +61,7 @@ public partial class Hud : Control
         _message.AddThemeStyleboxOverride("normal", Ui.Box(Ui.Surface, 14, 8, 4));
         _message.SetAnchorsPreset(LayoutPreset.CenterTop);
         _message.GrowHorizontal = GrowDirection.Both;
-        _message.OffsetTop = 64;
+        _message.OffsetTop = Edge; // in the gap between clock and menu, where it covers nothing
         AddChild(_message);
         AddChild(_menu); // above the card, so that it also gets the clicks
         AddChild(Book = new Encyclopedia { Main = Main }); // last, so that it lies on top
@@ -102,7 +102,7 @@ public partial class Hud : Control
     {
         _alive = Ui.Button("", "Who lives here, and how they are doing. Key: P", () => Open<PeoplesWindow>());
         _town = Ui.Button("Town", "Parties, quests and market. Key: T", ToggleTown);
-        var bar = Bar(_alive, _town, Ui.Button("Chronicle", "Everything that has happened. Key: L", () => Open<ChronicleWindow>()), Ui.Button("Book", "All forms, skills, classes and items. Key: N", ToggleBook),
+        var bar = Bar(Ui.Button("Find", "Creatures, places and pages of the book, and who is worth a visit. Key: J or Ctrl+F", () => Find()), _alive, _town, Ui.Button("Chronicle", "Everything that has happened. Key: L", () => Open<ChronicleWindow>()), Ui.Button("Book", "All forms, skills, classes and items. Key: N", ToggleBook),
             Ui.Button("God", "Create, bless, curse and shape the land. Key: H", () => Main.God.Toggle()), _menuButton = Ui.Button("Menu", "Save, load, new world and settings", ToggleMenu));
         _menuButton.Name = "MenuButton";
         bar.SetAnchorsPreset(LayoutPreset.TopRight);
@@ -139,15 +139,36 @@ public partial class Hud : Control
         Entry("New world", "", () => Open<NewWorldWindow>());
         Entry("Save", "F5", () => Main.SaveWorld());
         Entry("Load", "F9", ToggleSaves);
-        Entry("World rules", "", () => Open<RulesWindow>());
+        Entry("What is new", "", ShowWhatIsNew);
+        Entry("This world and its rules", "", () => Open<RulesWindow>());
+        Entry("Cards for a god", "", () => Open<CardsWindow>());
         Line();
         Entry("Show the whole floor", "Home", () => Main.FitView());
+        Entry("Let the view find stories", "V", () => Main.Cinema.Toggle(), Main.Cinema.On);
         Entry("Mana on the map", "M", () => Main.ToggleMana(), Main.ShowsMana);
         Entry("Letters instead of pictures", "G", () => Main.ToggleLetters(), Main.Letters);
         Line();
         Entry("Larger interface", "", () => Settings.Scale(0.1f));
         Entry("Smaller interface", "", () => Settings.Scale(-0.1f));
         Entry("Full screen", "F11", Settings.ToggleFullScreen, Settings.FullScreen);
+        Line();
+        void Loud(string text, string tip, float now, Action<float> set)
+        {
+            var row = Ui.Gap(new HBoxContainer { TooltipText = tip }, 8);
+            var l = Ui.Text(text, 14, Ui.Soft);
+            l.CustomMinimumSize = new Vector2(92, 28);
+            l.VerticalAlignment = VerticalAlignment.Center;
+            var s = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, FocusMode = FocusModeEnum.None, Scrollable = false };
+            s.SetValueNoSignal(now);
+            s.ValueChanged += v => set((float)v);
+            row.AddChild(new Control { CustomMinimumSize = new Vector2(2, 0) });
+            row.AddChild(l);
+            row.AddChild(s);
+            row.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0) });
+            box.AddChild(row);
+        }
+        Loud("Places", "Wind, water, crickets and drops. All the way to the left is silence", Settings.Places, v => Settings.Places = v);
+        Loud("Music", "Single notes, and a bell when something great has happened", Settings.Notes, v => Settings.Notes = v);
         Line();
         Entry("How to play", "F1", ShowHelp);
         Entry("Save and quit", "", () => GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest));
@@ -173,10 +194,46 @@ public partial class Hud : Control
         if (_windows.Exists(w => w.Visible) && Main.God.IsOpen) Main.God.Toggle();
     }
 
+    public void ShowOther() { if (!_windows.OfType<OtherWorldWindow>().First().Visible) Open<OtherWorldWindow>(); }
+    public void Other(string what) => _windows.OfType<OtherWorldWindow>().First().Do(what);
+
     public void CloseWindows() { foreach (var w in _windows) w.Visible = false; }
     public void ToggleBook() => Book.Toggle();
+
+    /// <summary>Opens the finder, with a question already asked if there is one.</summary>
+    public void Find(string? question = null)
+    {
+        var window = _windows.OfType<FindWindow>().First();
+        if (question == null) { Open<FindWindow>(); return; }
+        if (!window.Visible) Open<FindWindow>();
+        window.Ask(question);
+    }
+
+    public void OpenSaga(int id)
+    {
+        var window = _windows.OfType<ChronicleWindow>().First();
+        if (!window.Visible) Open<ChronicleWindow>();
+        window.Read(id);
+    }
+
+    public void OpenBook(string key)
+    {
+        if (!Book.Visible) Book.Toggle();
+        Book.Go(key);
+    }
     public void ToggleSaves() => Open<LoadWindow>();
     public void ShowHelp() => Open<HelpWindow>();
+    public void Welcome() => Open<WelcomeWindow>();
+    public void ShowWhatIsNew() => Open<NewsWindow>();
+    public void WelcomeBack() => Open<ReturnWindow>();
+    public void ShowNewWorld() => Open<NewWorldWindow>();
+
+    /// <summary>After a long time in a hurry: what has happened. Never on top of something the player is reading.</summary>
+    public void Meanwhile(long since)
+    {
+        if (_windows.Exists(w => w.Visible) || Book.Visible || Main.God.IsOpen) return;
+        if (_windows.OfType<MeanwhileWindow>().First().Tell(since)) Open<MeanwhileWindow>();
+    }
     public void TogglePeoples() => Open<PeoplesWindow>();
     public void ToggleChronicle() => Open<ChronicleWindow>();
     public void ToggleTown() { if (Main.World.Town != null) Open<TownWindow>(); }
@@ -190,12 +247,19 @@ public partial class Hud : Control
     }
 
     /// <summary>A short note at the top that disappears by itself.</summary>
-    public void Say(string text, bool bad = false)
+    public void Say(string text, bool bad = false, double seconds = 0)
     {
         _message.Text = text;
         _message.AddThemeColorOverride("font_color", Ui.C(bad ? Ui.Bad : Ui.Ink));
+        // In the gap between clock and menu, if it fits. Otherwise below, in two lines if it must be.
+        float gap = GetViewportRect().Size.X - 2 * Math.Max(380, 450), wide = _message.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, 14).X + 30;
+        bool below = wide > gap;
+        _message.OffsetTop = below ? Edge + Row + 10 : Edge;
+        _message.AutowrapMode = wide > 640 ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        _message.CustomMinimumSize = new Vector2(wide > 640 ? 640 : 0, 0);
+        _message.HorizontalAlignment = HorizontalAlignment.Center;
         _message.ResetSize();
-        _messageTime = bad ? 12 : 4;
+        _messageTime = seconds > 0 ? seconds : bad ? 12 : 4;
     }
 
     // ---- Floors ----
@@ -236,6 +300,7 @@ public partial class Hud : Control
                 number.HorizontalAlignment = HorizontalAlignment.Right;
                 number.VerticalAlignment = VerticalAlignment.Center;
                 b.AddChild(number);
+                b.AddChild(new MoodSign { Main = Main, Floor = z });
                 _floors.AddChild(b);
             }
             ((Control)_floors.GetParent()).ResetSize();
@@ -249,7 +314,7 @@ public partial class Hud : Control
             var b = _floors.GetChild<Button>(z);
             b.SetPressedNoSignal(z == Main.Floor);
             bool heart = w.Core != null && w.FloorOf(w.Core.Y) == z;
-            b.TooltipText = w.HasTown && z == 0 ? $"{people[z]} people" : $"{creatures[z]} creatures{(people[z] > 0 ? $", {people[z]} people" : "")}{(heart ? "\nThe dungeon core is here. Key: C" : "")}{(w.ListensToRival(z) ? $"\nListens to {w.Rival!.Body.FullName}, not to the core" : "")}";
+            b.TooltipText = w.HasTown && z == 0 ? $"{people[z]} people" : $"{creatures[z]} creatures{(people[z] > 0 ? $", {people[z]} people" : "")}{(heart ? "\nThe dungeon core is here. Key: C" : "")}{(w.BoardAt(z) is { } board ? $"\nClosed by the guild because of {board.Who.FullName}" : "")}{(w.ListensToRival(z) ? $"\nListens to {w.Rival!.Body.FullName}, not to the core" : "")}{(w.MoodOf(z) is { } mood ? $"\n{mood.Def.Name}: {mood.Def.Description}" : "")}";
         }
     }
 
@@ -261,7 +326,7 @@ public partial class Hud : Control
         _newsArea.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
         _newsArea.OffsetTop = -190;
         AddChild(_newsArea);
-        var shade = new Gradient { Offsets = [0, 0.45f, 1], Colors = [new Color(0.04f, 0.038f, 0.035f, 0), new Color(0.04f, 0.038f, 0.035f, 0.6f), new Color(0.04f, 0.038f, 0.035f, 0.88f)] };
+        var shade = new Gradient { Offsets = [0, 0.3f, 1], Colors = [new Color(0.04f, 0.038f, 0.035f, 0), new Color(0.04f, 0.038f, 0.035f, 0.72f), new Color(0.04f, 0.038f, 0.035f, 0.92f)] };
         var back = new TextureRect { Texture = new GradientTexture2D { Gradient = shade, FillFrom = Vector2.Zero, FillTo = new Vector2(0, 1), Width = 4, Height = 64 }, StretchMode = TextureRect.StretchModeEnum.Scale, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = MouseFilterEnum.Ignore };
         back.SetAnchorsPreset(LayoutPreset.FullRect);
         _newsArea.AddChild(back);
@@ -281,17 +346,21 @@ public partial class Hud : Control
     private void ShowNews()
     {
         const int lines = 4;
-        var last = new List<ChronicleEntry>();
         var log = Main.World.Chronicle;
-        for (int i = log.Count - 1; i >= 0 && last.Count < lines && i > log.Count - 4000; i--) if (log[i].Importance >= Importance.Major) last.Insert(0, log[i]);
+        var last = new List<(long Tick, string Text, int Id, bool Great, bool Mine)>();
+        for (int i = log.Count - 1, n = 0; i >= 0 && n < lines && i > log.Count - 4000; i--)
+            if (log[i].Importance >= Importance.Major) { last.Insert(0, (log[i].Tick, log[i].Text, log[i].CreatureId, log[i].Importance == Importance.Historic, false)); n++; }
+        // What happened to those the player keeps an eye on, for ten days.
+        foreach (var e in Main.Watch.News.TakeLast(3)) if (Main.World.TickCount - e.Tick < 10L * Main.World.Def.TicksPerDay) last.Add((e.Tick, $"{e.Name}: {(e.Text.Length > 1 ? char.ToLowerInvariant(e.Text[0]) + e.Text[1..] : e.Text)}", e.Id, false, true));
+        last = last.OrderBy(e => e.Tick).TakeLast(5).ToList();
         var sb = new StringBuilder();
         for (int i = 0; i < last.Count; i++)
         {
             // The older, the quieter.
-            string color = (last.Count - i) switch { 1 => Ui.Ink, 2 => "#d6d0c4", 3 => Ui.Soft, _ => "#a69f92" };
-            string text = Ui.Safe(last[i].Text);
-            if (last[i].Importance == Importance.Historic) text = $"[b]{text}[/b]";
-            sb.Append($"[color={color}]{(last[i].CreatureId >= 0 ? $"[url={last[i].CreatureId}]{text}[/url]" : text)}[/color]\n");
+            string color = last[i].Mine ? "#ecd6a0" : (last.Count - i) switch { 1 => Ui.Ink, 2 => "#d6d0c4", 3 => Ui.Soft, _ => "#a69f92" };
+            string text = Ui.Blackened(Ui.Safe(last[i].Text));
+            if (last[i].Great) text = $"[b]{text}[/b]";
+            sb.Append($"[color={color}]{(last[i].Id >= 0 ? $"[url={last[i].Id}]{text}[/url]" : text)}[/color]\n");
         }
         string all = sb.ToString().TrimEnd('\n');
         if (_news.Text != all) _news.Text = all;
@@ -310,10 +379,20 @@ public partial class Hud : Control
 
     public override void _Process(double delta)
     {
+        // The shade is as high as the text on it.
+        float high = -Math.Max(130, _news.Size.Y + Edge + 64);
+        if (Math.Abs(_newsArea.OffsetTop - high) > 2) _newsArea.OffsetTop = high;
         _date.Text = Main.World.DateText(Main.World.TickCount).Replace("Day", "day") + (Main.World.WaveTop is >= 0 and var top ? $"  ·  mana wave {(top == 0 ? "over the town" : $"up to {Main.World.FloorText(top)}")}" : "");
         _date.AddThemeColorOverride("font_color", Ui.C(Main.World.WaveTop >= 0 ? "#c9a8ff" : Ui.Ink));
         _pause.SetPressedNoSignal(Main.Paused);
-        foreach (var (b, speed) in _speeds) b.SetPressedNoSignal(!Main.Skipping && Main.Speed == speed);
+        foreach (var (b, speed) in _speeds)
+        {
+            bool on = !Main.Skipping && Main.Speed == speed;
+            b.SetPressedNoSignal(on);
+            // An honest clock: it says so when the world is too large for the wish.
+            string text = on && Main.RealSpeed > 0 && Main.RealSpeed < speed * 0.75 && speed > 5 ? $"{speed}×  ({Math.Max(1, Main.RealSpeed):0}×)" : $"{speed}×";
+            if (b.Text != text) { b.Text = text; b.TooltipText = text.Contains('(') ? $"The world is so full that it only manages {Main.RealSpeed:0} times the usual speed" : $"{speed} times as fast"; }
+        }
         _next.SetPressedNoSignal(Main.Skipping);
         _messageTime -= delta;
         _message.Visible = _messageTime > 0;
@@ -324,9 +403,34 @@ public partial class Hud : Control
         _alive.Text = $"{Main.World.Creatures.Count:#,0} alive";
         _town.Visible = Main.World.Town != null;
         ShowFloors();
+        Main.Watch.Look();
+        Main.Rare.Look(Main.IsCheck);
         ShowNews();
         _card.Refresh();
         foreach (var w in _windows) if (w.Visible) w.Refresh();
+    }
+}
+
+/// <summary>At the end of a name in the list of floors: what is going on there.</summary>
+public partial class MoodSign : Control
+{
+    public Main Main = null!;
+    public int Floor;
+    public override void _Ready() { MouseFilter = MouseFilterEnum.Ignore; SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); }
+    public override void _Process(double delta) => QueueRedraw();
+    public override void _Draw()
+    {
+        var at = new Vector2(Size.X - 12, Size.Y / 2);
+        // A board across the stairs: the guild lets nobody down here.
+        if (Main.World.BoardAt(Floor) != null)
+        {
+            var wood = Color.FromString("#b58d5a", Colors.White);
+            DrawLine(at + new Vector2(-6, 3), at + new Vector2(6, -3), wood, 3);
+            DrawLine(at + new Vector2(-6, -3), at + new Vector2(6, 3), wood, 3);
+            at.X -= 20;
+        }
+        if (Main.World.MoodOf(Floor) is not { } m) return;
+        if (!Main.Sprites.Draw(this, $"mood_{m.Def.Id}", at, 13, default)) DrawCircle(at, 4, Color.FromString(m.Def.Color, Colors.White));
     }
 }
 
@@ -343,6 +447,48 @@ public static class Settings
         if (f.Load(File) != Error.Ok) return;
         Root.ContentScaleFactor = Mathf.Clamp((float)f.GetValue("interface", "scale", 1.0).AsDouble(), 0.7f, 2);
         if (f.GetValue("interface", "full_screen", false).AsBool()) Root.Mode = Window.ModeEnum.Fullscreen;
+    }
+
+    private static float? _places, _notes;
+    private static float Volume(ref float? known, string name)
+    {
+        if (known is { } v) return v;
+        var f = new ConfigFile();
+        f.Load(File);
+        return (known = Mathf.Clamp((float)f.GetValue("sound", name, 0.6).AsDouble(), 0, 1)).Value;
+    }
+    private static void Volume(ref float? known, string name, float value)
+    {
+        known = value;
+        var f = new ConfigFile();
+        f.Load(File);
+        f.SetValue("sound", name, value);
+        f.Save(File);
+        Sounds.SetVolumes();
+    }
+    /// <summary>How loud the places are, and the music with its bells. 0 is silent.</summary>
+    public static float Places { get => Volume(ref _places, "places"); set => Volume(ref _places, "places", value); }
+    public static float Notes { get => Volume(ref _notes, "notes"); set => Volume(ref _notes, "notes", value); }
+
+    private static bool? _almighty;
+    /// <summary>Whether the god of this player accepts limits. No, unless they want some.</summary>
+    public static bool Almighty
+    {
+        get
+        {
+            if (_almighty is { } known) return known;
+            var f = new ConfigFile();
+            f.Load(File);
+            return (_almighty = f.GetValue("player", "almighty", true).AsBool()).Value;
+        }
+        set
+        {
+            _almighty = value;
+            var f = new ConfigFile();
+            f.Load(File);
+            f.SetValue("player", "almighty", value);
+            f.Save(File);
+        }
     }
 
     /// <summary>True only the first time the game is started.</summary>

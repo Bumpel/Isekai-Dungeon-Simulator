@@ -1,14 +1,14 @@
 [
   // The first six are there from the beginning, because the guild cannot live without them.
   // "sizes": width and depth in a hamlet, a village, a market town, a town and a city. The last entry counts for everything beyond.
-  { "id": "guild", "name": "Guild Hall", "job": "guildmaster", "sign": "guild", "sizes": [[7, 5], [8, 5], [9, 6], [9, 6]] },
-  { "id": "inn", "name": "Inn", "job": "innkeeper", "sign": "inn", "sizes": [[7, 5], [7, 5], [8, 6]],
+  { "id": "guild", "name": "Guild Hall", "description": "Forms on the left, bandages on the right.", "job": "guildmaster", "sign": "guild", "sizes": [[7, 5], [7, 5], [9, 6], [9, 6]] },
+  { "id": "inn", "name": "Inn", "description": "The soup is always the same, and so are the stories.", "job": "innkeeper", "sign": "inn", "sizes": [[7, 5], [7, 5], [7, 6], [9, 6]],
     "names": ["The Sleeping Slime", "The Last Lantern", "The Crooked Sword", "The Full Kettle", "The Lucky Rat", "The Red Boot", "The Warm Hearth", "The Second Breakfast", "The Dancing Goblin", "The Blind Dragon"] },
-  { "id": "smithy", "name": "Smithy", "job": "smith", "sign": "smith", "sizes": [[6, 4], [6, 5], [7, 5]] },
-  { "id": "market", "name": "Trading House", "job": "merchant", "sign": "market", "sizes": [[6, 4], [7, 5], [8, 5], [8, 6]] },
-  { "id": "temple", "name": "Temple", "job": "priest", "sign": "temple", "sizes": [[5, 5], [6, 5], [7, 6], [8, 6]] },
-  { "id": "enchanter", "name": "House of Runes", "job": "enchanter", "sign": "enchanter", "sizes": [[5, 4], [5, 5], [6, 5]] },
-  { "id": "bakery", "name": "Bakery", "job": "baker", "sign": "bakery", "from_level": 1, "sizes": [[5, 4], [5, 4], [6, 5]] },
-  { "id": "carpenter", "name": "Carpenter's Workshop", "job": "carpenter", "sign": "carpenter", "from_level": 1, "sizes": [[6, 4], [6, 4], [6, 5]] },
-  { "id": "school", "name": "School", "job": "teacher", "from_level": 3, "sizes": [[6, 5]] }
+  { "id": "smithy", "name": "Smithy", "description": "What comes in broken goes out expensive.", "job": "smith", "sign": "smith", "sizes": [[5, 4], [5, 5], [7, 5]] },
+  { "id": "market", "name": "Trading House", "description": "Everything has a price here. Most of it is written down.", "job": "merchant", "sign": "market", "sizes": [[5, 4], [7, 5], [7, 5], [7, 6]] },
+  { "id": "temple", "name": "Temple", "description": "They pray to the One Who Looks. The prayer has four words: Look, if you like.", "job": "priest", "sign": "temple", "sizes": [[5, 5], [5, 5], [7, 6], [7, 6], [9, 6]] },
+  { "id": "enchanter", "name": "House of Runes", "description": "The door knows you after the second visit.", "job": "enchanter", "sign": "enchanter", "sizes": [[5, 4], [5, 5], [5, 5], [7, 5]] },
+  { "id": "bakery", "name": "Bakery", "description": "Open before everybody, including the birds.", "job": "baker", "sign": "bakery", "from_level": 1, "sizes": [[5, 4], [5, 4], [5, 5]] },
+  { "id": "carpenter", "name": "Carpenter's Workshop", "description": "Doors, mostly. In this town there is always somebody who needs a door.", "job": "carpenter", "sign": "carpenter", "from_level": 1, "sizes": [[5, 4], [5, 4], [5, 5]] },
+  { "id": "school", "name": "School", "description": "They teach reading, writing, and which chests not to open.", "job": "teacher", "from_level": 3, "sizes": [[7, 5]] }
 ]

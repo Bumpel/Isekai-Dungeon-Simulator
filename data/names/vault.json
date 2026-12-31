@@ -1,0 +1,8 @@
+[
+  { "id": "kobold", "start": ["Bik", "Drip", "Fip", "Gik", "Ip", "Kip", "Kix", "Mik", "Nip", "Pik", "Rix", "Skip", "Snik", "Tik", "Trip", "Vik", "Yip", "Zik"], "end": ["", "a", "adrax", "agon", "bit", "ettle", "ik", "il", "it", "le", "let", "o", "pot", "sy", "thrax", "tle", "wick"] },
+  { "id": "gargoyle", "start": ["Buttress", "Chimney", "Cornice", "Dawn", "Drip", "Eaves", "Gable", "Grout", "Gutter", "Ledge", "Moss", "North", "Rain", "Slate", "Soot", "Spire", "Steeple", "Tower"], "end": ["back", "beak", "brow", "crouch", "ear", "face", "frown", "grin", "horn", "jaw", "perch", "sitter", "sulk", "tongue", "watch", "wing"] },
+  { "id": "basilisk", "start": ["Amber", "Bask", "Dry", "Dust", "Flat", "Gravel", "Heavy", "Late", "Long", "Noon", "Old", "Pebble", "Salt", "Sand", "Slow", "Sun", "Warm"], "end": ["back", "belly", "blink", "chin", "creep", "crest", "eye", "gaze", "hiss", "nap", "scale", "sigh", "stare", "tail", "toe", "tongue"] },
+  { "id": "fae", "start": ["Acorn", "Bramble", "Button", "Clover", "Cobweb", "Dew", "Foxglove", "Honey", "Moth", "Nettle", "Pepper", "Petal", "Plum", "Quince", "Tansy", "Thimble", "Thistle", "Yarrow"], "end": ["bell", "bite", "bow", "cap", "curl", "drop", "foot", "hum", "lace", "nose", "pin", "snap", "sting", "thumb", "toe", "whistle", "wick", "wing"] },
+  // They still have the names of those who left them behind.
+  { "id": "shadow", "start": ["Almost ", "Former ", "Half ", "Hardly ", "Late ", "Never ", "Not ", "Once ", "Other ", "Quite Without "], "end": ["Agnes", "Anton", "Berta", "Clara", "Edgar", "Emil", "Frieda", "Gregor", "Hilda", "Ida", "Jasper", "Konrad", "Lena", "Magnus", "Nora", "Oskar", "Paul", "Rosa", "Theo", "Vera", "Wilma"] }
+]

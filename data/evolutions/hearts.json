@@ -1,5 +1,5 @@
 [
-  { "id": "skull_to_chest", "from": "skull_crab", "to": "chest_crab", "level": 4, "tolls": { "shell": 4 } },
-  { "id": "chest_to_house", "from": "chest_crab", "to": "house_crab", "level": 8, "tolls": { "shell": 12 } },
-  { "id": "house_to_keep", "from": "house_crab", "to": "keep_crab", "level": 14, "tolls": { "shell": 20 } }
+  { "id": "skull_to_chest", "from": "skull_crab", "to": "chest_crab", "level": 3, "tolls": { "shell": 4 } },
+  { "id": "chest_to_house", "from": "chest_crab", "to": "house_crab", "level": 2, "tolls": { "shell": 7 } },
+  { "id": "house_to_keep", "from": "house_crab", "to": "keep_crab", "level": 9, "tolls": { "shell": 12 } }
 ]

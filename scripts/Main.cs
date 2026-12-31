@@ -10,9 +10,24 @@ namespace IsekaiDungeon;
 /// <summary>Connects the simulation with the screen: owns the world, the clock and the selection.</summary>
 public partial class Main : Control
 {
-    public const string Version = "Alpha 0.2";
+    public const string Version = "Alpha 0.3";
+    /// <summary>The folder with "data" and "mods".</summary>
+    public string Root { get; private set; } = "";
     private const double TicksPerSecond = 10; // at 1x
-    private const double FrameBudgetMs = 12;  // never let the simulation freeze the window
+    /// <summary>Never let the simulation freeze the window. Whoever asks for great speed gets fewer pictures and more world.</summary>
+    private double FrameBudgetMs => Skipping || Speed >= 100 ? 30 : Speed >= 20 ? 20 : 12;
+    /// <summary>How fast the world has really been in the last second. Large worlds cannot always keep up.</summary>
+    public double RealSpeed { get; private set; }
+    private long _speedTick;
+    private double _speedTime;
+
+    private void MeasureSpeed(double delta)
+    {
+        _speedTime += delta;
+        if (_speedTime < 1) return;
+        RealSpeed = Math.Max(0, World.TickCount - _speedTick) / _speedTime / TicksPerSecond;
+        (_speedTick, _speedTime) = (World.TickCount, 0);
+    }
 
     public World World { get; private set; } = null!;
     public Content Content { get; private set; } = null!;
@@ -31,6 +46,7 @@ public partial class Main : Control
 
     private MapView _map = null!;
     private Hud _hud = null!;
+    public readonly OtherWorld Other = new();
     public GodPanel God { get; private set; } = null!;
     private double _pending;
     private int _skipFrom;
@@ -40,11 +56,15 @@ public partial class Main : Control
         // The game is in English, so numbers are too, whatever the computer's language is.
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         _isCheck = OptionValue("--shot") != null || OS.GetCmdlineUserArgs().Contains("--check-input");
+        if (_isCheck) OtherWorld.Folder = Path.Combine(Path.GetTempPath(), "isekai_other_check");
         // Loose files, so that data and mods can be edited without rebuilding the game.
         string root = OS.HasFeature("editor")
             ? ProjectSettings.GlobalizePath("res://")
             : Path.GetDirectoryName(OS.GetExecutablePath())!;
         Content = Content.Load(Path.Combine(root, "data"), OptionValue("--mods") ?? Path.Combine(root, "mods"));
+        Ui.Laws = Content.Laws;
+        Ui.Decrees = Content.Decrees;
+        Root = root;
 
         Sprites = SpriteBook.Load(Path.Combine(root, "data"), Content.Mods.Select(m => m.Folder));
         Content.Problems.AddRange(Sprites.Problems.Select(p => $"graphics: {p}"));
@@ -64,13 +84,15 @@ public partial class Main : Control
         God = new GodPanel { Main = this, LineagesChanged = () => { }, Opened = _hud.CloseWindows };
         God.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(God);
+        if (!_isCheck || OS.GetCmdlineUserArgs().Contains("--hear")) AddChild(new Sounds { Main = this });
         CreatureArt.VariantOf = c => World.LookOf(c);
         CreatureArt.JobOutfit = job => Content.Jobs.Find(j => j.Id == job) is { Outfit: not "" } j ? j.Outfit : $"job_{job}";
 
         var first = WorldRules.Usual;
         if (OptionValue("--size") is { } size) first.Size = Enum.Parse<FloorSize>(size, true);
         NewWorld(OptionValue("--seed") is { } s ? ulong.Parse(s) : (ulong)GD.RandRange(1, 99999), rules: first);
-        if (!_isCheck && Settings.FirstTime()) { _hud.ShowHelp(); SetSpeed(1); }
+        if (!_isCheck && Settings.FirstTime()) { _hud.Welcome(); SetSpeed(1); }
+        else if (!_isCheck && Saves.All().Exists(s => s.Info != null)) { SetSpeed(0); _hud.WelcomeBack(); }
         if (OptionValue("--licenses") is { } licenses) File.WriteAllText(licenses, Engine.GetLicenseText());
         if (OptionValue("--shot") is { } file) TakeShot(file);
         if (OS.GetCmdlineUserArgs().Contains("--check-input")) CheckInput();
@@ -86,6 +108,7 @@ public partial class Main : Control
     /// <summary>True when started for a check, which must not touch the saves of the player.</summary>
     private bool _isCheck;
     private double _sinceAutosave;
+    private int _skipHeard;
     private const double AutosaveSeconds = 600;
 
     /// <summary>Saves on its own, unless this is a check or the world is still brand new.</summary>
@@ -125,21 +148,38 @@ public partial class Main : Control
     {
         World = world;
         Selected = null;
+        SelectedPlace = null;
         CoreSelected = false;
         Following = false;
         Skipping = false;
+        Marked.Clear();
+        SelectedDead = null;
+        Links = new Linker(this);
+        (Watch ??= new Watch(this)).WorldChanged();
         _pending = 0;
         _map.WorldChanged();
         _hud.WorldChanged();
         God.WorldChanged();
     }
 
-    public void SetSpeed(double speed) { Speed = speed; Skipping = false; }
+    public void SetSpeed(double speed)
+    {
+        // Whoever has let the years run wants to know what they have missed.
+        bool fast = Speed >= 100 || Skipping;
+        if (speed >= 100 && !fast) _fastSince = World.TickCount;
+        Speed = speed;
+        Skipping = false;
+        if (fast && speed < 100 && _fastSince >= 0 && World.TickCount - _fastSince > 40L * World.Def.TicksPerDay && !_isCheck) _hud.Meanwhile(_fastSince);
+        if (speed < 100) _fastSince = -1;
+    }
+    private long _fastSince = -1;
 
     public void SkipToEvent()
     {
         if (Skipping) { SetSpeed(0); return; }
+        if (_fastSince < 0) _fastSince = World.TickCount;
         Skipping = true;
+        _skipHeard = Watch.Heard;
         _skipFrom = World.Chronicle.Count(e => e.Importance >= Importance.Major);
     }
 
@@ -161,18 +201,105 @@ public partial class Main : Control
         else if (World.CoreRuin >= 0) { CoreSelected = true; _map.Reveal(World.CoreRuin % World.W, World.CoreRuin / World.W); }
     }
 
+    public Place? SelectedPlace { get; private set; }
+    public Watch Watch { get; private set; } = null!;
+    public Linker Links { get; private set; } = null!;
+    public RareThings Rare => _rare ??= new RareThings(this);
+    private RareThings? _rare;
+    public bool IsCheck => _isCheck;
+    /// <summary>Somebody who is dead, but not forgotten.</summary>
+    public Epitaph? SelectedDead { get; private set; }
+    /// <summary>Those the finder has marked on the map.</summary>
+    public System.Collections.Generic.HashSet<int> Marked { get; } = [];
+
+    public Cinema Cinema => _cinema ??= new Cinema(this);
+    private Cinema? _cinema;
+
+    /// <summary>Goes to somebody and stays with them.</summary>
+    public void Show(Creature c, float zoom)
+    {
+        Select(c);
+        _map.Approach(c.X, c.Y, zoom);
+        Following = true;
+    }
+
+    public void ShowHelp() => _hud.ShowHelp();
+    public void ShowNewWorld() => _hud.ShowNewWorld();
+    public void ShowWhatIsNew() => _hud.ShowWhatIsNew();
+    public void ShowSaves() => _hud.ToggleSaves();
+    public void Tell(string text, double seconds) => _hud.Say(text, seconds: seconds);
+    private int _turn;
+    private Hints _hints = null!;
+
+    /// <summary>Goes to somebody who has something ahead, and says why.</summary>
+    public void ShowSomebody(bool first = false)
+    {
+        if (World.SomebodyToFollow(_turn++) is not { } found) { _hud.Say("At the moment everybody is busy with eating"); return; }
+        string before = World.Introduce(found.Who);
+        _hud.CloseWindows();
+        Select(found.Who);
+        _map.Approach(found.Who.X, found.Who.Y, 24);
+        Following = true;
+        if (Speed is 0 or > 5) SetSpeed(1);
+        Tell(found.Why.Replace(before + ",", found.Who.Name + ","), 9);
+        if (first) (_hints ??= new Hints(this)).Begin();
+    }
+
+    /// <summary>One of those the player cared about has died. The time stops, and the page opens.</summary>
+    public void Mourn(Creature c, string how)
+    {
+        SetSpeed(0);
+        SelectById(c.Id);
+        Tell($"{c.FullName} {how}", 14);
+    }
+
+    public void ToggleWatch() { if (Selected is { Alive: true } c) _hud.Say(Watch.Toggle(c)); }
+
+    public void SelectPlace(Place p, bool show = true)
+    {
+        Select(null);
+        SelectedPlace = p;
+        if (show) _map.Point(p.X, p.Y);
+    }
+
     public void Select(Creature? c)
     {
         Selected = c;
+        SelectedPlace = null;
+        SelectedDead = null;
         CoreSelected = false;
         if (c == null) Following = false;
     }
 
     public void SelectById(int id)
     {
-        if (World.FindCreature(id) is not { } c) return;
+        if (World.FindCreature(id) is not { } c)
+        {
+            if (!World.Dead.TryGetValue(id, out var gone)) { _hud.Say("Nobody has written anything down about them"); return; }
+            Select(null);
+            SelectedDead = gone;
+            return;
+        }
         Select(c);
         _map.Reveal(c.X, c.Y);
+    }
+
+    /// <summary>Goes wherever a link leads: to a creature ("17"), a floor ("floor:3"), a spot ("tile:512"), or a page of the book ("skill:stealth").</summary>
+    public void Follow(string link)
+    {
+        if (int.TryParse(link, out int id)) SelectById(id);
+        else if (link == "core") SelectCore();
+        else if (link.StartsWith("floor:")) ShowFloor(int.Parse(link[6..]));
+        else if (link.StartsWith("tile:")) { int t = int.Parse(link[5..]); Following = false; _map.Point(t % World.W, t / World.W); }
+        else if (link.StartsWith("site:")) { if (World.Places.Find(p => p.Id == int.Parse(link[5..])) is { } site) SelectPlace(site); }
+        else if (link == "somebody") ShowSomebody();
+        else if (link == "other") _hud.ShowOther();
+        else if (link.StartsWith("other:")) _hud.Other(link[6..]);
+        else if (link == "unmark") Marked.Clear();
+        else if (link.StartsWith("mark:")) { Marked.Clear(); foreach (string n in link[5..].Split(',')) Marked.Add(int.Parse(n)); }
+        else if (link.StartsWith("saga:")) _hud.OpenSaga(int.Parse(link[5..]));
+        else if (link.StartsWith("find:")) _hud.Find(link[5..]);
+        else _hud.OpenBook(link);
     }
 
     public void FitView() { Following = false; _map.FitView(); }
@@ -180,6 +307,9 @@ public partial class Main : Control
 
     public override void _Process(double delta)
     {
+        MeasureSpeed(delta);
+        _hints?.Pass(delta);
+        _cinema?.Pass(delta);
         _sinceAutosave += delta;
         if (_sinceAutosave > AutosaveSeconds)
         {
@@ -193,6 +323,8 @@ public partial class Main : Control
             {
                 World.Tick();
                 if (World.TickCount % 20 != 0) continue;
+                Watch.Look();
+                if (Watch.Heard > _skipHeard) { var heard = Watch.News[^1]; SetSpeed(0); if (heard.Id >= 0) SelectById(heard.Id); Tell($"{heard.Name}: {heard.Text}", 8); break; }
                 if (World.Chronicle.Count(e => e.Importance >= Importance.Major) <= _skipFrom) continue;
                 var ev = World.Chronicle.Last(e => e.Importance >= Importance.Major);
                 SetSpeed(0);
@@ -227,6 +359,10 @@ public partial class Main : Control
             case Key.Key3: SetSpeed(20); break;
             case Key.Key4: SetSpeed(100); break;
             case Key.E: SkipToEvent(); break;
+            case Key.F when key.CtrlPressed: _hud.Find(); break;
+            case Key.Slash or Key.J: _hud.Find(); break;
+            case Key.K: ToggleWatch(); break;
+            case Key.V: Cinema.Toggle(); break;
             case Key.F: Following = Selected != null && !Following; break;
             case Key.M: ToggleMana(); break;
             case Key.C: SelectCore(); break;
@@ -242,7 +378,7 @@ public partial class Main : Control
             case Key.Pageup or Key.Comma: ShowFloor(Floor - 1); break;
             case Key.Pagedown or Key.Period: ShowFloor(Floor + 1); break;
             case Key.Home: FitView(); break;
-            case Key.Escape: if (!_hud.Back()) Select(null); break;
+            case Key.Escape: if (!_hud.Back()) { if (Selected == null && SelectedPlace == null && SelectedDead == null && !CoreSelected) Marked.Clear(); Select(null); } break;
         }
     }
 
@@ -378,12 +514,32 @@ public partial class Main : Control
         if (OptionValue("--person") != null) Select(World.Creatures.Where(c => c.Person is { Job: "" }).OrderByDescending(c => c.Person!.Rank * 100 + c.Level).FirstOrDefault()); else
         if (OptionValue("--caste") is { } caste) Select(World.Creatures.Find(c => c.Species.Caste == caste)); else
         Select(World.Creatures.OrderByDescending(c => c.Species.Tier).ThenByDescending(c => c.Skills.Count).ThenByDescending(c => c.Level).First());
-        if (OptionValue("--zoom") is { } z) { _map.ShowFloor(Selected!.Y / World.FloorHeight); _map.SetZoom(float.Parse(z)); _map.CenterOn(Selected!.X, Selected.Y); }
+        if (Selected == null) Select(World.Creatures.Find(c => c.Alive)); // nobody of that kind lives here
+        if (OptionValue("--zoom") is { } z && Selected != null) { _map.ShowFloor(Selected!.Y / World.FloorHeight); _map.SetZoom(float.Parse(z)); _map.CenterOn(Selected!.X, Selected.Y); }
         if (OptionValue("--at")?.Split(',') is { Length: 2 } at) _map.CenterOn(int.Parse(at[0]), int.Parse(at[1])); // --zoom 28 --at 56,36
         if (OptionValue("--floor") is { } fl) _map.ShowFloor(int.Parse(fl));
-        if (OptionValue("--citizen") is { } job) Select(World.Town?.Folk.Find(c => c.Person!.Job == job));
+        if (OptionValue("--citizen") is { } job) Select(job == "stage" ? World.Creatures.Find(World.Pretending) : job == "pupil" ? World.Creatures.FindLast(c => World.MemberOf(c) != null) : World.Town?.Folk.Find(c => job == "below" ? World.FloorOf(c.Y) > 0 : c.Person!.Job == job));
         if (OS.GetCmdlineUserArgs().Contains("--none")) Select(null);
         if (OptionValue("--press") is { } keys) foreach (char k in keys) { GetViewport().PushInput(new InputEventKey { Keycode = (Key)k, Pressed = true }); GetViewport().PushInput(new InputEventKey { Keycode = (Key)k, Pressed = false }); }
+        if (OptionValue("--find") is { } question) _hud.Find(question);
+        if (OS.GetCmdlineUserArgs().Contains("--clean")) { _hud.Say("", seconds: 0.01); Input.WarpMouse(new Vector2(4, 4)); }
+        if (OptionValue("--card") is { } card) { Postcard.Folder = card; GD.Print("card: " + await Postcard.Make(this, Selected, null)); }
+        if (OptionValue("--other") is { } days)
+        {
+            // One stroke of lightning, some days, and then the question.
+            var hit = World.Creatures.Where(c => c.Person == null && c.Notable).MaxBy(c => c.TotalLevel)!;
+            Other.Before(World, "lightning");
+            World.Smite(hit.X, hit.Y, 2, 400);
+            for (long t = 0; t < long.Parse(days) * World.Def.TicksPerDay; t++) World.Tick();
+            Other.Ask(World);
+            while (Other.Running) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Follow("other");
+        }
+        if (OptionValue("--link") is { } link) Follow(link);
+        if (OS.GetCmdlineUserArgs().Contains("--welcome")) _hud.Welcome();
+        if (OS.GetCmdlineUserArgs().Contains("--back")) _hud.WelcomeBack();
+        if (OS.GetCmdlineUserArgs().Contains("--meanwhile")) _hud.Meanwhile(0);
+        if (OS.GetCmdlineUserArgs().Contains("--new")) _hud.ShowNewWorld();
         if (OptionValue("--click") is { } names)
             foreach (string name in names.Split(','))
             {
@@ -394,10 +550,13 @@ public partial class Main : Control
         if (OS.GetCmdlineUserArgs().Contains("--core")) SelectCore();
         if (OS.GetCmdlineUserArgs().Contains("--list-saves")) { SaveWorld(); SaveWorld(automatic: true); _hud.ToggleSaves(); }
         for (int i = 0; i < 20; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (OptionValue("--closer") is { } near && Selected != null) { _map.ShowFloor(World.FloorOf(Selected.Y)); _map.SetZoom(float.Parse(near)); _map.CenterOn(Selected.X, Selected.Y); } // after loading the map has first shown everything
         // Then run live for a moment, to measure and to show movement.
-        SetSpeed(hour >= 0 ? 1 : 20);
+        SetSpeed(hour >= 0 || OS.GetCmdlineUserArgs().Contains("--still") ? 1 : 20);
         ulong start = Time.GetTicksMsec();
         int frames = 0;
+        int listen = int.Parse(OptionValue("--listen") ?? "0") * 60; // for recordings with --write-movie: so many frames of play
+        for (int i = 0; i < listen; i++) { if (i % 1200 == 1199 && OptionValue("--floor") == null) _map.ShowFloor((Floor + 1) % World.Floors.Count); await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
         while (Time.GetTicksMsec() - start < 2000) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); frames++; }
         GD.Print($"{frames / 2.0} frames per second at {Speed}x with {World.Creatures.Count} creatures");
         await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);

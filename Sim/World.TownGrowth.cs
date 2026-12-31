@@ -7,7 +7,7 @@ namespace IsekaiSim;
 /// </summary>
 public sealed partial class World
 {
-    private static readonly int[] HomesForLevel = [0, 9, 15, 21, 27];
+    private static readonly int[] HomesForLevel = [0, 9, 15, 21, 27, 44, 66];
 
     // ---- Tiles ----
 
@@ -17,7 +17,7 @@ public sealed partial class World
         _ways?.Clear();
         _holes = true;
     }
-    [NotSaved] private bool _holes;
+    private bool _holes;
 
     /// <summary>What the changes of this hour have cut off becomes forest, so nobody is ever locked in.</summary>
     private void CloseHoles(Town t)
@@ -43,12 +43,14 @@ public sealed partial class World
     {
         if (!Rock[tile]) { Rock[tile] = true; _openTiles[0]--; }
         Surface[tile] = ground;
+        _ways?.Clear();
     }
 
     private void Unblock(int tile, int ground)
     {
         if (Rock[tile]) { Rock[tile] = false; _openTiles[0]++; }
         Surface[tile] = ground;
+        _ways?.Clear(); // another ground, other ways. A single tree that is cut for firewood counts too
     }
 
     /// <summary>Whoever and whatever stands or lies on these tiles moves to the nearest free place.</summary>
@@ -144,7 +146,7 @@ public sealed partial class World
     public BuildingDef? DefOf(Building b) => Content.Buildings.Find(d => d.Id == b.Kind);
 
     /// <summary>What a building is called, for example "House of the Alderwood family".</summary>
-    public string NameOf(Building b) => b.Name != "" ? b.Name : b.Kind != "house" ? DefOf(b)?.Name ?? b.Kind.Capital() : b.Family != "" ? $"House of the {b.Family} family" : "Empty house";
+    public string NameOf(Building b) => b.Name != "" ? b.Name : StageOf(DefOf(b), b) is { } stage ? stage.Name : b.Kind != "house" ? DefOf(b)?.Name ?? b.Kind.Capital() : b.Family != "" ? $"House of the {b.Family} family" : "Empty house";
 
     private Building Found(Town t, Lot lot, int w, int h)
     {
@@ -261,7 +263,7 @@ public sealed partial class World
                 (b.State, b.Built, b.Changed) = (BuildingState.Standing, TickCount, TickCount);
                 Raise(t, b);
                 Tell("Built");
-                if (b.Kind == "house") MoveIn(t, b); else Record(Importance.Major, $"{t.Name} has {A(DefOf(b)?.Name.ToLowerInvariant() ?? b.Kind)} now");
+                if (b.Kind == "house") MoveIn(t, b); else if (!HallStands(t, b)) { Record(Importance.Major, $"{t.Name} has {A(DefOf(b)?.Name.ToLowerInvariant() ?? b.Kind)} now"); OpenedPlace(b.Kind); }
                 Decorate(t, b);
                 break;
             case BuildingWork.Enlarge when DefOf(b) is { } def:
@@ -272,17 +274,21 @@ public sealed partial class World
                 Raise(t, b);
                 Tell("Rebuilt, larger than before");
                 Record(b.Kind is "guild" or "temple" ? Importance.Major : Importance.Normal, $"The {def.Name.ToLowerInvariant()} of {t.Name} has been rebuilt, larger than before");
+                OpenedPlace(b.Kind);
                 break;
+            case BuildingWork.Rise: HallRises(t, b); break;
+            case BuildingWork.Storey: StoreyStands(t, b); break;
             case BuildingWork.Renew:
                 b.Style = Math.Min(3, b.Style + 1);
                 Tell(b.Style switch { 1 => "Renewed with plaster and shingles", 2 => "Renewed in stone, with a tiled roof", _ => "Renewed in fine stone, with a roof of slate" });
+                HouseRenewed(t, b);
                 break;
             case BuildingWork.Repair:
                 Tell(b.Burnt ? "Built again after the fire" : "Built again from the ruin");
                 bool fire = b.Burnt;
                 (b.Style, b.State, b.Heritage, b.Burnt, b.Changed) = (Math.Max(b.Style, StyleNow(t)), BuildingState.Standing, false, false, TickCount);
                 Raise(t, b);
-                if (b.Kind == "house" && !Residents(t, b).Any()) MoveIn(t, b);
+                if (b.Kind == "house" && !Residents(t, b).Any()) MoveIn(t, b); else if (fire) HouseStandsAgain(t, b);
                 if (fire && !t.Buildings.Exists(o => o.Burnt)) Record(Importance.Major, $"The last ruin of the fire is gone. {t.Name} is whole again");
                 break;
         }
@@ -305,6 +311,7 @@ public sealed partial class World
         int gy = b.Y - 2, length = Rng.Between(3, 4);
         for (int x = b.X; x < b.X + length; x++)
             if (InPlan(x, gy) && Surface[gy * W + x] == Ground.Grass && Uses()[gy * W + x] is Use.Free or Use.Lot) Surface[gy * W + x] = Ground.Garden;
+        _ways?.Clear(); // another ground, other ways
     }
 
     // ---- Trees and fields ----
@@ -358,6 +365,7 @@ public sealed partial class World
     {
         for (int y = a.Y; y < a.Y + a.H; y++) for (int x = a.X; x < a.X + a.W; x++) if (!Rock[y * W + x] && Surface[y * W + x] == Ground.Grass) Surface[y * W + x] = Ground.Field;
         t.Fields.Add(new TownField { Area = a, Crop = Rng.Next(3) });
+        _ways?.Clear();
     }
 
     private void RemoveField(Town t, TownField f)
@@ -441,7 +449,8 @@ public sealed partial class World
         // Prosperity becomes wealth slowly. Fame helps, because people who come for the dungeon sleep and eat here.
         t.Wealth += (t.Prosperity - t.Wealth) * 0.02;
         double years = Day / Def.DaysPerYear;
-        t.HomesWanted = Math.Min(plan.Lots.Count(l => l.Kind == "house"), (int)((4 + 9 * t.Wealth + 2 * t.RenownLevel + Math.Min(1, t.Wealth) * Math.Min(years, 12)) * (1 + 0.35 * Math.Min(2, Room - 1))));
+        t.HomesWanted = (int)((4 + 9 * t.Wealth + 2 * t.RenownLevel + Math.Min(1, t.Wealth) * Math.Min(years, 12) + Math.Clamp(t.Wealth - 0.4, 0, 1) * Math.Clamp((years - 3) * 1.6, 0, 40)) * (1 + 0.35 * Math.Min(2, Room - 1)) * LawFactor("homes") * TownSpeed);
+        t.HomesWanted = Math.Min(t.HomesWanted, plan.Lots.Count(l => l.Kind == "house") * (t.Level < 2 ? 1 : Math.Min(4, t.Level)));
         FolkDay(t);
         int homes = t.Homes;
         LevelDay(t, homes);
@@ -460,7 +469,7 @@ public sealed partial class World
 
     private void LevelDay(Town t, int homes)
     {
-        if (t.Level < 4 && homes >= HomesForLevel[t.Level + 1])
+        if (t.Level < HomesForLevel.Length - 1 && homes >= HomesForLevel[t.Level + 1])
         {
             t.Level++;
             Record(t.Level >= 2 ? Importance.Historic : Importance.Major, t.Level switch
@@ -468,7 +477,9 @@ public sealed partial class World
                 1 => $"{t.Name} is no longer a hamlet. Nine families live here, and people call it a village",
                 2 => $"{t.Name} has been given the right to hold a market. Traders come from everywhere",
                 3 => $"{t.Name} is a town now. New houses are built of stone",
-                _ => $"{t.Name} calls itself a city, and nobody laughs",
+                4 => $"{t.Name} calls itself a city, and nobody laughs",
+                5 => $"{t.Name} is a great city now. There are people here who have never seen the stairs to the dungeon, and some who do not believe in them",
+                _ => $"{t.Name} is the capital now. The king has sent a letter that asks, politely, for a room with a view",
             });
         }
         else if (t.Level > 0 && homes < HomesForLevel[t.Level] - 4)
@@ -481,7 +492,7 @@ public sealed partial class World
     private void PlanWork(Town t, int homes)
     {
         var plan = t.Plan!;
-        int busy = t.Buildings.Count(b => b.Work != BuildingWork.None), crews = 1 + (t.Level + 1) / 2;
+        int busy = t.Buildings.Count(b => b.Work != BuildingWork.None), crews = (int)((1 + (t.Level + 1) / 2) * LawFactor("crews") + 0.5);
         void Start(Building b, BuildingWork work) => (b.Work, b.Progress) = (work, 0);
         // After a fire everyone helps. The houses of those who still have a family come first.
         foreach (var b in t.Buildings.Where(b => b is { State: BuildingState.Ruin, Burnt: true, Work: BuildingWork.None } && TickCount > b.BurnsUntil + 3L * Def.TicksPerDay).OrderBy(b => b.Kind == "house").ThenBy(b => !Residents(t, b).Any()).ToList())
@@ -495,7 +506,7 @@ public sealed partial class World
         // Things the town has become large enough for.
         foreach (var def in Content.Buildings)
         {
-            if (def.FromLevel > t.Level || t.Buildings.Exists(b => b.Kind == def.Id) || plan.Lots.Find(l => l.Kind == def.Id && !l.Taken) is not { } lot || !Rng.Chance(0.12)) continue;
+            if (def.Vanishes || def.City || def.FromLevel > t.Level || t.Buildings.Exists(b => b.Kind == def.Id) || plan.Lots.Find(l => l.Kind == def.Id && !l.Taken) is not { } lot || !Rng.Chance(0.12)) continue;
             BeginBuilding(t, lot);
             return;
         }
@@ -510,9 +521,12 @@ public sealed partial class World
         {
             // Empty houses first. A new family brings light into them again.
             if (t.Buildings.Find(b => b is { Kind: "house", State: BuildingState.Empty }) is { } empty) { if (Rng.Chance(0.15)) MoveIn(t, empty); return; }
-            if (TickCount >= t.NextHouse && Rng.Chance(0.08 + 0.05 * t.Wealth) && plan.Lots.Find(l => l.Kind == "house" && !l.Taken) is { } free)
+            // Then the floors that have become quiet.
+            if (Rng.Chance(0.05) && t.Buildings.Find(b => b is { Kind: "house", State: BuildingState.Standing, Work: BuildingWork.None, MoreFloors: > 0 } && FamiliesIn(t, b) < b.Storeys) is { } quiet) { MoveInAbove(t, quiet); return; }
+            if (GrowUpwards(t, full: !plan.Lots.Exists(l => l.Kind == "house" && !l.Taken))) return;
+            if (TickCount >= t.NextHouse && Rng.Chance((0.08 + 0.05 * t.Wealth) * Math.Clamp(1 + (t.HomesWanted - homes) / 14.0, 1, 3) * TownSpeed) && plan.Lots.Find(l => l.Kind == "house" && !l.Taken) is { } free)
             {
-                t.NextHouse = TickCount + 3L * Def.TicksPerDay;
+                t.NextHouse = TickCount + (t.HomesWanted - homes > 12 ? 1L : 3L) * Def.TicksPerDay;
                 BeginBuilding(t, free);
                 return;
             }
@@ -532,7 +546,7 @@ public sealed partial class World
         {
             // Those who came last leave first. The old families stay longest.
             var leaving = t.Buildings.Where(b => b is { Kind: "house", State: BuildingState.Standing, Work: BuildingWork.None, Heritage: false }).MaxBy(b => b.Built + Rng.Next(200) * day);
-            if (leaving != null) MoveOut(t, leaving);
+            if (leaving != null && Missed?.Who.Person!.Home != leaving) MoveOut(t, leaving); // nobody moves away while a child is looked for
         }
         foreach (var b in t.Buildings.ToList())
         {
@@ -575,6 +589,7 @@ public sealed partial class World
             int i = Rng.Pick(plan.Streets);
             if (Surface[i] != Ground.Path || plan.Road.Contains(i) || plan.Square.Has(i % W, i / W) || t.Buildings.Exists(b => b.State != BuildingState.Ruin && Math.Abs(b.DoorX - i % W) < 9 && Math.Abs(b.DoorY - i / W) < 9)) continue;
             Surface[i] = Ground.Grass;
+            _ways?.Clear();
         }
         // Lanterns along the streets in use.
         int lanterns = t.Things.Count(o => o.Kind == "lantern"), wanted = 2 + t.Level * 4 + (t.Level > 1 ? 4 : 0);
@@ -623,7 +638,8 @@ public sealed partial class World
         if (t.Wall == 0) return;
         var (ring, ground, pace) = t.Wall == 1 ? (plan.InnerWall, Ground.Palisade, 6) : (plan.OuterWall, Ground.CityWall, 3);
         double before = Built(ring, ground), now = before;
-        if (t.Wealth > 0.55 && before < 1)
+        // While the market is empty, nobody carries stones.
+        if (t.Wealth > 0.55 && t.Prosperity > 0.3 && before < 1)
         {
             int start = Rng.Chance(0.7) ? 0 : Rng.Next(ring.Count);
             for (int k = 0, done = 0, failed = 0; k < ring.Count && done < pace && failed < 6; k++)
@@ -689,10 +705,11 @@ public sealed partial class World
     private void Engrave(Creature c, string text, bool fallen, bool great)
     {
         if (Town is not { Plan: not null } t) return;
-        var g = new Grave { Name = c.FullName, Text = text, Tick = TickCount, Fallen = fallen, Great = great };
+        var g = new Grave { Name = c.FullName, Text = text, Tick = TickCount, Fallen = fallen, Great = great, Who = c.Id };
         t.Mourned.Add(g);
         if (great) t.Legends.Add(g);
-        foreach (var o in t.Folk) if (o != c && Relation(o, c) is { Length: > 0 } who) o.Log(TickCount, $"Lost their {who} {c.Name}");
+        if (c.Person != null) WriteObituary(t, c, fallen);
+        Grieve(t, c, fallen);
     }
 
     /// <summary>The stones are set in the morning. When the graveyard is full, the oldest of those nobody talks about any more make room.</summary>
@@ -706,7 +723,10 @@ public sealed partial class World
             int at = places.Find(p => !taken.Contains(p));
             if (at == 0 && t.Graves.Count > 0)
             {
-                var old = t.Graves.Find(o => !o.Great) ?? t.Graves[0];
+                // A great name keeps its stone ten years longer. But a third of the ground belongs to those who have died in bed: in a town where
+                // heroes fall every week, the baker would otherwise lose hers the next morning.
+                bool full = t.Graves.Count(o => !o.Fallen) * 3 > t.Graves.Count;
+                var old = t.Graves.Where(o => o.Fallen || full).DefaultIfEmpty(t.Graves[0]).MinBy(o => o.Tick + (o.Great ? 10L * Def.DaysPerYear * Def.TicksPerDay : 0))!;
                 at = old.Y * W + old.X;
                 t.Graves.Remove(old);
             }
@@ -739,12 +759,13 @@ public sealed partial class World
             double hands = 0.7 + 0.15 * Math.Min(4, t.Folk.Count(c => c.Person!.Job == "carpenter"));
             foreach (var b in t.Buildings.Where(b => b.Work != BuildingWork.None).ToList())
             {
-                double days = b.Work switch { BuildingWork.Build => 5 + b.Style, BuildingWork.Enlarge => 6, BuildingWork.Repair => 4, _ => 3 };
+                double days = b.Work switch { BuildingWork.Build => 5 + b.Style, BuildingWork.Enlarge => 6, BuildingWork.Rise => 5 + b.Stage, BuildingWork.Repair => 4, _ => 3 };
                 b.Progress += hands / (days * 12);
                 if (b.Progress >= 1) FinishWork(t, b);
             }
         }
         if (StampedeNow) Rampage(t);
+        LifeHour(t);
         foreach (var b in t.Buildings.Where(Burning).ToList())
             // The fire jumps to the neighbours.
             foreach (var o in t.Buildings.ToList())
@@ -771,6 +792,7 @@ public sealed partial class World
         (b.State, b.Burnt, b.Changed, b.BurnsUntil, b.Work) = (BuildingState.Ruin, true, TickCount, TickCount + (long)(Rng.Range(0.25, 0.5) * Def.TicksPerDay), BuildingWork.None);
         b.Story.Add((TickCount, "Burnt down"));
         Record(b.Kind == "house" ? Importance.Normal : Importance.Major, b.Kind == "house" ? $"The house of the {b.Family} family in {t.Name} is on fire" : $"The {DefOf(b)?.Name.ToLowerInvariant()} of {t.Name} is on fire");
+        HouseBurns(t, b);
         foreach (var c in t.Folk.Where(c => b.Covers(c.X, c.Y)).ToList()) if (Rng.Chance(0.06)) FolkDies(t, c, "the fire");
         TownChanged();
     }

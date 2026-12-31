@@ -1,0 +1,7 @@
+[
+  // Built by nobody, when somebody great enough stands on the last floor. See World.Chair.cs. The weight 0 keeps it from appearing anywhere else.
+  { "id": "last_stairs", "name": "Last Stairs", "floor": "flagstone", "color": "#b9a88c", "shape": "round", "width": 7, "height": 7, "from_floor": 5, "most": 1, "weight": 0, "cost": 0,
+    "names": ["the Stairs Below the Last Floor"],
+    "description": "They lead further down than there is anything. At the bottom somebody has left a light on, for a chair.",
+    "found": "The guild has crossed it out on the map. The dungeon ends there, it says" }
+]

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Godot;
@@ -69,6 +70,9 @@ public static class Ui
         return t;
     }
 
+    /// <summary>Names that somebody has eaten: a quiet gap in the text instead of a bright one.</summary>
+    public static string Blackened(string text) => text.Contains('\u2588') ? System.Text.RegularExpressions.Regex.Replace(text, "\u2588+", m => $"[color=#4c4841]{m.Value}[/color]") : text;
+
     public static StyleBoxFlat Box(Color back, float sides = 0, float ends = 0, int round = 3)
     {
         var s = new StyleBoxFlat { BgColor = back, ContentMarginLeft = sides, ContentMarginRight = sides, ContentMarginTop = ends, ContentMarginBottom = ends, CornerDetail = 4 };
@@ -89,10 +93,16 @@ public static class Ui
 
     // ---- Texts with markup ----
 
+    /// <summary>Set once at the start, for the rows of rules.</summary>
+    public static IReadOnlyList<IsekaiSim.LawDef> Laws = [];
+    public static IReadOnlyList<IsekaiSim.DecreeDef> Decrees = [];
+
     public static string Safe(string s) => s.Replace("[", "[lb]");
     public static string Paint(string color, string text) => $"[color={color}]{text}[/color]";
     public static string Hint(string hint, string text) => $"[hint=\"{Safe(hint).Replace("\"", "'")}\"]{text}[/hint]";
     public static string LinkTo(Creature c, bool full = false) => $"[url={c.Id}][color={Link}]{Safe(full ? c.FullName : c.Name)}[/color][/url]";
+    /// <summary>A word that opens its page in the book, or leads to a place. See Main.Follow for what a link can be.</summary>
+    public static string Page(string link, string text, string color = Link, string hint = "") => $"[url={link}]{(hint != "" ? Hint(hint, Paint(color, Safe(text))) : Paint(color, Safe(text)))}[/url]";
     public static void Head(StringBuilder sb, string text, string note = "") => sb.Append($"{(sb.Length > 0 ? "\n" : "")}[b]{text}[/b]{(note != "" ? $"  [color={Dim}]{note}[/color]" : "")}\n");
 
     /// <summary>Two columns: what it is, and its value.</summary>
@@ -213,11 +223,19 @@ public static class Ui
     }
 }
 
-public enum Sign { Pause, Play, Next, Close, Follow }
+public enum Sign { Pause, Play, Next, Close, Follow, Star }
 
 /// <summary>A small button with a drawn sign: pause, play, next, close.</summary>
 public partial class SignButton : Button
 {
+    /// <summary>A small star, filled or only its outline.</summary>
+    public static void Star(CanvasItem on, Vector2 m, float r, Color color, bool full)
+    {
+        var points = new Vector2[11];
+        for (int i = 0; i < 11; i++) points[i] = m + Vector2.Up.Rotated(i * Mathf.Pi / 5) * (i % 2 == 0 ? r : r * 0.45f);
+        if (full) on.DrawColoredPolygon(points[..10], color); else on.DrawPolyline(points, color, 1.3f, true);
+    }
+
     public Sign Sign;
 
     public static SignButton Make(Sign sign, string tip, Action action, bool toggle = false)
@@ -241,6 +259,7 @@ public partial class SignButton : Button
                 DrawArc(m, 5, 0, Mathf.Tau, 24, ink, 1.5f, true);
                 foreach (var d in new[] { Vector2.Up, Vector2.Down, Vector2.Left, Vector2.Right }) DrawLine(m + d * 4, m + d * 8, ink, 1.5f, true);
                 break;
+            case Sign.Star: Star(this, m, 7, ink, ButtonPressed); break;
             case Sign.Close: DrawLine(m - new Vector2(4, 4), m + new Vector2(4, 4), ink, 1.5f, true); DrawLine(m + new Vector2(-4, 4), m + new Vector2(4, -4), ink, 1.5f, true); break;
         }
     }

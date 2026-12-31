@@ -197,7 +197,7 @@ static class DepthTests
         }
         check(partner.Contract == spirit && spirit.Master == partner && spirit.Bond == Bond.Contracted, $"depth: a spirit of {spirit.Concept!.Name.ToLowerInvariant()} makes a contract with a hobgoblin");
         var terms = World.Terms(spirit).ToList();
-        check(terms.Count > 1 && terms.Any(t => t.Value != 0) && partner.Skills.Any(s => s.Source == SkillSource.Lent), "depth: it lends its power and a skill, and takes a price");
+        check(terms.Count > 1 && terms.Any(t => t.Value != 0) && partner.Skills.Any(s => s.Source == SkillSource.Lent), $"depth: it lends its power and a skill, and takes a price ({string.Join(", ", terms)}; {string.Join(", ", partner.Skills.Select(s => $"{s.Def.Id} {s.Source}"))}; spirit {string.Join(", ", spirit.Skills.Select(s => s.Def.Id))} of {spirit.Concept.Id})");
         string file = Path.GetTempFileName();
         try { SaveGame.Save(w, file); var copy = SaveGame.Load(content, file); var same = copy.Creatures.First(c => c.Name.StartsWith("Partner")); check(copy.Fingerprint() == w.Fingerprint() && same.Contract?.Id == spirit.Id, "depth: contracts are saved"); }
         finally { File.Delete(file); }

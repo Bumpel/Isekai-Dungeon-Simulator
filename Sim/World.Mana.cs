@@ -46,6 +46,8 @@ public sealed partial class World
             c.Biome = biome;
             Renew(c);
         }
+        FeelPlace(c);
+        FeelMood(c);
         if (zone == null) return;
         double days = c.ThinkSpan / (double)Def.TicksPerDay;
         bool attuned = c.Attunement == zone;
@@ -93,13 +95,24 @@ public sealed partial class World
     private void DiscoverElement(Creature c)
     {
         if (c.Attunement?.SkillDef is not { } def || c.AttunementStrength < 0.5 || c.Magic < 6 || c.Knows(def.Id) || KnowsOrOutgrew(c, def)) return;
-        if (Give(c, def, SkillSource.Attuned)) Announce(c, def, "drew from its element the skill");
+        if (Give(c, def, SkillSource.Attuned)) Announce(c, def, "learned {0} from its element");
+    }
+
+    private int[] _elements = [];
+
+    /// <summary>How many belong to each element. Counted once a day.</summary>
+    private void CountElements()
+    {
+        _elements = new int[Content.ManaKinds.Count];
+        foreach (var c in Creatures) if (c.Attunement is { } m && m.Index < _elements.Length) _elements[m.Index]++;
     }
 
     private void InheritMana(Creature c, Creature mother, Creature father)
     {
         var from = mother.AttunementStrength >= father.AttunementStrength ? mother : father;
         if (from.Attunement == null) return;
+        // Where half of the world already burns, the next ones are born with some ideas of their own.
+        if (_elements.Length > from.Attunement.Index && _elements[from.Attunement.Index] > Creatures.Count * 0.25 && Rng.Chance(0.6)) return;
         double strength = mother.Attunement == father.Attunement ? (mother.AttunementStrength + father.AttunementStrength) / 2 * 0.9 : from.AttunementStrength * 0.5;
         if (strength < 0.1) return;
         c.Attunement = from.Attunement;

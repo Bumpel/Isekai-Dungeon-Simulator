@@ -52,6 +52,10 @@ public struct Personality
 public sealed class Corpse
 {
     public int X, Y;
+    /// <summary>Who did it, 0 if nobody did.</summary>
+    internal int KillerId;
+    /// <summary>Somebody has spoken for it. It stays where it is.</summary>
+    public bool Rests { get; internal set; }
     public double Energy, FullEnergy;
     public long RotTick;
     /// <summary>Somebody else is wearing it now.</summary>
@@ -130,6 +134,27 @@ public sealed class Creature
     internal long BirthDue = -1, LastHurt = -10000;
     /// <summary>Caught in a snare until this tick.</summary>
     public long StunnedUntil { get; internal set; }
+    /// <summary>What its hands have learned, beside everything else. See World.Trades.cs.</summary>
+    public Trade? Trade { get; internal set; }
+    /// <summary>Bottles, meals and slips of paper that it carries.</summary>
+    public List<Provision> Pack { get; } = [];
+    /// <summary>What it has taken and still feels.</summary>
+    public List<Tonic> Tonics { get; } = [];
+    internal long NextCraft, NextSip;
+    /// <summary>The one it measures itself against, 0 for nobody, and until when the two leave each other alone.</summary>
+    public int RivalId { get; internal set; }
+    public long RivalRest { get; internal set; }
+    /// <summary>The school whose secret it knows, and how well: 1 pupil, 2 may teach, 3 master.</summary>
+    public Dojo? Art { get; internal set; }
+    public int ArtGrade { get; internal set; }
+    /// <summary>Until then it only pretends to fight, and with whom. See World.FixedFight.cs.</summary>
+    internal long StagedUntil;
+    internal int StagedWith;
+    /// <summary>Not dead, only somewhere else: another town, another world, inside of something.</summary>
+    public bool Departed { get; internal set; }
+    /// <summary>Somebody has given their word for it.</summary>
+    public bool Promised { get; internal set; }
+    internal long LastTripHome { get; set; }
     public int X, Y, PrevX, PrevY;
     public int Level = 1;
     public Goal Goal = Goal.Idle;
@@ -190,14 +215,20 @@ public sealed class Creature
     public double Mod(Stat s) => _mods[(int)s];
     public Skill? Find(string id) { foreach (var s in Skills) if (s.Def.Id == id) return s; return null; }
     public bool Knows(string id, int level = 1) => Find(id) is { } s && s.Level >= level;
-    /// <summary>Learned skills need a slot. Inborn powers do not.</summary>
-    public int SlotsUsed => Skills.Count(s => s.Source is SkillSource.Learned or SkillSource.Absorbed or SkillSource.Remembered or SkillSource.Merged);
-    public int Slots => 4 + 2 * (Person?.Class is { } k ? k.Tier - 1 : Species.Tier) + (int)(Species.Attributes.Mind / 10);
+    /// <summary>Learned skills need a slot. Inborn powers do not, and neither do those that change the rules: of them nobody learns more than two.</summary>
+    public int SlotsUsed => Skills.Count(s => s.Source is (SkillSource.Learned or SkillSource.Absorbed or SkillSource.Remembered or SkillSource.Merged) && s.Def.Rule == SkillRule.None);
+    public int Slots => 4 + 2 * Math.Max(Person?.Class is { } k ? k.Tier - 1 : 0, Species.Tier) + (int)(Species.Attributes.Mind / 10);
     internal void SkillsChanged()
     {
         Array.Clear(_mods);
+        Rules = 0;
         foreach (var s in Skills)
+        {
+            Rules |= s.Def.RuleBit;
             foreach (var (stat, perLevel) in s.Def.Effects) _mods[(int)stat] += perLevel * s.Level * s.Power;
+        }
+        (Unseen, OddEyes) = ((Rules & World.UnseenRules) != 0, (Rules & World.SeeingRules) != 0);
+        if (RuleState != null) foreach (var m in RuleState.Marks) _mods[(int)m.Stat] += m.Value;
         foreach (var p in Parts)
         {
             foreach (var (stat, perLevel) in p.Def.Effects) _mods[(int)stat] += perLevel * p.Level;
@@ -209,20 +240,30 @@ public sealed class Creature
             double strength = i.Strength;
             if (strength <= 0) continue;
             foreach (var (stat, value) in i.Def.Effects) _mods[(int)stat] += value * i.Quality * (i.Name != "" ? 1.2 : 1) * strength;
+            if (i.Grip != null) foreach (var (stat, value) in i.Grip.Effects) _mods[(int)stat] += value * strength;
+            if (i.Core != null) foreach (var (stat, value) in i.Core.Effects) _mods[(int)stat] += value * strength * (i.Core.Element != "" && Attunement?.Id == i.Core.Element ? 1.5 : 1);
             foreach (var e in i.Enchantments)
                 foreach (var (stat, value) in e.Effects) _mods[(int)stat] += value * strength;
         }
+        foreach (var t in Tonics) foreach (var (stat, value) in t.Def.Effects) _mods[(int)stat] += value * t.Quality;
+        if (Trade is { Def.Ranks.Count: > 0 } trade) foreach (var (stat, value) in trade.Def.Ranks[trade.Rank].Effects) _mods[(int)stat] += value;
         if (Person?.Class != null)
         {
             foreach (var (stat, value) in Person.Class.Effects) _mods[(int)stat] += value;
             foreach (var old in Person.Mastered)
                 foreach (var (stat, value) in old.Effects) _mods[(int)stat] += value * 0.3;
         }
+        if (Art is { } art) _mods[(int)art.Stat] += World.ArtValue(art, ArtGrade);
         if (Contract is { } spirit) foreach (var (stat, value) in World.Terms(spirit)) _mods[(int)stat] += value;
         if (Concept != null) foreach (var (stat, value) in Concept.Effects) _mods[(int)stat] += value * (Species.Tier + 1);
         if (ThinAir > 0) { _mods[(int)Stat.Damage] -= 0.25 * ThinAir; _mods[(int)Stat.Regeneration] -= 0.5 * ThinAir; _mods[(int)Stat.Speed] -= 0.1 * ThinAir; }
         if (Biome is { Effects.Count: > 0 } && !Biome.HomeOf[Species.Index])
             foreach (var (stat, value) in Biome.Effects) _mods[(int)stat] += value;
+        if (Place is { Def.Effects.Count: > 0 } && (Place.Def.Rule != PlaceRule.Throne || IsKeeper))
+            foreach (var (stat, value) in Place.Def.Effects) _mods[(int)stat] += value;
+        if (Law is { Effects.Count: > 0 }) foreach (var (stat, value) in Law.Effects) _mods[(int)stat] += value;
+        if (Mood != null)
+            foreach (var (stat, value) in Mood.Likes[Species.Index] ? Mood.LikedEffects : Mood.Effects) _mods[(int)stat] += value;
         if (Zone != null)
             foreach (var (stat, value) in Species.Undead ? Zone.UndeadEffects : Zone.Effects) _mods[(int)stat] += value;
         if (Attunement != null)
@@ -246,6 +287,8 @@ public sealed class Creature
     internal double BloodMark;
 
     internal long EvolveDue;
+    /// <summary>Ticks until its evolution is complete.</summary>
+    public long EvolvesIn(World w) => EvolvingTo == null ? long.MaxValue : EvolveDue - w.TickCount;
     /// <summary>Earlier forms, oldest first.</summary>
     public List<string> FormerForms { get; } = [];
 
@@ -268,6 +311,8 @@ public sealed class Creature
     public int MaskId { get; internal set; }
     /// <summary>Came back from the dead by the hand of a god.</summary>
     public bool Returned { get; internal set; }
+    /// <summary>How often it was called back in the temple.</summary>
+    public int TimesReturned { get; internal set; }
     /// <summary>For books: ids of the skills written in it.</summary>
     public List<string> Pages { get; } = [];
     /// <summary>Something that lives inside, and what it is up to.</summary>
@@ -330,11 +375,17 @@ public sealed class Creature
     public Creature? Contract { get; internal set; }
     /// <summary>It has not died, but become part of another spirit.</summary>
     internal bool Rejoined;
+    /// <summary>A god has taken it out of the world. Nothing is left behind.</summary>
+    internal bool Unmade;
     /// <summary>Days spent in every landscape. Decides into what it can change.</summary>
     public double[] LandDays = [];
     public double DaysIn(BiomeDef b) => b.Number < LandDays.Length ? LandDays[b.Number] : 0;
     /// <summary>The landscape around it.</summary>
     public BiomeDef? Biome { get; internal set; }
+    /// <summary>The special place it is in, and what is going on on its floor.</summary>
+    public Place? Place { get; internal set; }
+    public MoodDef? Mood { get; internal set; }
+    [NotSaved] internal LawDef? Law;
     /// <summary>Kind of mana that has become part of it.</summary>
     public ManaDef? Attunement { get; internal set; }
     public double AttunementStrength { get; internal set; }
@@ -443,6 +494,8 @@ public sealed class Creature
     public string LastHarm = "";
     /// <summary>Inside a burrow: cannot be seen or attacked.</summary>
     public bool Hidden;
+    /// <summary>What a look around has to know about the skill rules: not everybody notices it, or it sees others differently.</summary>
+    [NotSaved] internal bool Unseen, OddEyes;
     internal Creature? Poisoner;
     /// <summary>Damage bonus from a leader nearby.</summary>
     public double Inspired { get; internal set; }
@@ -460,9 +513,24 @@ public sealed class Creature
     public bool Pregnant => BirthDue >= 0;
 
     public List<(long Tick, string Text)> LifeLog { get; } = [];
+
+    // Read rarely, and therefore at the end: fields in front of the others would push them out of their cache lines.
+    /// <summary>One bit for each rule that its skills bring along, see SkillRules.cs. SkillsChanged keeps it up to date.</summary>
+    [NotSaved] internal ulong Rules;
+    public RuleState? RuleState { get; internal set; }
+    /// <summary>The parents of its parents, as far as anybody knows.</summary>
+    internal int[] Elders = [];
+
     internal void Log(long tick, string text)
     {
-        if (LifeLog.Count >= 60) LifeLog.RemoveAt(1); // keep the birth entry
+        // One line for all levels: only the last one matters.
+        if (text.StartsWith("Reached level ") && LifeLog.Count > 1 && LifeLog[^1].Text.StartsWith("Reached level ")) LifeLog.RemoveAt(LifeLog.Count - 1);
+        if (LifeLog.Count >= 80)
+        {
+            // Youth is not forgotten for the sake of one more meal: small things go first, and the birth always stays.
+            int small = LifeLog.FindIndex(1, l => World.Small(l.Text));
+            LifeLog.RemoveAt(small > 0 && small < 70 ? small : 6);
+        }
         LifeLog.Add((tick, text));
     }
 }

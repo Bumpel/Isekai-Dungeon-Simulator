@@ -56,21 +56,26 @@ public sealed partial class World
         Seed = seed;
         Rng = new Rng(seed);
         ChooseLineages();
+        ChooseLaw();
         Population = new int[content.Species.Count];
         _recordLevel = new int[content.Species.Count];
         Generate();
-        Record(Importance.Historic, Core != null ? "A dungeon core has awoken deep below. Life begins" : "A cave rich in mana has formed. Life begins");
+        Record(Importance.Historic, Core != null ? "A dungeon core has awoken deep below, and with it everything that slept there" : "A cave rich in mana has formed. Life begins");
+        int Beginners(SpeciesDef s, int z) => StartNumber(s, Floors[z].Def.StartCounts.GetValueOrDefault(s.Id, Def.Floors.Count == 0 ? s.StartCount : 0));
+        MeasureCrowd(s => Enumerable.Range(0, Floors.Count).Sum(z => Beginners(s, z)));
         foreach (var s in content.Species)
             for (int z = 0; z < Floors.Count; z++)
-                for (int i = StartNumber(s, Floors[z].Def.StartCounts.GetValueOrDefault(s.Id, Def.Floors.Count == 0 ? s.StartCount : 0)); i > 0; i--) SpawnFirst(s, z);
+                for (int i = Thinned(s, Beginners(s, z)); i > 0; i--) SpawnFirst(s, z);
         // Species that no floor mentions, for example from mods, appear on random floors.
         if (Def.Floors.Count > 0)
             foreach (var s in content.Species.Where(s => !Def.Floors.Exists(f => f.StartCounts.ContainsKey(s.Id))))
                 for (int i = StartNumber(s, s.StartCount); i > 0; i--) SpawnFirst(s, Rng.Next(Floors.Count));
+        foreach (var p in Places) PutGuards(p);
         foreach (var queen in _newborn.Where(c => c.Species.Colony != null).ToList()) FoundFirstColony(queen);
         SettleTown();
         FoundStartingBloodlines();
         FlushNewborn();
+        if (Law.Name != "") Record(Importance.Major, $"{Law.Name}. {Law.Text.TrimEnd('.')}");
         MeasureMana();
         CountPopulation();
         History.Add((int[])Population.Clone());
@@ -98,31 +103,38 @@ public sealed partial class World
         }
         Creatures.RemoveAll(c => !c.Alive);
         FlushNewborn();
-        if (TickCount % 100 == 0) DefendCore();
+        if (TickCount % PlaceBeat == 0) PlacesTurn();
+        if (TickCount % 100 == 0) { DefendCore(); ExpeditionTurn(); FixedTurn(); SchoolTurn(); }
         if (TickCount % Def.TicksPerDay == 0) EndDay();
     }
 
     private void EndDay()
     {
         CountPopulation();
+        CountElements();
         CountCrowds();
         History.Add((int[])Population.Clone());
         foreach (var (id, members) in Content.Lineages)
         {
             if (members.Sum(s => Population[s.Index]) > 0 || members.Sum(s => History[^2][s.Index]) == 0) continue;
             if (members[0].Undead) Record(News("dead rest", 2), "The last undead has fallen. The dead rest again");
-            else if (members[0].Lineage != "people" && IsNative(members[0]) && !members.Exists(m => m.Forms != null)) Record(News($"gone {id}", 1, Importance.Historic), $"The last {members[0].Name.ToLowerInvariant()} has died. The species is extinct here");
+            else if (members[0].Lineage != "people" && IsNative(members[0]) && !members.Exists(m => m.Forms != null)) Record(News("gone any", 3, Importance.Historic, News($"gone {id}", 1, Importance.Normal, Importance.Minor)), $"The last {id.Replace('_', ' ')} has died. The species is extinct here{(Core != null && _told.GetValueOrDefault($"gone {id}") > 1 ? ", for now" : "")}");
         }
         CountBloodlines();
+        RuleDay();
         ColonyDay();
         FadeCores();
         FadeItems();
         ItemDay();
         CoreDay();
+        AimDay();
+        DreamDay();
         FadingDay();
         DuelDay();
         OriginDay();
         MemoryDay();
+        RivalDay();
+        PromiseDay();
         CrownDay();
         NextLives();
         StoryDay();
@@ -133,12 +145,26 @@ public sealed partial class World
         TurnsDay();
         WaveDay();
         WaystoneDay();
+        OldWorldsDay();
+        MoodDay();
+        EchoDay();
+        SagaDay();
+        AgeDay();
         SpiritDay();
         CustomsDay();
         NewcomerDay();
         LarderDay();
         SystemDay();
         TownDay();
+        CreedDay();
+        TruthDay();
+        ChairDay();
+        CardDay();
+        TripDay();
+        MapDay();
+        BetDay();
+        FixedDay();
+        SchoolDay();
         PaperDay();
         WandererDay();
     }
@@ -168,13 +194,19 @@ public sealed partial class World
         return told <= times ? great : later;
     }
     private readonly Dictionary<string, int> _told = [];
+    /// <summary>The highest total level that has been news.</summary>
+    private int _farthest;
     /// <summary>The total level of the thirtieth strongest. Whoever is above it is known everywhere, and the death of such a being is news.</summary>
     private double _fame;
 
     public void Record(Importance importance, string text, Creature? c = null)
     {
-        Chronicle.Add(new ChronicleEntry(TickCount, importance, text, c?.Id ?? -1));
+        importance = Weigh(importance, text, c);
+        bool nobody = c != null && Has(c, SkillRule.SideCharacter); // a side character: the chronicle does not know who that was
+        Chronicle.Add(new ChronicleEntry(TickCount, importance, nobody ? Somebody(c!, text) : text, c?.Id ?? -1));
         c?.Log(TickCount, text);
+        if (!nobody) Weave(importance, text, c);
+        if (c != null && CurrentExpedition is { } way) Report(way, text, c);
         if (Chronicle.Count > 6000)
         {
             // Forget the oldest unimportant half; history keeps what mattered.
@@ -268,7 +300,7 @@ public sealed partial class World
         double grow = dt;
         for (int i = (int)(TickCount % MossSlices); i < moss.Length; i += MossSlices)
         {
-            while (i >= floorEnd) (z, floorEnd, grow) = (z + 1, floorEnd + size, dt * (1 + WaveAt(z + 1)));
+            while (i >= floorEnd) (z, floorEnd, grow) = (z + 1, floorEnd + size, dt * (1 + WaveAt(z + 1)) * MoodMoss(z + 1) * Law.Moss);
             double m = moss[i];
             if (m >= 1 || rock[i]) continue;
             moss[i] = (float)Math.Min(1, m + grow * _growth[i] * Mana[i] * (m + spread) * (1 - m));
@@ -286,12 +318,32 @@ public sealed partial class World
             LifespanTicks = (long)(s.LifespanDays * Def.TicksPerDay * (1 + Rng.Bell() * 0.3)),
         };
         c.HomeFloor = y / FloorHeight;
+        c.Law = Law;
+        c.LifespanTicks = (long)(c.LifespanTicks * Law.Lifespan);
         c.LevelCap = s.LevelCap;
         // An evolved form that appears from nothing is as strong as one that has grown into it.
         if (s.Tier > 0) c.Legacy = 0.35 * s.Tier;
         c.Name = s.NamedAtBirth ? InventName(s) : $"{s.Name} {c.Id}";
+        if (s.Book) { c.Name = BookTitles[(int)((uint)(c.Id * 7919) % BookTitles.Length)]; if (!_usedNames.Add(c.Name)) c.Name += ", Volume Two"; }
         if (s.Conceptual || s.Planar) GiveNature(c, y * W + x);
         return c;
+    }
+
+    private static readonly string[] BookTitles =
+    [
+        "Notes on Falling", "What the Moss Said", "A Short History of This Corridor", "Do Not Open", "Forty Ways to Leave a Room", "The Good Knife", "On the Habits of Doors", "Letters to a Slime",
+        "The Second Candle", "Everything I Know About Rats", "A Map of Somewhere Else", "Songs for One Hand", "The Quiet Trade", "How to Be Polite to Dragons", "The Long Recipe", "Names I Have Tried",
+    ];
+
+    /// <summary>One of several ways to say it, without touching the dice of the world.</summary>
+    private string Pun(string[] ways) => ways[(int)((ulong)(TickCount / 7) % (ulong)ways.Length)];
+
+    /// <summary>Not everybody who has killed sixty rats is called the same.</summary>
+    private string SlayerName(Creature killer, SpeciesDef victim)
+    {
+        string many = string.Join(' ', Many(victim).Split(' ').Select(w => w.Capital()));
+        string[] ways = [victim.SlayerTitle, victim.SlayerTitle, $"Bane of {many}", $"End of {many}", "Patient", $"Reason {many} Lock Their Doors", "Tireless", "One Who Counts", victim.SlayerTitle];
+        return ways[(int)((uint)(killer.Id * 2654435761u >> 8) % ways.Length)];
     }
 
     private void SpawnFirst(SpeciesDef s, int floor)
@@ -345,22 +397,26 @@ public sealed partial class World
     }
 
     /// <summary>"a rat", "an ant".</summary>
-    private static string A(string name) => name.EndsWith(" Itself", StringComparison.OrdinalIgnoreCase) || name.StartsWith("The ", StringComparison.Ordinal) ? name : ("aeiou".Contains(char.ToLowerInvariant(name[0])) ? "an " : "a ") + name;
+    private static string A(string name) => name.EndsWith(" Itself", StringComparison.OrdinalIgnoreCase) || name.StartsWith("The ", StringComparison.OrdinalIgnoreCase) ? name : ("aeiou".Contains(char.ToLowerInvariant(name[0])) ? "an " : "a ") + name;
 
     private void Die(Creature c, string cause, Creature? killer = null)
     {
         if (!c.Alive) return;
         if (c.Person is { Resident: true }) { FolkDies(Town!, c, cause); return; } // no part of the food chain
         LeaveBurrow(c);
+        if (c.Rules != 0 || c.RuleState != null || c.Bond == Bond.Summoned) RuleDeath(c); // skill rules
         ForgetUnique(c);
         Mourn(c, killer);
+        if (c.RivalId != 0) RivalFell(c, killer);
+        if (FixedFights.Count > 0) PartnerFell(c, killer);
+        if (c.Art != null) PupilFell(c);
         if (c.Species.Lives > 1) LoseLife(c);
         if (c.Master is { } master) { master.Minions--; if (c.Bond == Bond.Contracted) EndContract(c, master); }
         if (c.EvolvingTo != null) c.Log(TickCount, "Died before the evolution was complete");
         foreach (var o in Creatures)
             if (o.Species.LineageIndex == c.Species.LineageIndex && o != c && o.Alive && Dist(o, c) <= 8) o.Deeds[(int)Deed.DeathsWitnessed]++;
         if (c.Colony?.Queen == c) QueenDied(c);
-        if (c.IsKeeper) Record(Importance.Major, $"{c.FullName} has fallen. {FloorText(FloorOf(c.Y)).Capital()} has no master now", c);
+        if (c.IsKeeper) Record(Importance.Major, $"{c.FullName} has fallen. {FloorText(Core?.Keepers.FirstOrDefault(k => k.Value == c) is { Value: not null } post ? post.Key : FloorOf(c.Y)).Capital()} has no master now", c);
         if (c.IsGuardian) Record(Importance.Major, $"{c.FullName}, guardian of the dungeon, has fallen", c);
         if (Core != null) Earn(c.Species.BodyEnergy * c.Maturity * Def.Core!.DeathShare);
         c.DeathTick = TickCount;
@@ -369,16 +425,21 @@ public sealed partial class World
         if (c.Notable || c.Person != null) Show("death", c.X, c.Y, c.Attunement);
         string key = $"{c.Species.Lineage}: {cause}";
         DeathCauses[key] = DeathCauses.GetValueOrDefault(key) + 1;
+        if (c.Items.Count > 0) Inherit(c, killer); // while everybody still knows who belonged to whom
         if (c.Person != null)
         {
             PersonDied(c, killer);
             c.Items.AddRange(c.Person.Spares); // lies with the rest beside the body
             c.Person.Spares.Clear();
         }
-        string text = killer != null ? $"{c.FullName} was killed by {killer.FullName}" : $"{c.FullName} died of {cause}";
-        Record(c.Notable && c.TotalLevel >= Math.Max(7, _fame) || c.Person is { Rank: >= 4 } ? Importance.Major : c.Notable ? Importance.Normal : Importance.Minor, text + (c.Notable ? $" at level {c.Level}" : ""), c);
+        string text = c.Rejoined ? $"{c.FullName} has found the rest of itself, and is not a part any more" : killer != null ? $"{c.FullName} was killed by {killer.FullName}" : $"{c.FullName} {(cause.StartsWith("a ") || cause.StartsWith("an ") && !cause.StartsWith("an appointment") ? "was killed by" : "died of")} {cause}";
+        Record(c.Notable && c.TotalLevel >= Math.Max(7, _fame) || c.Person is { Rank: >= 4 } ? Importance.Major : c.Notable ? Importance.Normal : Importance.Minor, text + (c.Notable && !c.Rejoined ? $" at level {c.TotalLevel}" : ""), c);
         // A click on the entry should lead to someone who can still be watched.
         if (killer != null) Chronicle[^1] = Chronicle[^1] with { CreatureId = killer.Id };
+        string how = text.StartsWith(c.FullName) ? text[c.FullName.Length..].Trim() : text;
+        Remember(c, how, killer);
+        SagaKill(c, killer, how);
+        PlacesSeeDeath(c, killer);
         PassCrown(c, killer);
         if (c.Species.Reborn) BurnDown(c);
         if (c.Guest != null) LeaveHost(c);
@@ -387,12 +448,12 @@ public sealed partial class World
         if (c.Prisoner != null) SetFree(c.Prisoner, $"{c.Name} is dead, and the door stands open");
         if (c.Captor != null) { c.Captor.Prisoner = null; c.Captor = null; }
         if (c.Items.Count > 0) ThingWalks(c);
-        if (c.Concept != null && c.Species.OnlyOne && !c.Rejoined) Shatter(c);
-        double left = c.Rejoined ? 0 : c.Species.BodyEnergy * c.Genes.Size * c.Maturity;
+        if (c.Concept != null && c.Species.OnlyOne && !c.Rejoined && !c.Unmade) Shatter(c);
+        double left = c.Rejoined || c.Unmade ? 0 : c.Species.BodyEnergy * c.Genes.Size * c.Maturity;
         if (left > 0)
             Corpses.Add(new Corpse
             {
-                X = c.X, Y = c.Y, Body = c, Energy = left, FullEnergy = left,
+                X = c.X, Y = c.Y, Body = c, KillerId = killer?.Id ?? 0, Energy = left, FullEnergy = left,
                 Core = c.CoreSize >= 1 ? c.CoreSize : 0, HasPickaxe = c.HasPickaxe,
                 SmellTick = TickCount + (long)(Def.SmellDays * Def.TicksPerDay),
                 RotTick = TickCount + (long)(Def.CorpseDays * Def.TicksPerDay),
@@ -409,7 +470,7 @@ public sealed partial class World
 
     private void GainXp(Creature c, double xp)
     {
-        c.Xp += xp * (1 + c.Mod(Stat.Xp));
+        c.Xp += xp * (1 + c.Mod(Stat.Xp)) * (c.RivalId != 0 ? 1.2 : 1); // somebody has to be beaten
         while (c.Level < c.LevelCap && c.Xp >= c.XpToNext)
         {
             c.Xp -= c.XpToNext;
@@ -424,20 +485,24 @@ public sealed partial class World
             if (c.Level > _recordLevel[c.Species.Index] && c.Level % 5 == 0)
             {
                 _recordLevel[c.Species.Index] = c.Level;
-                Record(Importance.Major, $"{c.FullName} is the first {c.Species.Name.ToLowerInvariant()} to reach level {c.Level}", c);
+                // The first of its kind is a note in the margin. Only who goes further than anyone before is talked about.
+                bool farthest = c.TotalLevel >= _farthest + 10;
+                if (farthest) _farthest = c.TotalLevel;
+                Record(farthest ? Importance.Major : c.Level >= 15 ? Importance.Normal : Importance.Minor, $"{c.FullName} is the first {c.Kind.ToLowerInvariant()} to reach level {c.Level}", c);
             }
         }
         if (c.Level >= c.LevelCap) c.Xp = Math.Min(c.Xp, c.XpToNext);
     }
 
-    private void MakeNotable(Creature c, string reason)
+    private void MakeNotable(Creature c, string reason, bool quiet = false)
     {
         if (c.Notable) return;
         c.Notable = true;
         string old = c.Name;
         // Only numbered creatures need a name. The risen keep the one they had in life.
         if (c.Name == $"{c.Species.Name} {c.Id}") c.Name = InventName(c.Species);
-        Record(Importance.Normal, old == c.Name ? $"{c.Name} {reason} and is making a name for itself"
+        if (quiet) return;
+        Record(Importance.Normal, old == c.Name ? $"{c.Name} {reason}. The name is worth remembering"
                                                 : $"{old} {reason} and is now called {c.Name}", c);
     }
 
@@ -448,6 +513,7 @@ public sealed partial class World
         // The dead do not eat. They grow on what they take from the living.
         if (killer.Species.Undead) GainBiomass(killer, victim, 0.6);
         CountWeaponKill(killer, victim);
+        if (killer.RuleState != null || victim.RuleState != null) RuleKill(killer, victim); // skill rules
         SettleScores(killer, victim);
         if (victim.Species.Lineage == "dragon" && victim.Species.Tier >= 2) FirstEver(killer, "slay_dragon");
         if (killer.Person != null) GrowIntoTheLie(killer, victim);
@@ -467,10 +533,11 @@ public sealed partial class World
         int n = killer.KillsBySpecies[id] = killer.KillsBySpecies.GetValueOrDefault(id) + 1;
         GainXp(killer, 3 + victim.Species.Attributes.Endurance * 0.4 * (victim.Level + victim.PastLevels * 0.5));
         if (victim.Notable) killer.Log(TickCount, $"Killed {victim.FullName}, level {victim.Level}");
-        if (n == TitleKills && killer.Title == "")
+        // Small ones that are everywhere count half.
+        if (n == (victim.Species.Tier == 0 && victim.Species.BodyEnergy < 25 ? 2 * TitleKills : TitleKills) && killer.Title == "")
         {
-            MakeNotable(killer, $"has killed {TitleKills} {victim.Species.Name.ToLowerInvariant()}s");
-            killer.Title = victim.Species.SlayerTitle;
+            MakeNotable(killer, $"has killed {n} {Many(victim.Species)}");
+            killer.Title = SlayerName(killer, victim.Species);
             Record(Importance.Normal, $"{killer.Name} earned the title {killer.Title}", killer);
         }
     }

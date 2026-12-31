@@ -25,6 +25,8 @@ public sealed class FloorDef
     public List<string> Decor { get; init; } = [];
     /// <summary>Landscapes of this floor: the first covers most of it, the others may lie in it as islands. See data/biomes.</summary>
     public List<string> Biomes { get; init; } = [];
+    /// <summary>How many special places it has from the start. Left out: as in the world. See data/places.</summary>
+    public double? Places { get; init; }
 }
 
 /// <summary>The living heart of a dungeon and what its actions cost.</summary>
@@ -43,6 +45,10 @@ public sealed class DungeonCoreDef
     public double GuardianCost { get; init; } = 400;
     /// <summary>Multiplied by the number of floors that already exist.</summary>
     public double FloorCost { get; init; } = 900;
+    /// <summary>And by this once more for every floor below the first five. More than 1: every floor takes longer than the one before.</summary>
+    public double FloorGrowth { get; init; } = 1.1;
+    /// <summary>Share of the daily mana that is kept for the next floor.</summary>
+    public double GrowthShare { get; init; } = 0.4;
     public double SpecialCost { get; init; } = 120;
     /// <summary>Chance per day to create a monster that already has a special skill.</summary>
     public double SpecialChance { get; init; } = 0.12;

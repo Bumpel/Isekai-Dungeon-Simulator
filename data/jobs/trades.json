@@ -1,0 +1,3 @@
+[
+  { "id": "apothecary", "name": "Apothecary", "outfit": "class_alchemist", "works": "building", "wanted": 1, "from_level": 1, "day": { "7": "work", "12": "square", "13": "work", "17": "grove", "19": "inn", "21": "home" } }
+]

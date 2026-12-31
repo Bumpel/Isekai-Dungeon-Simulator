@@ -3,5 +3,5 @@
   { "id": "deer_to_great_stag", "from": "deer", "to": "great_stag", "level": 6, "deeds": { "followers": 40 }, "bravery": 0.5 },
   { "id": "stag_to_crystal", "from": "great_stag", "to": "crystal_stag", "level": 7, "deeds": { "mana_days": 25 } },
   { "id": "stag_to_crystal_attuned", "from": "great_stag", "to": "crystal_stag", "level": 6, "attuned": "any", "weight": 1.5 },
-  { "id": "crystal_to_seasons", "from": "crystal_stag", "to": "stag_of_seasons", "level": 15, "attuned": "any", "parts": { "antlers": 5 }, "min_core": 3 }
+  { "id": "crystal_to_seasons", "from": "crystal_stag", "to": "stag_of_seasons", "level": 12, "attuned": "any", "parts": { "antlers": 5 }, "min_core": 3 }
 ]

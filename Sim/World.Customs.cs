@@ -61,6 +61,7 @@ public sealed partial class World
         var meat = Rng.Pick(known);
         t.Dish = new Dish { Name = string.Format(Rng.Pick(Recipes), meat.Name), Material = meat.Drops.Keys.First(), Lineage = meat.Lineage, Since = TickCount, Until = TickCount + Rng.Between(20, 60) * Def.TicksPerDay };
         Record(Importance.Major, $"The innkeeper of {t.Name} has invented \"{t.Dish.Name}\". The whole town stands in line, and somewhere below nobody suspects anything");
+        InventedDish(t, t.Dish);
     }
 
     /// <summary>Whoever eats monsters every day becomes a little like them.</summary>
@@ -146,7 +147,7 @@ public sealed partial class World
     {
         if (Town is not { } t || dead.Person is not { Job: "" } p || InTown(dead) || t.Quests.Count(q => q.Kind == QuestKind.Recover) >= 3 || dead.Mask != null) return;
         bool family = dead.MotherId >= 0 && t.Folk.Exists(f => f.Id == dead.MotherId || f.Id == dead.FatherId) || p.Spouse != null;
-        if (!family && !Rng.Chance(0.15 + 0.12 * p.Rank)) return;
+        if (!family && !Rng.Chance(0.5 + 0.1 * p.Rank)) return;
         double gold = 45 + 20 * p.Rank + (family ? 25 : 0);
         t.Quests.Add(new Quest { Kind = QuestKind.Recover, Target = dead.Name, Wanted = dead, Needed = 1, Floor = FloorNumber(FloorOf(dead.Y)), Rank = Math.Min(3, FloorNumber(FloorOf(dead.Y)) - 1), Reward = gold, Expires = TickCount + 10L * Def.TicksPerDay, Text = $"Bring {dead.Name} home from floor {FloorNumber(FloorOf(dead.Y))}{(family ? ". The family is waiting" : "")}" });
     }
@@ -171,7 +172,10 @@ public sealed partial class World
     {
         if (party.Quest is not { Kind: QuestKind.Recover, Complete: false } q || party.State != PartyState.Hunting || Corpses.Find(k => k.Body == q.Wanted) is not { } body || FloorOf(body.Y) != FloorOf(c.Y)) return false;
         if (Dist(c.X, c.Y, body.X, body.Y) > 1) return c.Goal == Goal.Travel && c.Path is { Count: > 0 } && c.Path[0] == body.Y * W + body.X || TravelTo(c, body.X, body.Y, 20000);
-        foreach (var i in body.Items.ToList()) { body.Items.Remove(i); if (c.Person!.Spares.Count < 8) c.Person.Spares.Add(i); else Drop(i, body.X, body.Y); }
+        var bearing = new Bearing { Who = q.Wanted!, By = c };
+        bearing.Items.AddRange(body.Items);
+        body.Items.Clear();
+        party.Carries.Add(bearing);
         Corpses.Remove(body);
         _corpsesByFloor[FloorOf(body.Y)].Remove(body);
         body.Energy = 0;
@@ -233,7 +237,7 @@ public sealed partial class World
         c.Goal = Goal.Idle;
         GuildCards++;
         Renew(c);
-        Record(Importance.Historic, $"The guild of {t.Name} has voted, {yes} to {voters.Count - yes}. {c.FullName}, {A(kind)}, has a card now: rank F. {(voters.Count - yes) switch { 0 => "Nobody was against it", 1 => "One member has moved to another table", var n => $"{n} members have moved to another table" }}", c);
+        Record(Importance.Historic, $"The guild of {t.Name} has voted, {yes} to {voters.Count - yes}. {c.FullName}, {A(kind)}, has a card now: rank F. {(voters.Count - yes) switch { 0 => "Nobody was against it", 1 => "One member has moved to another table", var n => $"{Number(n).Capital()} members have moved to another table" }}", c);
         return true;
     }
 

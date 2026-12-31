@@ -57,6 +57,7 @@ public sealed partial class World
         _tollTakers.Clear();
         _books.Clear();
         _houses.Clear();
+        if (TickCount % 25 == 0) FindNearRules();
         foreach (var list in _corpsesByFloor) list.Clear();
         foreach (var k in Corpses) _corpsesByFloor[FloorOf(k.Y)].Add(k);
 
@@ -113,7 +114,7 @@ public sealed partial class World
     }
 
     private ref struct View { public int Crowd, NearKin, Followers, Others; public bool Company; public double Inspired; public Creature? Wounded; }
-    private static readonly Vector256<short> Places = Vector256.Create((short)0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+    private static readonly Vector256<short> Lanes = Vector256.Create((short)0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
 
     /// <summary>Counts the kin of a creature around it and lists all others in sight in _near. Most of the time of a dense world is spent here.</summary>
     private View LookAround(Creature c, int sight, int crowdRadius)
@@ -134,7 +135,7 @@ public sealed partial class World
             {
                 var d = Vector256.Max(Vector256.Abs(Vector256.Create(xs[i..]) - x), Vector256.Abs(Vector256.Create(ys[i..]) - y));
                 var here = Vector256.LessThanOrEqual(d, inReach) & Vector256.Equals(Vector256.Create(floors[i..]), floor)
-                    & Vector256.LessThan(Places, Vector256.Create((short)Math.Min(end - i, 16)));
+                    & Vector256.LessThan(Lanes, Vector256.Create((short)Math.Min(end - i, 16)));
                 if (here == Vector256<short>.Zero) continue;
                 var kin = here & Vector256.Equals(Vector256.Create(lineages[i..]), lineage);
                 var seen = here & Vector256.LessThanOrEqual(d, inSight);
@@ -238,6 +239,8 @@ public sealed partial class World
             if (c.Hp <= 0)
             {
                 var by = c.Poisoner;
+                if (c.Promised && LuckHolds(c, by)) return;
+                if (c.Person != null && OnlyWounded(by is { Alive: true } ? by : null, c)) return;
                 Die(c, by is { Alive: true } ? $"poison from {A(by.Species.Name.ToLowerInvariant())}" : "poison");
                 if (by is { Alive: true } && by != c) CreditKill(by, c);
                 return;
@@ -249,6 +252,7 @@ public sealed partial class World
             c.Energy = 0;
             c.Hp -= c.MaxHp / Def.TicksPerDay; // about one day from full health to death
             c.Deeds[(int)Deed.Starved] += 1.0 / Def.TicksPerDay;
+            if (c.Promised && c.Hp < c.MaxHp * 0.4 && LuckFeeds(c)) return;
             if (c.Hp <= 0) { Die(c, c.Species.Undead ? "lack of mana" : "starvation"); return; }
         }
         else if (c.Hp < c.MaxHp && TickCount - c.LastHurt > 50)
@@ -260,7 +264,11 @@ public sealed partial class World
         if (TickCount < c.StunnedUntil) return;
         if (c.EvolvingTo != null) { if (TickCount >= c.EvolveDue) FinishEvolution(c); return; }
         long beat = TickCount + c.Id;
-        if (beat % GrowthInterval == 0) Grow(c);
+        if (beat % GrowthInterval == 0)
+        {
+            if (c.Rules != 0 || c.RuleState != null) { RuleBeat(c); if (!c.Alive) return; } // skill rules
+            Grow(c);
+        }
         // Whoever rests undisturbed looks around half as often.
         if (beat % ThinkInterval == 0 && c.EvolvingTo == null
             && (beat % (2 * ThinkInterval) == 0 || !((c.Goal == Goal.Rest || c.Hidden) && TickCount - c.LastHurt > 60 && c.Person == null)))
@@ -281,6 +289,7 @@ public sealed partial class World
         if (c.Target is { Alive: false }) c.Target = null;
         if (c.LastAttacker is { Alive: false }) c.LastAttacker = null;
 
+        if (c.Tonics.Count > 0) TonicsFade(c);
         FeelMana(c);
         if (!c.Alive) return;
 
@@ -299,7 +308,7 @@ public sealed partial class World
         double preyScore = 0;
         var regards = c.Species.Regards;
         var memories = c.Memories.Count > 0 ? c.Memories : null;
-        bool peace = Peace;
+        bool peace = Peace || _truces && InTruce(c.Y * W + c.X) || Calm(FloorOf(c.Y));
         if (c.SealedUntil > 0) { (c.Energy, c.Poison) = (c.MaxEnergy, 0); if (c.Goal != Goal.Rest) SetGoal(c, Goal.Rest); return; }
         if (c.Species.Collects) { ThinkCollector(c); return; }
         if (c.Species.Reborn && c.Species.Untouchable) { ThinkHearthbird(c); return; }
@@ -310,11 +319,12 @@ public sealed partial class World
         if (c.Oath != null) { ThinkOath(c); return; }
         if (c.Species.TakesToll) { ThinkToll(c); return; }
         if (c.Captor != null) { ThinkPrisoner(c); return; }
+        if (c.StagedUntil > 0) { if (TickCount >= c.StagedUntil) EndOfShow(c); else { ThinkOnStage(c); if (c.StagedUntil > 0) return; } }
         if (c.Raid != null) { ThinkRaid(c); return; }
         if (c.Shop != null) { ThinkShop(c); return; }
         int cx = c.X, cy = c.Y, w = W;
         double threat = c.Threat;
-        bool safe = c.Zone is { UndeadHarmPerDay: > 0.3 };
+        bool safe = c.Zone is { UndeadHarmPerDay: > 0.3 }, odd = c.OddEyes; // skill rules: sees the strength of others differently
         var view = LookAround(c, sight, rep.CrowdRadius);
         var (wounded, crowd, followers) = (view.Wounded, view.Crowd, view.Followers);
         for (int n = 0; n < view.Others; n++)
@@ -325,12 +335,16 @@ public sealed partial class World
                     if (_spots[i] == CrownHolder && c.Notable && c.Level >= 5 && feeling > Hatred && feeling < Trust) feeling = Hatred;
                     if (feeling >= Trust) continue; // neither fear nor hunger
                     if (peace) continue;
+                    bool rival = c.RivalId != 0 && c.RivalId == _spots[i].Id;
+                    if (rival && TickCount < c.RivalRest) continue; // both are still licking their wounds
                     if (_houses.Count > 0 && UnderRoof(_spots[i])) continue;
-                    bool grudge = feeling <= Hatred && !_spots[i].Species.Untouchable && _spots[i].SealedUntil == 0 && (c.Person == null || _spots[i].Person == null); // members of the guild swallow it
-                    if (grudge) regard |= 12;
+                    if (_truces && InTruce(_spots[i].Y * W + _spots[i].X)) continue;
+                    bool grudge = feeling <= Hatred && !_spots[i].Species.Untouchable && _spots[i].SealedUntil == 0 && _spots[i].Captor == null && _spots[i].Master != c && c.Master != _spots[i] && c.Contract != _spots[i] && (c.Person == null || _spots[i].Person == null); // members of the guild swallow it
+                    if (rival && !_spots[i].Hidden) { grudge = true; regard = c.Hp > c.MaxHp * 0.6 ? 8 : 4; }
+                    else if (grudge) regard |= 12;
                     if (regard == 0 || regard == 8 && !hunting) continue; // they mean nothing to each other
                     var o = _spots[i];
-                    if (o.Hidden) continue;
+                    if (o.Hidden || o.Person is { Wounded: true } || o.Unseen && Overlooks(c, o)) continue;
                     int d = Math.Max(Math.Abs(cx - o.X), Math.Abs(cy - o.Y));
                     // Natural enemies attack on sight, but nobody leaves a safe place to look for them.
                     bool foe = (regard & 2) != 0 && (d <= 3 || !safe);
@@ -338,7 +352,7 @@ public sealed partial class World
                     {
                         // A full predator is tolerated at a distance; one that is after me is not.
                         int alarm = grudge ? sight : o.Target == c || o.Feeding || o.Species.HatesLiving ? sight * 3 / 4 : 2;
-                        if (d <= alarm && d < dangerDist && o.Threat > threat * (foe ? 1.1 : 0.6) && CanSee(cx, cy, o.X, o.Y))
+                        if (d <= alarm && d < dangerDist && (odd ? Seems(c, o) : o.Threat) > threat * (foe ? 1.1 : 0.6) && CanSee(cx, cy, o.X, o.Y))
                         { danger = o; dangerDist = d; }
                     }
                     if ((hunting || foe || grudge) && (regard & 8) != 0 && (grudge || Hostile(c, o)) && Mana[o.Y * w + o.X] >= c.Species.BoundToMana && !Shuns(c, o.Y * w + o.X))
@@ -351,7 +365,7 @@ public sealed partial class World
                         if (value < 0.3 && fullness > 0.35 && !hates && !foe && !quest) continue; // poor prey is a last resort
                         if (c.Colony != null && (o.Person != null || o.Species.BodyEnergy > 40) && d > 4) continue; // ants hunt small prey, and drive off the rest
                         double cover = 1 - 0.75 * o.Species.Camouflage * Moss[o.Y * w + o.X] - o.Mod(Stat.Stealth);
-                        if (d > Math.Max(1.0, sight * cover)) continue;
+                        if (d > Math.Max(1.0, sight * cover) && wanted?.Wanted != o) continue; // whoever has read the bounty knows which chest it is
                         double courage = 0.7 + 0.6 * c.Personality.Bravery + 0.5 * (1 - fullness);
                         if (c.Person != null)
                         {
@@ -361,7 +375,7 @@ public sealed partial class World
                         if (grudge) courage += 0.35;
                         if (hates) courage += 0.5;
                         else if (foe) courage += 0.1;
-                        if (o.Threat * (1 + o.Mod(Stat.Fear)) > threat * courage && !(c.Species.EatsGear && o.Items.Count > 0)) continue;
+                        if ((odd ? Seems(c, o) : o.Threat) * (1 + o.Mod(Stat.Fear)) > threat * courage && !(c.Species.EatsGear && o.Items.Count > 0)) continue;
                         double score = (foe || grudge ? 60 : o.Species.BodyEnergy) * o.Maturity * value / (d + 3); // enemies matter more than food
                         if (quest) score *= 4;
                         if (grudge) score *= 3;
@@ -378,11 +392,14 @@ public sealed partial class World
 
         if (c.Duel != null && ThinkDuel(c)) return;
         if (c.IsGuardian) { ThinkGuardian(c, danger, prey); return; }
-        if (c.Bond != Bond.None && ThinkCompanion(c)) return;
+        if (c.RuleState != null && RuleThink(c, danger)) return; // skill rules
+        if (c.Bond != Bond.None && !OffTheLeash(c) && ThinkCompanion(c)) return;
         if (c.Stray && ThinkStray(c)) return;
         if (c.FosterId > 0 && !c.Settled && danger == null && ThinkFoundling(c)) return;
-        if (memories != null && !peace && DefendFriend(c)) return;
+        if (c.RivalId != 0 && !peace && c.Person is not { Wounded: true } && GuardRival(c)) return;
+        if (memories != null && !peace && c.Person is not { Wounded: true } && DefendFriend(c)) return;
         if (c.Person != null) { ThinkPerson(c, danger, prey, wounded); return; }
+        if (c.Pack.Count > 0) ReachIntoPack(c, danger ?? c.Target ?? prey);
 
         if (c.Species.Rooted) { ThinkRooted(c, danger, prey, wounded, crowd); return; }
 
@@ -399,13 +416,13 @@ public sealed partial class World
         if (attacked) danger = c.LastAttacker;
         if (danger != null)
         {
-            if (!wasRunning && !c.Hidden) c.Deeds[(int)Deed.Fled]++;
+            if (!wasRunning && !c.Hidden) { c.Deeds[(int)Deed.Fled]++; if ((c.NearKin >= 2 || c.Rules != 0) && RuleFlee(c, danger)) return; }
             if (c.Hidden) { SetGoal(c, Goal.Hide); return; }
             int hole = c.Species.UsesBurrows ? NearestBurrow(c, danger) : -1;
             if (hole >= 0) { SetGoal(c, Goal.Hide); c.GoalX = hole % W; c.GoalY = hole / W; return; }
             SetGoal(c, Goal.Flee); c.Target = danger; return;
         }
-        if (wasRunning && c.Goal == Goal.Flee) { c.Deeds[(int)Deed.Escaped]++; GainXp(c, 1); if (c.Kills == 0 && c.Deeds[(int)Deed.Escaped] >= 100) FirstEver(c, "always_escaped"); }
+        if (wasRunning && c.Goal == Goal.Flee) { c.Deeds[(int)Deed.Escaped]++; GainXp(c, 1); if (c.Mind >= 6 && c.Target is { Alive: true } hunter) GotAway(c, hunter); if (c.Kills == 0 && c.Deeds[(int)Deed.Escaped] >= 100) FirstEver(c, "always_escaped"); }
         if (c.Hidden)
         {
             // Wait a moment before coming out again.
@@ -437,6 +454,7 @@ public sealed partial class World
         if (c.Goal == Goal.Hide && (c.X != c.GoalX || c.Y != c.GoalY)) return;
         if (c.Goal == Goal.Dig || c.Goal == Goal.Travel && c.Path is { Count: > 0 }) return;
         if (c.Concept != null && (Rng.Chance(0.2) && SeekItself(c) || Rng.Chance(0.12) && OfferContract(c))) return;
+        if (Places.Count > 0 && SeekPlace(c)) return;
         if (Floors.Count > 1 && ConsiderTravel(c, crowd)) return;
         if (!c.Feeding && StartTunnel(c)) return;
         if (c.Goal is Goal.Wander && (c.X != c.GoalX || c.Y != c.GoalY) && !Rng.Chance(0.05)) return;
@@ -456,6 +474,7 @@ public sealed partial class World
         if (!a.Species.Hunts[b.Species.Index] || a.Oath != null || b.Oath != null) return false;
         // Prisoners, shopkeepers and those whom nobody has noticed are left alone, and leave others alone.
         if (a.SealedUntil > 0 || b.SealedUntil > 0) return false;
+        if (a.Person is { Wounded: true } || b.Person is { Wounded: true }) return false;
         if (a.Person != null && b.Person != null) return false; // whoever has a card belongs to the guild, scales or not
         if (a.Captor != null || b.Captor != null || a.Shop != null || b.Shop != null || a.Sneaking || b.Sneaking) return false;
         if ((a.FosterLineage | b.FosterLineage) != 0 && FosterPeace(a, b)) return false;
@@ -467,7 +486,7 @@ public sealed partial class World
     /// <summary>Skills used outside of a fight: healing kin and raising the dead.</summary>
     private bool UseMagic(Creature c, Creature? wounded)
     {
-        if (!c.KnowsMagic || TickCount < c.NextCast) return false;
+        if (!c.KnowsMagic || TickCount < c.NextCast || _deadAir.Count > 0 && InDeadAir(c)) return false;
         foreach (var s in c.Skills)
         {
             if (s.Def.Active is not { } a || c.Mp < a.Mana) continue;
@@ -530,10 +549,11 @@ public sealed partial class World
             c.Deeds[(int)Deed.Hits]++;
             double hit = (c.Agility * 0.5 + c.Strength * 0.3) * (1 + c.Mod(Stat.Damage)) * Rng.Range(0.7, 1.3) - v.Endurance * 0.25 - v.Mod(Stat.Armor);
             if (c.Mod(Stat.Venom) > 0) AddPoison(v, c.Mod(Stat.Venom), c);
-            Harm(c, v, Math.Max(1, hit));
+            Harm(c, v, Math.Max(Least(c, v, (c.Agility * 0.5 + c.Strength * 0.3) * (1 + c.Mod(Stat.Damage))), hit));
             return true;
         }
-        if (TickCount < c.NextCast) return false;
+        if (TickCount < c.NextCast || _deadAir.Count > 0 && c.HasBolt && InDeadAir(c)) return false;
+        if (Has(c, SkillRule.EchoOfThePlace) && CastEcho(c, v)) return true; // skill rules
         foreach (var s in c.Skills)
         {
             if (s.Def.Active is not { Kind: ActiveKind.Bolt or ActiveKind.Blast } a || c.Mp < a.Mana || Dist(c, v) > a.Range) continue;
@@ -541,6 +561,8 @@ public sealed partial class World
             Cast(c, a);
             Bolts.Add(new Bolt(c.X, c.Y, v.X, v.Y, a.Element, TickCount));
             double damage = (a.Power * (0.8 + 0.2 * s.Level) + c.Magic * 0.7) * s.Power * (1 + c.Mod(Stat.SpellPower)) * Rng.Range(0.8, 1.2);
+            if (s.Def.Rule == SkillRule.SecretWord) damage *= Secrecy; // skill rules
+            _lastSpells[SpellSpot(c)] = (s.Def, c.Id, c.FullName);
             if (a.Kind == ActiveKind.Blast)
                 for (int n = Creatures.Count - 1; n >= 0; n--)
                 {
@@ -555,7 +577,8 @@ public sealed partial class World
                 v.Deeds[(int)Deed.Burned] += damage / v.MaxHp;
             }
             if (v.Species.Undead) damage *= a.Element == Element.Light ? 2 : a.Element == Element.Dark ? 0.4 : 1;
-            Harm(c, v, damage);
+            Harm(c, v, c.Person == null || a.Element == Element.Poison ? damage : Math.Max(damage, Least(c, v, 0)));
+            if (v.Alive) v.Deeds[(int)Deed.SpellsSurvived]++;
             Show("burst", v.X, v.Y, c.Attunement);
             return true;
         }
@@ -770,6 +793,7 @@ public sealed partial class World
             case Goal.Hunt:
             case Goal.Fight:
                 if (c.Target is not { Alive: true, Hidden: false }) { c.Goal = Goal.Idle; break; }
+                if (c.StagedUntil > TickCount) { PlayBlow(c); break; }
                 if (TryBolt(c, c.Target)) break;
                 if (Dist(c, c.Target) <= c.Species.Reach && (c.Species.Reach == 1 || CanSee(c.X, c.Y, c.Target.X, c.Target.Y))) Attack(c, c.Target);
                 else StepTowards(c, c.Target.X, c.Target.Y);
@@ -792,7 +816,7 @@ public sealed partial class World
                 if (k.Items.Count > 0) LootCorpse(c, k);
                 if (!k.Harvested || k.Bag.Count > 0) Harvest(c, k);
                 if (c.Species.Scavenger) GainXp(c, bite * 0.5);
-                if (k.Energy <= 0.01) Absorb(c, k);
+                if (k.Energy <= 0.01) { Absorb(c, k); if (k.Body.Notable) EatName(c, k); }
                 break;
             case Goal.Graze:
                 if (c.X != c.GoalX || c.Y != c.GoalY) { StepTowards(c, c.GoalX, c.GoalY); break; }
@@ -870,7 +894,7 @@ public sealed partial class World
         a.Deeds[(int)Deed.Hits]++;
         if (a.Species.EatsGear && EatGear(a, v)) return;
         WearDown(a, ItemSlot.Weapon);
-        double damage = Math.Max(1, a.Strength * (1 + a.Mod(Stat.Damage) + a.Inspired) * Rng.Range(0.7, 1.3) - v.Endurance * 0.3 - v.Mod(Stat.Armor));
+        double damage = Math.Max(Least(a, v, a.Strength * (1 + a.Mod(Stat.Damage) + a.Inspired)), a.Strength * (1 + a.Mod(Stat.Damage) + a.Inspired) * Rng.Range(0.7, 1.3) - v.Endurance * 0.3 - v.Mod(Stat.Armor));
         if (a.Mod(Stat.Venom) > 0) AddPoison(v, a.Mod(Stat.Venom), a);
         // Poison means nothing to the dead, but acid dissolves them.
         if (v.Species.Undead) damage += a.Mod(Stat.Acid) * 1.0;
@@ -882,7 +906,10 @@ public sealed partial class World
 
     private void Harm(Creature a, Creature v, double damage)
     {
+        if (v.Person is { Wounded: true } && !InTown(v)) return; // nobody looks twice at somebody who lies on the ground
+        if ((a.Rules | v.Rules) != 0 || _makers.Count > 0) damage = RuleBlow(a, v, damage); // skill rules
         if (a.Species.Undead) damage *= 1 - Math.Min(0.9, v.Mod(Stat.UndeadWard));
+        if (v.Person != null) damage = Most(a, v, damage);
         if (v.Ward > 0)
         {
             double kept = v.WardUntil > TickCount ? Math.Min(v.Ward, damage) : v.Ward;
@@ -893,15 +920,20 @@ public sealed partial class World
         WearDown(v, ItemSlot.Armor);
         Show("hit", v.X, v.Y);
         v.Deeds[(int)Deed.Hurt] += damage / v.MaxHp;
-        if (v.Hp > 0 && v.Hp < v.MaxHp * 0.25) v.Deeds[(int)Deed.NearDeath]++;
+        if (v.Hp > 0 && v.Hp < v.MaxHp * 0.25) { v.Deeds[(int)Deed.NearDeath]++; if (v.Mind >= 8) OfferLoan(a, v); }
         if (v.Person == null || a.Person == null) v.LastAttacker = a; // among members of the guild it was an accident
         v.LastHurt = TickCount;
         v.LastHarm = $"{a.FullName} ({a.Species.Name})";
         if (v.Person is { Rank: >= 3 } && v.Hp > 0 && AnotherWorldCalls(v)) return;
         if (v.Hp > 0 && v.Hp < v.MaxHp * 0.25 && v.Species.LineageIndex != a.Species.LineageIndex) Remember(v, a, -0.35, Cause.NearlyKilled);
         if (v.Colony != null) RaiseAlarm(v, a);
+        if (a != v && v.Hp < v.MaxHp * 0.3 && (v.RivalId != 0 || a.RivalId == 0) && BoutEnds(a, v)) return;
+        if (v.Promised && v.Hp <= 0 && LuckHolds(v, a)) return;
+        // Skill rules: whoever has a way out takes it now, or somebody beside it has one.
+        if (v.Rules != 0 && v.Hp < v.MaxHp * 0.5 && LastChance(a, v)) return;
+        if (_pockets.Count > 0 && v.Hp > 0 && v.Hp < v.MaxHp * 0.35 && Pocket(a, v)) return;
         if (v.Hp > 0) return;
-        if (v.Person != null && TakePrisoner(a, v)) return;
+        if (v.Person != null && (TakePrisoner(a, v) || OnlyWounded(a, v))) return;
         Die(v, $"being killed by {A(a.Species.Name.ToLowerInvariant())}", a);
         CreditKill(a, v);
     }
@@ -972,8 +1004,15 @@ public sealed partial class World
     private bool CanBreed(Creature c, int crowd)
     {
         var r = c.Species.Reproduction;
-        return c.Adult && r.Mode is "birth" or "split" or "spores" && !c.Pregnant && TickCount >= c.NextBreed
+        return c.Adult && r.Mode is "birth" or "split" or "spores" && !c.Pregnant && TickCount >= c.NextBreed && HasRoom(c)
             && c.Energy >= c.MaxEnergy * r.MinEnergy && (crowd < r.CrowdLimit || Emptiness > 1 && c.Species.Grazes && crowd < r.CrowdLimit * Emptiness);
+    }
+
+    /// <summary>In a crowd of its own kind everybody waits longer, also for the first young.</summary>
+    private bool HasRoom(Creature c)
+    {
+        double crowding = Crowding(c.Species, c.Floor);
+        return crowding <= 1 || TickCount - Math.Max(c.NextBreed, c.BirthTick + c.Species.MaturityDays * Def.TicksPerDay) >= (crowding - 1) * c.Species.Reproduction.CooldownDays * Def.TicksPerDay;
     }
 
     /// <summary>Walks outward from the female until it meets a suitable male, and remembers the way.</summary>
@@ -1041,7 +1080,7 @@ public sealed partial class World
     }
 
     private void SetCooldown(Creature c) => c.NextBreed = TickCount
-        + (long)(c.Species.Reproduction.CooldownDays * Def.TicksPerDay * (1 + Rng.Bell() * 0.25) * (1 + 6 * Crowding(c.Species)) * (c.Biome is { } b && b.HomeOf[c.Species.Index] ? 0.8 : 1) / (Emptiness > 1 && c.Species.Grazes ? Math.Sqrt(Emptiness) : 1));
+        + (long)(c.Species.Reproduction.CooldownDays * Law.Breeding * Def.TicksPerDay * (1 + Rng.Bell() * 0.25) * (c.Biome is { } b && b.HomeOf[c.Species.Index] ? 0.8 : 1) / (Emptiness > 1 && c.Species.Grazes ? Math.Sqrt(Emptiness) : 1));
 
     private void GiveBirth(Creature m)
     {
@@ -1061,6 +1100,7 @@ public sealed partial class World
             c.Personality = Personality.Mix(m.Personality, father.Personality, Rng);
             c.MotherId = m.Id; c.MotherName = m.FullName;
             c.FatherId = father.Id; c.FatherName = father.FullName;
+            c.Elders = EldersOf(m, father);
             c.Generation = Math.Max(m.Generation, father.Generation) + 1;
             c.ShelterUntil = m.ShelterUntil;
             c.Maturity = 0.4;
@@ -1098,7 +1138,7 @@ public sealed partial class World
         BornSkills(c, m, null);
         c.Hp = c.MaxHp;
         c.Mp = c.MaxMp;
-        c.NextBreed = TickCount + (long)(m.Species.Reproduction.CooldownDays * Def.TicksPerDay * (1 + 6 * Crowding(m.Species)));
+        c.NextBreed = TickCount + (long)(m.Species.Reproduction.CooldownDays * Law.Breeding * Def.TicksPerDay);
         _newborn.Add(c);
         m.Children++;
         m.Deeds[(int)Deed.Children]++;

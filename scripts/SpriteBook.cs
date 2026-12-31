@@ -87,7 +87,7 @@ public sealed class SpriteBook
 
     // ------------------------------------------------------------ drawing
 
-    public bool Draw(CanvasItem target, string id, Vector2 center, float tilePixels, in Look look, float alpha = 1, float scale = 1, bool flip = false)
+    public bool Draw(CanvasItem target, string id, Vector2 center, float tilePixels, in Look look, float alpha = 1, float scale = 1, bool flip = false, float risen = 1)
     {
         if (Find(id) is not { } s) return false;
         if (!ReferenceEquals(target, _target)) { _target = target; _targetRid = target.GetCanvasItem(); _body = null; }
@@ -131,7 +131,16 @@ public sealed class SpriteBook
                 float left = flip ? picture.W - crop.End.X : crop.Position.X;
                 part = new Rect2(rect.Position.X + left * unit, rect.Position.Y + crop.Position.Y * unit, crop.Size.X * (flip ? -unit : unit), crop.Size.Y * unit);
             }
-            RenderingServer.CanvasItemAddTextureRectRegion(_targetRid, part, _atlasRid, picture.At[size], color, false, true);
+            var region = picture.At[size];
+            if (risen < 1)
+            {
+                // Only the lower part, for something that is still being built.
+                float cut = Math.Clamp((rect.Position.Y + rect.Size.Y * (1 - risen) - part.Position.Y) / part.Size.Y, 0, 1);
+                if (cut >= 1) continue;
+                part = new Rect2(part.Position.X, part.Position.Y + part.Size.Y * cut, part.Size.X, part.Size.Y * (1 - cut));
+                region = new Rect2(region.Position.X, region.Position.Y + region.Size.Y * cut, region.Size.X, region.Size.Y * (1 - cut));
+            }
+            RenderingServer.CanvasItemAddTextureRectRegion(_targetRid, part, _atlasRid, region, color, false, true);
         }
         return true;
     }

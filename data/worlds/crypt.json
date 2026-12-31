@@ -3,6 +3,7 @@
   "id": "crypt",
   "copy_from": "cave",
   "name": "Forgotten Crypt",
+  "description": "A single dark hall where the dead do not rest, and slimes make a good living.",
   "base_mana": 0.55,
   "biomes": ["bone", "ruins", "silk"],
   "mana_kinds": { "dark": 4, "pure": 2, "earth": 1, "water": 0.6 },
@@ -10,7 +11,9 @@
   "certain_mana": ["dark", "dark", "light", "light"],
   "attune_days": 8,
   // dungeon_strength counts double when few undead are left, so they come back after a defeat. Above dungeon_limit nothing more is called.
-  "undead": { "dungeon_will": 1.2, "dungeon_limit": 15, "dungeon_strength": 2.0, "most_undead": 20, "natural_chance": 0.01 },
+  "undead": { "dungeon_will": 1.2, "dungeon_limit": 30, "dungeon_strength": 2.0, "most_undead": 60, "natural_chance": 0.03 },
+  "places_per_floor": 4,
+  "place_tastes": { "bone_chapel": 5, "battlefield": 3, "hungry_altar": 3, "wall_of_names": 2, "lamp_garden": 0.3 },
   "wanderers": { "slime": 1.0, "goblin": 0.35, "rabbit": 0, "bat": 0 },
   "start_counts": { "goblin": 12, "slime": 30, "goblin_skeleton": 4, "skeleton_knight": 1, "wraith": 1, "seedling": 3, "living_armor": 2, "mimic": 1, "lesser_angel": 1, "rat": 140, "rabbit": 0, "bat": 0 }
 }

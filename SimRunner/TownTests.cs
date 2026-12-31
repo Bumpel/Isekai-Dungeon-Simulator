@@ -137,6 +137,7 @@ static class TownTests
     [
         () => Layouts(dataDir, check), () => Growth(dataDir, check), () => Families(dataDir, check), () => Routines(dataDir, check),
         () => Decline(dataDir, check), () => FireAndRepair(dataDir, check), () => Graves(dataDir, check), () => Saves(dataDir, check), () => Apart(dataDir, check),
+        .. LifeTests.All(dataDir, check),
     ];
 
     private static void Layouts(string dataDir, Action<bool, string> check)
@@ -258,6 +259,8 @@ static class TownTests
         check(t.Folk.Exists(c => c.Person!.Follows != null) && t.Folk.Count(c => c.Person!.Place == "square") > t.Folk.Count / 3, $"town: children follow a hero, and people gather to celebrate ({t.Folk.Count(c => c.Person!.Follows != null)} of {t.Folk.Count(c => c.Person!.Job == "child")}, {t.Folk.Count(c => c.Person!.Place == "square")} of {t.Folk.Count}, {t.Gathering?.Place} {t.Gathering?.Reason})");
     }
 
+    private static int Trees(World w) => Enumerable.Range(0, w.W * w.FloorHeight).Count(i => w.Surface[i] == World.Ground.Tree);
+
     private static void Decline(string dataDir, Action<bool, string> check)
     {
         var w = Quiet(Content.Load(dataDir), 11);
@@ -266,10 +269,12 @@ static class TownTests
         int homes = t.Homes, trees = Enumerable.Range(0, w.W * w.FloorHeight).Count(i => w.Surface[i] == World.Ground.Tree);
         bool empty = false, ruin = false;
         string wrong = "";
-        Live(w, 7, 0.1, () => { empty |= t.Buildings.Exists(b => b.State == BuildingState.Empty); ruin |= t.Buildings.Exists(b => b.State == BuildingState.Ruin); if (wrong == "") wrong = Broken(w); });
+        int least = trees;
+        Live(w, 7, 0.1, () => { empty |= t.Buildings.Exists(b => b.State == BuildingState.Empty); ruin |= t.Buildings.Exists(b => b.State == BuildingState.Ruin); if (wrong == "") wrong = Broken(w); least = Math.Min(least, Trees(w)); });
         check(empty && ruin && t.Homes < homes * 0.8, $"town: in bad years families leave and houses fall in ({homes} homes, then {t.Homes})");
-        int now = Enumerable.Range(0, w.W * w.FloorHeight).Count(i => w.Surface[i] == World.Ground.Tree);
-        check(now > trees, $"town: and the forest comes back ({trees} trees, then {now})");
+        // The carpenters go on felling for a while after the good years. From the lowest point on, the forest takes its ground back.
+        int now = Trees(w);
+        check(now > least + 40, $"town: and the forest comes back ({trees} trees, {least} at the lowest, then {now})");
         check(wrong == "", $"town: a dying town keeps the rules too {wrong}");
     }
 

@@ -1,0 +1,64 @@
+[
+  // Basilisks and other heavy lizards. They need warm stone, a lot of time, and nobody who looks at them for too long.
+  {
+    "id": "rock_lizard", "name": "Rock Lizard", "lineage": "basilisk", "family": "beast",
+    "description": "Has found the only warm stone on this floor. It would prefer not to discuss it.",
+    "symbol": "z", "color": "#a8a05c", "name_list": "basilisk", "slayer_title": "Who Took the Warm Stone", "skills": ["knows_a_warm_stone"], "can_rise": false,
+    "attributes": { "strength": 8, "endurance": 10, "agility": 7, "magic": 1, "mind": 3, "spirit": 4 },
+    "speed": 3.3, "sight": 8, "max_energy": 135, "hunger_per_day": 6, "body_energy": 48, "camouflage": 0.6, "uses_burrows": true, "social": 0,
+    "drops": { "lizard_skin": 1.2, "bone": 0.5 }, "maturity_days": 11, "lifespan_days": 360, "lives_in": ["sand", "ember"],
+    "starts_on": { "Ant Warrens": 8, "Crystal Depths": 8, "Ember Halls": 8, "Sea without a Shore": 8, "Iron Barrows": 6 },
+    "diet": { "corpses": 0.8, "prey": { "rat": 0.9, "insect": 0.8, "beetle": 0.3, "rabbit": 0.7, "bat": 0.5, "ant": 0.3, "kobold": 0.5, "fae": 0.6, "goblin": 0.2, "slime": 0.1, "people": 0.3 } },
+    "hunted_by": { "orc": 0.28, "goblin": 0.2, "bear": 0.2, "wolf": 0.2, "kobold": 0.2, "people": 0.2, "dragon": 0.4, "undead": 0.3, "demon": 0.4, "strangler_vine": 0.5, "ant_soldier": 0.35, "ant_vanguard": 0.35, "ant_colossus": 0.35 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 3, "gestation_days": 6, "cooldown_days": 22, "min_energy": 0.7, "crowd_limit": 2, "crowd_radius": 26 }
+  },
+  {
+    "id": "monitor_lizard", "copy_from": "rock_lizard", "name": "Monitor Lizard", "tier": 1, "offspring": "rock_lizard", "level_cap": 20,
+    "description": "It monitors. So far nobody has asked for the results.",
+    "symbol": "Z", "slayer_title": "Who Was Being Monitored",
+    "attributes": { "strength": 17, "endurance": 18, "agility": 9, "magic": 2, "mind": 7, "spirit": 8 },
+    "speed": 3.1, "sight": 10, "uses_burrows": false, "max_energy": 190, "hunger_per_day": 11, "body_energy": 95, "camouflage": 0.4, "starts_on": { "Ember Halls": 2 }, "lifespan_days": 700, "drops": { "lizard_skin": 2.5, "bone": 1.5 }
+  },
+  {
+    "id": "crowned_lizard", "copy_from": "rock_lizard", "name": "Crowned Lizard", "tier": 1, "offspring": "rock_lizard", "level_cap": 20,
+    "description": "The crown is only bone. Nobody has stayed long enough to tell it.",
+    "symbol": "c", "color": "#7fa35a", "slayer_title": "Kingmaker, Once", "skills": ["knows_a_warm_stone", "heavy_look"],
+    "attributes": { "strength": 11, "endurance": 14, "agility": 11, "magic": 10, "mind": 12, "spirit": 14 },
+    "sight": 10, "max_energy": 150, "hunger_per_day": 9, "body_energy": 65, "mana_affinity": 1.4, "lifespan_days": 800, "drops": { "lizard_skin": 1.5, "bone": 1, "basilisk_eye": 0.2 }
+  },
+  {
+    "id": "boulder_lizard", "copy_from": "monitor_lizard", "name": "Boulder Lizard", "tier": 2, "level_cap": 35,
+    "description": "It has been asked. No, it is not a dragon. It has stopped answering.",
+    "symbol": "B", "slayer_title": "Who Insisted It Was a Dragon", "skills": ["knows_a_warm_stone", "made_of_afternoon"],
+    "attributes": { "strength": 35, "endurance": 46, "agility": 9, "magic": 5, "mind": 12, "spirit": 18 },
+    "speed": 2.6, "max_energy": 330, "hunger_per_day": 17, "body_energy": 260, "camouflage": 0.6, "lifespan_days": 2400, "drops": { "lizard_skin": 6, "bone": 5, "iron_ore": 2 }
+  },
+  {
+    "id": "basilisk", "copy_from": "crowned_lizard", "name": "Basilisk", "tier": 2, "level_cap": 35,
+    "description": "There are many statues around its nest. All of them look surprised, and none of them is signed.",
+    "symbol": "K", "slayer_title": "Who Looked Away in Time",
+    "attributes": { "strength": 26, "endurance": 31, "agility": 15, "magic": 25, "mind": 21, "spirit": 28 },
+    "speed": 3.0, "sight": 12, "max_energy": 220, "hunger_per_day": 14, "body_energy": 140, "camouflage": 0.3, "starts_on": { "Iron Barrows": 1, "The Abyss": 1 }, "lifespan_days": 3000, "drops": { "lizard_skin": 3, "bone": 2, "basilisk_eye": 1, "venom_gland": 1 }
+  },
+  {
+    "id": "sleeping_ridge", "copy_from": "boulder_lizard", "name": "Sleeping Ridge", "tier": 3, "level_cap": 50,
+    "description": "Somebody put up a tent on it. In the morning the tent was on another floor.",
+    "symbol": "R", "slayer_title": "Bane of the Sleeping Ridge",
+    "attributes": { "strength": 62, "endurance": 98, "agility": 10, "magic": 16, "mind": 22, "spirit": 40 },
+    "speed": 2.4, "sight": 11, "max_energy": 620, "hunger_per_day": 26, "body_energy": 700, "camouflage": 0.8, "lifespan_days": 20000, "drops": { "lizard_skin": 14, "bone": 12, "iron_ore": 8 }
+  },
+  {
+    "id": "basilisk_king", "copy_from": "basilisk", "name": "Basilisk King", "tier": 3, "level_cap": 50,
+    "description": "Its court is made of stone, and agrees with everything.",
+    "symbol": "Q", "slayer_title": "Bane of the Basilisk King",
+    "attributes": { "strength": 46, "endurance": 56, "agility": 24, "magic": 56, "mind": 48, "spirit": 60 },
+    "speed": 3.2, "sight": 15, "max_energy": 340, "hunger_per_day": 22, "body_energy": 300, "lifespan_days": 15000, "drops": { "lizard_skin": 6, "bone": 5, "basilisk_eye": 2, "venom_gland": 3 }
+  },
+  {
+    "id": "unfinished_sentence", "copy_from": "basilisk_king", "name": "Unfinished Sentence", "tier": 4, "level_cap": 75,
+    "description": "Every description of it ends in the middle of a",
+    "symbol": "U", "color": "#5d6b52", "slayer_title": "Who Finished the Sentence",
+    "attributes": { "strength": 92, "endurance": 120, "agility": 38, "magic": 104, "mind": 78, "spirit": 108 },
+    "speed": 3.6, "sight": 18, "max_energy": 640, "hunger_per_day": 34, "body_energy": 800, "lifespan_days": 150000, "drops": { "lizard_skin": 16, "bone": 14, "basilisk_eye": 6, "mana_crystal": 8 }
+  }
+]

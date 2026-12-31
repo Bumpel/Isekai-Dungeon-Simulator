@@ -1,0 +1,10 @@
+[
+  { "id": "builder", "name": "More Roofs", "slogan": "A roof for everybody, and somebody under every roof", "wants": { "stone_lanes": 1, "tall_houses": 1, "free_ground": 0.8, "ruin_hands": 0.8 }, "effects": { "crews": 0.3, "homes": 0.08 }, "when": "crowded" },
+  { "id": "merchant", "name": "Full Purses", "slogan": "What is good for the market is good for the soup", "wants": { "long_market": 1, "poster_carts": 1, "round_coins": 0.8, "night_lamps": 0.5 }, "effects": { "prosperity": 0.2, "tax": 0.1 }, "when": "poor" },
+  { "id": "guild_friend", "name": "The Guild First", "slogan": "They go down so that we can stay up here", "wants": { "guild_money": 1, "hero_taxfree": 0.8, "candle_fund": 1, "equal_tables": 0.6 }, "effects": { "quest_pay": 0.15, "arrivals": 0.12 }, "when": "danger" },
+  { "id": "shield", "name": "Quiet Nights", "slogan": "You will sleep, and somebody else will not", "wants": { "night_lamps": 1, "closed_gate": 1, "buckets": 1, "ferry_children": 0.8 }, "effects": { "prosperity": 0.08 }, "when": "fire" },
+  { "id": "kind", "name": "A Chair for Everybody", "slogan": "Nobody eats alone in this town, unless they want to", "wants": { "winter_bread": 1, "cradle_gift": 1, "free_well": 1, "equal_tables": 1, "candle_fund": 0.7 }, "effects": { "births": 0.2, "tax": -0.05 }, "when": "fallen" },
+  { "id": "strict", "name": "Order in the Books", "slogan": "I have counted everything, and it is not enough", "wants": { "well_tax": 1, "soul_tax": 1, "closed_gate": 0.6, "round_coins": 0.6 }, "effects": { "tax": 0.35, "prosperity": -0.06 }, "when": "poor" },
+  { "id": "merry", "name": "More Music", "slogan": "I do not know what will happen, but there will be music", "wants": { "bell_law": 1, "long_market": 0.6, "winter_bread": 0.5, "night_lamps": 0.5 }, "effects": { "prosperity": 0.1, "births": 0.1 } },
+  { "id": "nothing", "name": "Nothing", "slogan": "", "silent": true, "effects": { "prosperity": 0.12, "arrivals": 0.1 } }
+]

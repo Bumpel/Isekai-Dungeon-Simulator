@@ -11,7 +11,7 @@ public sealed record ModInfo(string Id, string Name, string Version, string Fold
 /// An entry with a new id is added. An entry with an existing id changes only the fields it names.
 /// A mistake in a mod is reported and that file is skipped; the rest still loads.
 /// </summary>
-public sealed class Content
+public sealed partial class Content
 {
     public List<SpeciesDef> Species { get; } = [];
     public List<SkillDef> Skills { get; } = [];
@@ -22,6 +22,21 @@ public sealed class Content
     public List<TrapDef> Traps { get; } = [];
     public List<ManaDef> ManaKinds { get; } = [];
     public List<BiomeDef> Biomes { get; } = [];
+    public List<PlaceDef> Places { get; } = [];
+    public List<LoreDef> Lore { get; } = [];
+    public List<LawDef> Laws { get; } = [];
+    public List<CreedDef> Creeds { get; } = [];
+    public List<TownLawDef> TownLaws { get; } = [];
+    public List<ProgrammeDef> Programmes { get; } = [];
+    public List<OfficeDef> Offices { get; } = [];
+    public List<HappeningDef> Happenings { get; } = [];
+    public List<RivalryDef> Rivalries { get; } = [];
+    public List<TruthDef> Truths { get; } = [];
+    public List<DecreeDef> Decrees { get; } = [];
+    public List<CardDef> Cards { get; } = [];
+    public List<MoodDef> Moods { get; } = [];
+    public List<TradeDef> Trades { get; } = [];
+    public List<ProvisionDef> Provisions { get; } = [];
     public List<ConceptDef> Concepts { get; } = [];
     public List<MaterialDef> Materials { get; } = [];
     public List<EnchantmentDef> Enchantments { get; } = [];
@@ -30,6 +45,16 @@ public sealed class Content
     public List<BuildingDef> Buildings { get; } = [];
     internal List<SpeciesDef> Forming = [];
     internal List<SkillDef> Learnable = [], Merges = [], Gifts = [];
+    private SkillDef[]?[] _learnableBy = [], _mergesBy = [];
+
+    /// <summary>The same as Learnable and Merges, in the same order, but only what a body can use. Asked for thousands of times a second.</summary>
+    internal SkillDef[] LearnableFor(SpeciesDef s) => For(ref _learnableBy, Learnable, s);
+    internal SkillDef[] MergesFor(SpeciesDef s) => For(ref _mergesBy, Merges, s);
+    private SkillDef[] For(ref SkillDef[]?[] by, List<SkillDef> all, SpeciesDef s)
+    {
+        if (by.Length != Species.Count) by = new SkillDef[Species.Count][];
+        return by[s.Index] ??= all.Where(d => d.Allowed[s.Index]).ToArray();
+    }
     /// <summary>Lineages in loading order, each with its members. The first member gives name and colour.</summary>
     public List<(string Id, List<SpeciesDef> Members)> Lineages { get; } = [];
     public Dictionary<string, NameListDef> Names { get; } = [];
@@ -71,6 +96,19 @@ public sealed class Content
         var items = new Table<ItemDef>();
         var traps = new Table<TrapDef>();
         var biomes = new Table<BiomeDef>();
+        var places = new Table<PlaceDef>();
+        var lore = new Table<LoreDef>();
+        var laws = new Table<LawDef>();
+        var creeds = new Table<CreedDef>();
+        var (townLaws, programmes, offices, happenings, rivalries) = (new Table<TownLawDef>(), new Table<ProgrammeDef>(), new Table<OfficeDef>(), new Table<HappeningDef>(), new Table<RivalryDef>());
+        var truths = new Table<TruthDef>();
+        var decrees = new Table<DecreeDef>();
+        var cards = new Table<CardDef>();
+        var moods = new Table<MoodDef>();
+        var trades = new Table<TradeDef>();
+        var patterns = new Table<PatternDef>();
+        var components = new Table<ComponentDef>();
+        var provisions = new Table<ProvisionDef>();
         var concepts = new Table<ConceptDef>();
         var mana = new Table<ManaDef>();
         var materials = new Table<MaterialDef>();
@@ -91,6 +129,23 @@ public sealed class Content
             items.Load(Path.Combine(dir, "items"), source, c.Problems);
             concepts.Load(Path.Combine(dir, "concepts"), source, c.Problems);
             biomes.Load(Path.Combine(dir, "biomes"), source, c.Problems);
+            places.Load(Path.Combine(dir, "places"), source, c.Problems);
+            moods.Load(Path.Combine(dir, "moods"), source, c.Problems);
+            trades.Load(Path.Combine(dir, "trades"), source, c.Problems);
+            patterns.Load(Path.Combine(dir, "patterns"), source, c.Problems);
+            components.Load(Path.Combine(dir, "components"), source, c.Problems);
+            provisions.Load(Path.Combine(dir, "provisions"), source, c.Problems);
+            lore.Load(Path.Combine(dir, "lore"), source, c.Problems);
+            laws.Load(Path.Combine(dir, "laws"), source, c.Problems);
+            cards.Load(Path.Combine(dir, "cards"), source, c.Problems);
+            decrees.Load(Path.Combine(dir, "decrees"), source, c.Problems);
+            truths.Load(Path.Combine(dir, "truths"), source, c.Problems);
+            creeds.Load(Path.Combine(dir, "creeds"), source, c.Problems);
+            townLaws.Load(Path.Combine(dir, "city", "laws"), source, c.Problems);
+            programmes.Load(Path.Combine(dir, "city", "programmes"), source, c.Problems);
+            offices.Load(Path.Combine(dir, "city", "offices"), source, c.Problems);
+            happenings.Load(Path.Combine(dir, "city", "happenings"), source, c.Problems);
+            rivalries.Load(Path.Combine(dir, "rivalries"), source, c.Problems);
             traps.Load(Path.Combine(dir, "traps"), source, c.Problems);
             mana.Load(Path.Combine(dir, "mana"), source, c.Problems);
             materials.Load(Path.Combine(dir, "materials"), source, c.Problems);
@@ -116,8 +171,26 @@ public sealed class Content
         c.Bloodlines.AddRange(bloodlines.Values);
         c.Parts.AddRange(parts.Values);
         c.Items.AddRange(items.Values);
+        c.Patterns.AddRange(patterns.Values);
+        c.Components.AddRange(components.Values);
+        c.CombineParts();
         c.Traps.AddRange(traps.Values);
         c.Biomes.AddRange(biomes.Values);
+        c.Places.AddRange(places.Values);
+        c.Lore.AddRange(lore.Values);
+        c.Laws.AddRange(laws.Values);
+        c.Creeds.AddRange(creeds.Values);
+        c.TownLaws.AddRange(townLaws.Values);
+        c.Programmes.AddRange(programmes.Values);
+        c.Offices.AddRange(offices.Values);
+        c.Happenings.AddRange(happenings.Values);
+        c.Rivalries.AddRange(rivalries.Values);
+        c.Truths.AddRange(truths.Values);
+        c.Decrees.AddRange(decrees.Values);
+        c.Cards.AddRange(cards.Values);
+        c.Moods.AddRange(moods.Values);
+        c.Trades.AddRange(trades.Values);
+        c.Provisions.AddRange(provisions.Values);
         c.Concepts.AddRange(concepts.Values);
         c.ManaKinds.AddRange(mana.Values);
         c.Materials.AddRange(materials.Values);
@@ -258,8 +331,13 @@ public sealed class Content
             foreach (var (hour, place) in j.Day.Select(d => (Hour: int.TryParse(d.Key, out int h) && h is >= 0 and < 24 ? h : -1, d.Value)).OrderBy(d => d.Hour))
                 if (hour < 0) Problems.Add($"job '{j.Id}': the hours of the day go from 0 to 23"); else Array.Fill(j.Hours, place, hour, 24 - hour);
         }
+        foreach (var p in Programmes) foreach (var id in p.Wants.Keys) if (!TownLaws.Exists(l => l.Id == id)) Problems.Add($"programme '{p.Id}': unknown law '{id}'");
+        foreach (var r in Rivalries) foreach (var id in new[] { r.Old, r.Young }) if (!Buildings.Exists(b => b.Id == id)) Problems.Add($"rivalry '{r.Id}': unknown building '{id}'");
         foreach (var b in Buildings)
         {
+            foreach (var id in b.Classes) if (!Classes.Exists(k => k.Id == id)) Problems.Add($"building '{b.Id}': unknown class '{id}'");
+            foreach (var id in b.Teaches) if (!Skills.Exists(s => s.Id == id)) Problems.Add($"building '{b.Id}': unknown skill '{id}'");
+            if (b.Trade != "" && !Trades.Exists(x => x.Id == b.Trade)) Problems.Add($"building '{b.Id}': unknown trade '{b.Trade}'");
             if (b.Job != "" && !Jobs.Exists(j => j.Id == b.Job)) Problems.Add($"building '{b.Id}': unknown job '{b.Job}'");
             if (b.Sizes.Count == 0 || b.Sizes.Exists(z => z.Count != 2 || z[0] is < 4 or > 10 || z[1] is < 4 or > 6)) { Problems.Add($"building '{b.Id}': every size needs a width of 4 to 10 and a depth of 4 to 6"); b.Sizes.Clear(); b.Sizes.Add([5, 4]); }
         }
@@ -271,6 +349,18 @@ public sealed class Content
         foreach (var w in Worlds.Values)
             foreach (var id in w.ManaKinds.Keys.Concat(w.Floors.Concat(w.DeeperFloors).SelectMany(f => f.ManaKinds?.Keys.ToList() ?? [])))
                 if (id != "pure" && !ManaKinds.Exists(m => m.Id == id)) Problems.Add($"world '{w.Id}': unknown mana '{id}'");
+        // Species may say for themselves where they live, so that a new one needs only its own file.
+        var places = Worlds.Values.SelectMany(w => w.Floors.Concat(w.DeeperFloors)).ToList();
+        foreach (var s in Species.Where(s => s.MadeFrom == ""))
+        {
+            foreach (var id in s.LivesIn) if (!Biomes.Exists(b => b.Id == id)) Problems.Add($"species '{s.Id}': unknown biome '{id}'");
+            foreach (var (floor, count) in s.StartsOn)
+            {
+                var here = places.Where(f => f.Name == floor).ToList();
+                if (here.Count == 0) Problems.Add($"species '{s.Id}': no world has a floor called '{floor}'");
+                foreach (var f in here) f.StartCounts[s.Id] = count;
+            }
+        }
         for (int i = 0; i < Concepts.Count; i++)
         {
             Concepts[i].Number = i;
@@ -280,8 +370,33 @@ public sealed class Content
         {
             var b = Biomes[i];
             b.Number = i;
-            b.HomeOf = Species.Select(s => b.Home.Contains(s.Lineage) || b.Home.Contains(s.Family) || b.Home.Contains(s.Id) || s.Undead && b.Home.Contains("undead")).ToArray();
+            b.HomeOf = Species.Select(s => b.Home.Contains(s.Lineage) || b.Home.Contains(s.Family) || b.Home.Contains(s.Id) || s.Undead && b.Home.Contains("undead") || s.LivesIn.Contains(b.Id)).ToArray();
         }
+        foreach (var p in Places)
+        {
+            foreach (var id in p.Guards.Concat(p.Calls)) if (!Species.Exists(s => s.Id == id)) Problems.Add($"place '{p.Id}': unknown species '{id}'");
+            foreach (var id in p.Biomes) if (!Biomes.Exists(b => b.Id == id)) Problems.Add($"place '{p.Id}': unknown biome '{id}'");
+            if (p.ManaKind != "" && !ManaKinds.Exists(m => m.Id == p.ManaKind)) Problems.Add($"place '{p.Id}': unknown mana '{p.ManaKind}'");
+            if (p.Width < 3 || p.Height < 3 || p.Width > 30 || p.Height > 24) Problems.Add($"place '{p.Id}': width must be 3 to 30 and height 3 to 24");
+        }
+        foreach (var d in Components) if (!Materials.Exists(m => m.Id == d.Material)) Problems.Add($"component '{d.Id}': unknown material '{d.Material}'");
+        foreach (var p in Provisions)
+        {
+            if (!Trades.Exists(t => t.Id == p.Trade)) Problems.Add($"provision '{p.Id}': unknown trade '{p.Trade}'");
+            foreach (var id in p.Recipe.Keys) if (!Materials.Exists(m => m.Id == id)) Problems.Add($"provision '{p.Id}': unknown material '{id}'");
+        }
+        foreach (var t in Trades)
+        {
+            if (t.Ranks.Count == 0) Problems.Add($"trade '{t.Id}' has no ranks");
+            foreach (var id in t.LikesClasses) if (!Classes.Exists(k => k.Id == id)) Problems.Add($"trade '{t.Id}': unknown class '{id}'");
+        }
+        foreach (var m in Moods)
+        {
+            foreach (var id in m.Biomes) if (!Biomes.Exists(b => b.Id == id)) Problems.Add($"mood '{m.Id}': unknown biome '{id}'");
+            m.Likes = Species.Select(s => m.LikedBy.Contains(s.Lineage) || m.LikedBy.Contains(s.Family) || m.LikedBy.Contains(s.Id) || s.Undead && m.LikedBy.Contains("undead")).ToArray();
+        }
+        foreach (var w in Worlds.Values)
+            foreach (var id in w.PlaceTastes.Keys) if (!Places.Exists(p => p.Id == id)) Problems.Add($"world '{w.Id}': unknown place '{id}'");
         foreach (var w in Worlds.Values)
             foreach (var id in w.Biomes.Concat(w.Floors.Concat(w.DeeperFloors).SelectMany(f => f.Biomes)))
                 if (!Biomes.Exists(b => b.Id == id)) Problems.Add($"world '{w.Id}': unknown biome '{id}'");
@@ -405,6 +520,7 @@ public sealed class Content
                 if (!_rows.TryGetValue(source, out var original)) throw new JsonException($"copy_from: '{source}' is unknown or loaded later");
                 merged = (JsonObject)original.Json.DeepClone();
                 merged.Remove("start_count");
+                merged.Remove("starts_on");
             }
             Merge(merged, entry);
             merged.Remove("copy_from");

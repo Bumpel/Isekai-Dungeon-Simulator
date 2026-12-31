@@ -1,7 +1,7 @@
 [
   // Skills of the boars. Forward is a direction and a philosophy.
   { "id": "rooting_snout", "name": "Rooting Snout", "description": "Whatever is under there, it is lunch.", "rarity": "common", "effects": { "dig": 0.04, "hunger": -0.01 }, "only_for": ["boar"], "trained_by": "moss_eaten", "train_amount": 15 },
-  { "id": "straight_line", "name": "Straight Line", "description": "Turning is for animals with doubts.", "rarity": "common", "effects": { "damage": 0.03, "speed": 0.005 }, "only_for": ["boar"], "learn": { "deed": "hits", "amount": 12 }, "advances_to": "no_second_thoughts" },
+  { "id": "straight_line", "name": "Straight Line", "description": "Turning is for animals with doubts.", "rarity": "common", "effects": { "damage": 0.03, "speed": 0.005 }, "only_for": ["boar"], "learn": { "deed": "hits", "amount": 12 }, "train_amount": 0.35, "advances_to": "no_second_thoughts" },
   { "id": "no_second_thoughts", "name": "No Second Thoughts", "description": "There used to be a wall here. It was asked nothing.", "rarity": "rare", "effects": { "damage": 0.06, "strength": 0.02, "speed": 0.008 }, "only_for": ["boar"], "trained_by": "hits", "train_amount": 25 },
   { "id": "mud_coat", "name": "Mud Coat", "description": "Three weeks of dirt, worn with pride and hard as a shield.", "rarity": "uncommon", "effects": { "armor": 0.12, "fire_resistance": 0.02 }, "only_for": ["boar"], "learn": { "deed": "hurt", "amount": 1.2 } },
   { "id": "seven_behind_me", "name": "Seven Behind Me", "description": "She counts them twice, and you not at all.", "rarity": "rare", "effects": { "damage": 0.04, "spirit": 0.04, "max_hp": 0.02 }, "only_for": ["boar"], "learn": { "deed": "children", "amount": 6 }, "trained_by": "children", "train_amount": 3 },

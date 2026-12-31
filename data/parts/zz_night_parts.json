@@ -1,0 +1,150 @@
+[
+  // Body parts for lineages that had none of their own. Mutations wait at the levels 5, 8 and 10, and
+  // change how a creature lives. Those who live short or grow slowly (threads, rust moths, books) reach them earlier.
+
+  // Ants
+  { "id": "shared_stomach", "name": "Shared Stomach", "families": ["insect"], "only_for": ["ant"], "grows_with": "food_carried", "effects": { "hunger": -0.008, "max_hp": 0.01 },
+    "mutations": [
+      { "id": "honey_belly", "name": "Honey Belly", "at": 5, "bravery": -0.3, "effects": { "max_hp": 0.14, "speed": -0.04 } },
+      { "id": "travel_rations", "name": "Travel Rations", "at": 5, "effects": { "hunger": -0.07, "speed": 0.05 } },
+      { "id": "sour_crop", "name": "Sour Crop", "at": 5, "bravery": 0.4, "effects": { "acid": 0.8 } },
+      { "id": "feeds_the_sisters", "name": "Feeds the Sisters", "at": 8, "effects": { "leadership": 0.05, "regeneration": 0.3 } },
+      { "id": "crop_without_a_bottom", "name": "Crop without a Bottom", "at": 10, "bravery": -0.3, "effects": { "hunger": -0.12, "max_hp": 0.12 } },
+      { "id": "pressure_crop", "name": "Pressure Crop", "at": 10, "bravery": 0.4, "effects": { "venom": 2, "damage": 0.1 } } ] },
+  { "id": "scent_glands", "name": "Scent Glands", "families": ["insect"], "only_for": ["ant"], "grows_with": "followers", "effects": { "leadership": 0.004, "spirit": 0.01 },
+    "mutations": [
+      { "id": "alarm_scent", "name": "Scent of Alarm", "at": 5, "bravery": 0.5, "effects": { "damage": 0.1, "fear": 0.04 } },
+      { "id": "road_scent", "name": "Scent of the Way Home", "at": 5, "effects": { "speed": 0.08, "sight": 1 } },
+      { "id": "nobodys_scent", "name": "Scent of Nobody", "at": 5, "bravery": -0.5, "effects": { "stealth": 0.16 } },
+      { "id": "choir_scent", "name": "Scent in Three Voices", "at": 8, "effects": { "leadership": 0.06 } },
+      { "id": "royal_scent", "name": "Scent of a Crown", "at": 10, "effects": { "leadership": 0.07, "fear": 0.12, "mind": 0.1 } } ] },
+
+  // Crabs that live in what others left behind
+  { "id": "rented_shell", "name": "Rented Shell", "families": ["beast"], "only_for": ["crab"], "grows_with": "hurt", "effects": { "armor": 0.13, "max_hp": 0.01 },
+    "mutations": [
+      { "id": "quarrelsome_barnacles", "name": "Quarrelsome Barnacles", "at": 5, "bravery": 0.4, "effects": { "acid": 0.9, "armor": 0.3 } },
+      { "id": "second_floor", "name": "A Second Floor", "at": 5, "effects": { "max_hp": 0.14 } },
+      { "id": "painted_like_the_wall", "name": "Painted like the Wall", "at": 5, "bravery": -0.5, "effects": { "stealth": 0.16 } },
+      { "id": "back_room", "name": "Quiet Back Room", "at": 8, "effects": { "regeneration": 0.6 } },
+      { "id": "shell_with_a_moat", "name": "Shell with a Moat", "at": 10, "effects": { "armor": 2.2, "speed": -0.04 } },
+      { "id": "mobile_home", "name": "Lightweight Construction", "at": 10, "bravery": -0.4, "effects": { "speed": 0.12, "dodge": 0.06, "armor": 0.4 } } ] },
+  { "id": "big_claw", "name": "The Big Claw", "families": ["beast"], "only_for": ["crab"], "grows_with": "hits", "effects": { "damage": 0.018 },
+    "mutations": [
+      { "id": "nutcracker", "name": "Nutcracker", "at": 5, "bravery": 0.4, "effects": { "damage": 0.15 } },
+      { "id": "claw_for_waving", "name": "Claw for Waving", "at": 5, "bravery": -0.2, "effects": { "fear": 0.1, "leadership": 0.03 } },
+      { "id": "spade_claw", "name": "Spade Claw", "at": 5, "weight": 0.6, "effects": { "dig": 0.5, "strength": 0.04 } },
+      { "id": "scissor_claw", "name": "Scissor Claw", "at": 8, "effects": { "damage": 0.08, "agility": 0.08 } },
+      { "id": "gate_claw", "name": "Gate Claw", "at": 10, "effects": { "strength": 0.18, "damage": 0.12 } } ] },
+
+  // Trolls, who have been sitting there for a while
+  { "id": "troll_belly", "name": "Troll Belly", "families": ["goblinoid"], "only_for": ["troll"], "grows_with": "mana_days", "effects": { "max_hp": 0.018, "regeneration": 0.03 },
+    "mutations": [
+      { "id": "belly_full_of_stones", "name": "Belly Full of Stones", "at": 5, "effects": { "armor": 0.7, "hunger": -0.08 } },
+      { "id": "belly_that_speaks_first", "name": "Belly That Speaks First", "at": 5, "bravery": 0.4, "effects": { "fear": 0.12 } },
+      { "id": "belly_like_an_oven", "name": "Belly like an Oven", "at": 5, "effects": { "fire_resistance": 0.35, "damage": 0.06 } },
+      { "id": "grows_back_by_supper", "name": "Grows Back by Supper", "at": 8, "effects": { "regeneration": 0.8 } },
+      { "id": "belly_with_a_view", "name": "Belly with a View", "at": 10, "effects": { "max_hp": 0.25, "armor": 1 } } ] },
+  { "id": "mossy_back", "name": "Mossy Back", "families": ["goblinoid"], "only_for": ["troll"], "grows_with": "hurt", "effects": { "armor": 0.1, "stealth": 0.006 },
+    "mutations": [
+      { "id": "mushrooms_at_the_neck", "name": "Mushrooms at the Neck", "at": 5, "effects": { "regeneration": 0.4, "poison_resistance": 0.25 } },
+      { "id": "small_herb_garden", "name": "Small Herb Garden", "at": 5, "bravery": -0.3, "effects": { "magic": 0.18, "mana_food": 0.15 } },
+      { "id": "birds_nest", "name": "Bird's Nest, Inhabited", "at": 5, "effects": { "sight": 2, "trap_sense": 0.2 } },
+      { "id": "back_of_boulders", "name": "Back of Boulders", "at": 8, "bravery": 0.3, "effects": { "armor": 1.2 } },
+      { "id": "listed_as_a_hill", "name": "Listed as a Hill", "at": 10, "effects": { "armor": 1.6, "stealth": 0.14 } } ] },
+
+  // Those who wear the faces of others
+  { "id": "blank_face", "name": "Blank Face", "families": ["goblinoid"], "only_for": ["hollow"], "grows_with": "levels", "effects": { "mind": 0.02, "stealth": 0.008 },
+    "mutations": [
+      { "id": "polite_smile", "name": "Polite Smile", "at": 5, "bravery": -0.2, "effects": { "leadership": 0.06, "mind": 0.08 } },
+      { "id": "smile_with_too_many_teeth", "name": "Smile with Too Many Teeth", "at": 5, "bravery": 0.5, "effects": { "damage": 0.1, "fear": 0.08 } },
+      { "id": "somebodys_grandmother", "name": "Somebody's Grandmother", "at": 5, "bravery": -0.4, "effects": { "dodge": 0.05, "stealth": 0.1 } },
+      { "id": "twelve_voices", "name": "Twelve Voices", "at": 8, "effects": { "magic": 0.15, "mind": 0.1 } },
+      { "id": "no_face_at_all", "name": "No Face at All", "at": 10, "effects": { "stealth": 0.18, "fear": 0.15, "dodge": 0.05 } } ] },
+
+  // Worms made of thread
+  { "id": "loose_ends", "name": "Loose Ends", "families": ["beast"], "only_for": ["thread"], "grows_with": "levels", "effects": { "agility": 0.014, "dodge": 0.004 },
+    "mutations": [
+      { "id": "forgotten_knots", "name": "Forgotten Knots", "at": 3, "effects": { "armor": 0.9 } },
+      { "id": "hooks_and_eyes", "name": "Hooks and Eyes", "at": 3, "bravery": 0.5, "effects": { "damage": 0.14 } },
+      { "id": "invisible_hem", "name": "Invisible Hem", "at": 3, "bravery": -0.5, "effects": { "stealth": 0.17 } },
+      { "id": "spare_spool", "name": "Spare Spool", "at": 5, "effects": { "regeneration": 0.7 } },
+      { "id": "the_red_thread", "name": "The Red Thread", "at": 8, "effects": { "mind": 0.25, "magic": 0.2 } } ] },
+
+  // Rust moths
+  { "id": "hungry_dust", "name": "Hungry Dust", "families": ["beast"], "only_for": ["rustmoth"], "grows_with": "hits", "effects": { "acid": 0.06, "armor": 0.05 },
+    "mutations": [
+      { "id": "red_powder", "name": "Red Powder", "at": 3, "bravery": 0.3, "effects": { "acid": 0.9 } },
+      { "id": "gilded_dust", "name": "Gilded Dust", "at": 3, "effects": { "xp": 0.08, "dodge": 0.03 } },
+      { "id": "cloud_of_filings", "name": "Cloud of Filings", "at": 3, "bravery": -0.5, "effects": { "stealth": 0.15, "speed": 0.04 } },
+      { "id": "file_tongue", "name": "File Tongue", "at": 5, "effects": { "damage": 0.14 } },
+      { "id": "green_patina", "name": "Noble Patina", "at": 8, "effects": { "armor": 1.8, "magic": 0.15 } } ] },
+
+  // Firebirds
+  { "id": "ash_plumage", "name": "Ash Plumage", "families": ["beast"], "only_for": ["firebird"], "grows_with": "levels", "effects": { "magic": 0.02, "fire_resistance": 0.02 },
+    "mutations": [
+      { "id": "glowing_quills", "name": "Glowing Quills", "at": 5, "bravery": 0.4, "effects": { "damage": 0.12, "acid": 0.5 } },
+      { "id": "soot_feathers", "name": "Soot Feathers", "at": 5, "bravery": -0.5, "effects": { "stealth": 0.16 } },
+      { "id": "warm_down", "name": "Warm Down", "at": 5, "effects": { "regeneration": 0.5, "leadership": 0.03 } },
+      { "id": "own_updraft", "name": "Its Own Updraft", "at": 8, "effects": { "speed": 0.1, "dodge": 0.04 } },
+      { "id": "feather_that_never_goes_out", "name": "Feather That Never Goes Out", "at": 10, "effects": { "magic": 0.3, "max_hp": 0.15 } } ] },
+
+  // Books
+  { "id": "loose_pages", "name": "Loose Pages", "families": ["construct"], "only_for": ["book"], "grows_with": "skills_used", "effects": { "magic": 0.02, "mind": 0.01 },
+    "mutations": [
+      { "id": "notes_in_the_margin", "name": "Notes in the Margin", "at": 3, "effects": { "mind": 0.15, "xp": 0.05 } },
+      { "id": "uncut_pages", "name": "Uncut Pages", "at": 3, "bravery": 0.5, "effects": { "damage": 0.15 } },
+      { "id": "old_tea_stain", "name": "Old Tea Stain", "at": 3, "bravery": -0.3, "effects": { "regeneration": 0.4, "stealth": 0.06 } },
+      { "id": "footnotes", "name": "Footnotes", "at": 5, "effects": { "spell_power": 0.1 } },
+      { "id": "the_missing_chapter", "name": "The Missing Chapter", "at": 8, "bravery": 0.2, "effects": { "magic": 0.3, "fear": 0.12 } },
+      { "id": "complete_index", "name": "Complete Index", "at": 8, "bravery": -0.2, "effects": { "mind": 0.25, "trap_sense": 0.4, "max_mana": 0.2 } } ] },
+
+  // Goblins
+  { "id": "long_fingers", "name": "Long Fingers", "families": ["goblinoid"], "only_for": ["goblin"], "grows_with": "items_crafted", "effects": { "agility": 0.01, "trap_sense": 0.02 },
+    "mutations": [
+      { "id": "sticky_fingers", "name": "Sticky Fingers", "at": 5, "bravery": -0.3, "effects": { "dodge": 0.04, "agility": 0.08 } },
+      { "id": "thumbs_that_know", "name": "Thumbs That Know", "at": 5, "effects": { "craft": 0.04 } },
+      { "id": "cracking_knuckles", "name": "Cracking Knuckles", "at": 5, "bravery": 0.5, "effects": { "damage": 0.1, "fear": 0.04 } },
+      { "id": "one_finger_more", "name": "One Finger More", "at": 8, "effects": { "craft": 0.03, "magic": 0.1 } },
+      { "id": "a_hand_in_every_pocket", "name": "A Hand in Every Pocket", "at": 10, "effects": { "agility": 0.15, "stealth": 0.1, "xp": 0.05 } } ] },
+
+  // Rats of the quiet kind. The others need all their strength for jaws and hide.
+  { "id": "long_teeth", "name": "Teeth That Keep Growing", "families": ["beast"], "only_for": ["shade_rat", "phase_rat", "void_rat", "emperor_of_leftovers"], "grows_with": "kills", "effects": { "damage": 0.014 },
+    "mutations": [
+      { "id": "needle_teeth", "name": "Needle Teeth", "at": 5, "bravery": -0.2, "effects": { "venom": 1 } },
+      { "id": "chattering_teeth", "name": "Chattering Teeth", "at": 5, "effects": { "leadership": 0.05, "fear": 0.03 } },
+      { "id": "rope_cutters", "name": "Rope Cutters", "at": 5, "weight": 0.7, "effects": { "trap_sense": 0.35, "damage": 0.05 } },
+      { "id": "orange_enamel", "name": "Orange Enamel", "at": 8, "effects": { "damage": 0.1, "armor": 0.4 } },
+      { "id": "teeth_through_the_door", "name": "Teeth through the Door", "at": 10, "effects": { "damage": 0.18, "strength": 0.1 } } ] },
+
+  // Rabbits, boars and deer
+  { "id": "long_ears", "name": "Long Ears", "families": ["beast"], "only_for": ["rabbit"], "grows_with": "hidden", "effects": { "sight": 0.15, "trap_sense": 0.02 },
+    "mutations": [
+      { "id": "one_up_one_down", "name": "One Up, One Down", "at": 5, "effects": { "dodge": 0.04, "sight": 1 } },
+      { "id": "ears_as_a_blanket", "name": "Ears as a Blanket", "at": 5, "bravery": -0.3, "effects": { "regeneration": 0.4, "stealth": 0.05 } },
+      { "id": "ears_laid_back", "name": "Ears Laid Back", "at": 5, "bravery": 0.5, "effects": { "damage": 0.1, "speed": 0.04 } },
+      { "id": "hears_the_grass", "name": "Hears the Grass Grow", "at": 8, "effects": { "hunger": -0.06, "mind": 0.1 } },
+      { "id": "hears_next_week", "name": "Hears Next Week", "at": 10, "effects": { "dodge": 0.1, "sight": 2, "spirit": 0.1 } } ] },
+  { "id": "bristles", "name": "Bristles", "families": ["beast"], "only_for": ["boar"], "grows_with": "near_death", "effects": { "armor": 0.08, "max_hp": 0.008 },
+    "mutations": [
+      { "id": "wire_bristles", "name": "Wire Bristles", "at": 5, "bravery": 0.4, "effects": { "acid": 0.9 } },
+      { "id": "old_mud", "name": "Mud from Last Year", "at": 5, "effects": { "fire_resistance": 0.3, "armor": 0.5 } },
+      { "id": "combed_for_once", "name": "Combed, for Once", "at": 5, "bravery": -0.3, "effects": { "leadership": 0.06, "spirit": 0.05 } },
+      { "id": "standing_bristles", "name": "Standing Bristles", "at": 8, "effects": { "fear": 0.1, "armor": 0.4 } },
+      { "id": "iron_brush", "name": "Iron Brush", "at": 10, "effects": { "armor": 1.8, "acid": 0.5 } } ] },
+  { "id": "hooves", "name": "Hooves", "families": ["beast"], "only_for": ["deer"], "grows_with": "dodged", "effects": { "speed": 0.01, "damage": 0.008 },
+    "mutations": [
+      { "id": "hammer_hooves", "name": "Hammer Hooves", "at": 5, "bravery": 0.5, "effects": { "damage": 0.14 } },
+      { "id": "felt_hooves", "name": "Felt Hooves", "at": 5, "bravery": -0.5, "effects": { "stealth": 0.15 } },
+      { "id": "hooves_that_find_water", "name": "Hooves That Find Water", "at": 5, "effects": { "regeneration": 0.4, "hunger": -0.04 } },
+      { "id": "snow_hooves", "name": "Snow Hooves", "at": 8, "effects": { "speed": 0.08, "dodge": 0.03 } },
+      { "id": "flowers_in_the_tracks", "name": "Flowers in the Tracks", "at": 10, "effects": { "magic": 0.2, "regeneration": 0.5, "spirit": 0.1 } } ] },
+
+  // Centipedes
+  { "id": "a_few_more_legs", "name": "A Few More Legs", "families": ["insect"], "only_for": ["centipede"], "grows_with": "escaped", "effects": { "speed": 0.01, "agility": 0.008 },
+    "mutations": [
+      { "id": "spare_legs", "name": "Spare Legs", "at": 5, "effects": { "max_hp": 0.08, "regeneration": 0.2 } },
+      { "id": "out_of_step", "name": "Out of Step", "at": 5, "bravery": -0.4, "effects": { "dodge": 0.07 } },
+      { "id": "boots_with_nails", "name": "Boots with Nails", "at": 5, "bravery": 0.5, "effects": { "damage": 0.12 } },
+      { "id": "quick_march", "name": "Quick March", "at": 8, "effects": { "speed": 0.1 } },
+      { "id": "nobody_has_counted", "name": "Nobody Has Counted Them", "at": 10, "effects": { "agility": 0.15, "speed": 0.06, "dodge": 0.05 } } ] }
+]

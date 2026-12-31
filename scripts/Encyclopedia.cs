@@ -15,7 +15,7 @@ namespace IsekaiDungeon;
 public partial class Encyclopedia : Control
 {
     private enum Tab { Evolution, Skills, Parts, Mana, Items, Classes, Species }
-    private static readonly string[] TabNames = ["Evolution", "Skills", "Body parts", "Mana and landscapes", "Items and crafting", "Classes and bloodlines", "Peoples and species"];
+    private static readonly string[] TabNames = ["Evolution", "Skills", "Body parts", "Mana and places", "Items and crafting", "Classes and bloodlines", "Peoples and species"];
     private readonly record struct Place(Tab Tab, string Key);
 
     private const string Dim = Ui.Dim, Gold = Ui.Ink, LinkColor = Ui.Link, Good = Ui.Good, Bad = Ui.Bad, Bright = Ui.Soft;
@@ -62,7 +62,7 @@ public partial class Encyclopedia : Control
         Observe();
         // Start with whatever is selected in the game, otherwise where the reader left off.
         string wish = Main.Selected is not { Alive: true } c ? _now.Key ?? "" : c.Person?.Class is { } k ? $"class:{k.Id}" : $"species:{c.Species.Id}";
-        if (wish == "") wish = $"lineage:{TreeLineages().Select(l => l.Id).FirstOrDefault() ?? ""}";
+        if (wish == "") wish = $"lineage:{TreeLineages().OrderByDescending(l => l.Members.Sum(m => _alive.GetValueOrDefault(m.Id))).Select(l => l.Id).FirstOrDefault() ?? ""}"; // whoever is most at home here
         if (wish == _now.Key) { _shownFor = default; Refresh(); } else Go(wish);
     }
 
@@ -374,7 +374,7 @@ public partial class Encyclopedia : Control
         string id = key[(colon + 1)..];
         return key[..colon] switch
         {
-            "species" => FindSpecies(id) != null, "skill" => FindSkill(id) != null, "part" => C.Parts.Exists(p => p.Id == id), "mana" => C.ManaKinds.Exists(m => m.Id == id), "biome" => C.Biomes.Exists(b => b.Id == id),
+            "species" => FindSpecies(id) != null, "skill" => FindSkill(id) != null, "part" => C.Parts.Exists(p => p.Id == id), "mana" => C.ManaKinds.Exists(m => m.Id == id), "biome" => C.Biomes.Exists(b => b.Id == id), "concept" => C.Concepts.Exists(k => k.Id == id), "place" => C.Places.Exists(p => p.Id == id), "mood" => C.Moods.Exists(m => m.Id == id), "component" => C.Components.Exists(d => d.Id == id), "trade" => C.Trades.Exists(t => t.Id == id), "provision" => C.Provisions.Exists(p => p.Id == id), "lore" => C.Lore.Exists(l => l.Id == id), "riddle" => id is "clues" or "chair",
             "item" => C.Items.Exists(i => i.Id == id), "enchantment" => C.Enchantments.Exists(e => e.Id == id), "material" => C.Materials.Exists(m => m.Id == id),
             "trap" => C.Traps.Exists(t => t.Id == id), "class" => C.Classes.Exists(k => k.Id == id), "blood" => C.Bloodlines.Exists(b => b.Id == id), _ => false,
         };
@@ -382,7 +382,7 @@ public partial class Encyclopedia : Control
 
     private Tab TabOf(string key) => key[..key.IndexOf(':')] switch
     {
-        "skill" => Tab.Skills, "part" => Tab.Parts, "mana" or "biome" => Tab.Mana, "class" or "blood" => Tab.Classes, "species" =>
+        "skill" => Tab.Skills, "part" => Tab.Parts, "mana" or "biome" or "concept" or "place" or "mood" or "lore" or "riddle" => Tab.Mana, "class" or "blood" => Tab.Classes, "species" =>
             _now.Tab == Tab.Species && _now.Key != null || IsPeople(FindSpecies(key[8..])!) ? Tab.Species : Tab.Evolution, _ => Tab.Items,
     };
 
@@ -618,7 +618,7 @@ public partial class Encyclopedia : Control
     private string NodeId(SpeciesDef s) => s.MadeFrom != "" && FindSpecies(s.MadeFrom) != null ? s.MadeFrom : s.Id;
     private bool IsPeople(SpeciesDef s) => !s.Undead && (s.ArrivalWeight > 0 || s.Lineage == "people");
     private IEnumerable<SpeciesDef> Forms => C.Species.Where(s => s.MadeFrom == "");
-    private List<(string Id, List<SpeciesDef> Members)> TreeLineages() => C.Lineages.Where(l => !l.Members.TrueForAll(IsPeople)).ToList();
+    private List<(string Id, List<SpeciesDef> Members)> TreeLineages() => C.Lineages.Where(l => !l.Members.TrueForAll(IsPeople)).OrderBy(l => GroupName(l.Id), StringComparer.OrdinalIgnoreCase).ToList();
     private static bool Fits(SpeciesDef s, List<string> ids) => ids.Count == 0 || ids.Contains(s.Id) || ids.Contains(s.Lineage);
     private List<SpeciesDef> SourcesOf(EvolutionDef e) => C.Species.Where(s => s.Evolutions.Contains(e)).Select(s => FindSpecies(NodeId(s))!).Distinct().ToList();
 
@@ -637,7 +637,11 @@ public partial class Encyclopedia : Control
         else if (kind == "class") ids = OutfitOf(id) is { } outfit && C.Species.Where(IsPeople).FirstOrDefault(p => book.Has(p.Id)) is { } body ? [body.Id, Dressed(outfit, body.Id)] : [];
         else if (kind == "item") ids = [book.Has($"item_{id}") || C.Items.Find(i => i.Id == id) is not { } item ? $"item_{id}" : $"item_{item.Slot.ToString().ToLowerInvariant()}"];
         else if (kind == "material") ids = [$"mat_{id}"];
-        else if (kind == "trap") ids = [$"trap_{id}"];
+        else if (kind == "biome") ids = [book.Has($"biome_{id}_floor_0") ? $"biome_{id}_floor_0" : "cave_floor_0", $"prop_{C.Biomes.Find(b => b.Id == id)?.Decor.FirstOrDefault()}_0"];
+        else if (kind == "mana") ids = [$"mana_{id}_0"];
+        else if (kind is "trap" or "place" or "mood" or "trade") ids = [$"{kind}_{id}"];
+        else if (kind == "provision") ids = [$"prov_{id}"];
+        else if (kind == "component") ids = [$"mat_{C.Components.Find(d => d.Id == id)?.Material}"];
         return _pictures[key] = ids.Where(book.Has).Select(i => book.Icon(i, Usual)).ToArray();
         string Dressed(string outfit, string body) => book.Has($"{outfit}.{body}") ? $"{outfit}.{body}" : outfit;
     }

@@ -151,7 +151,7 @@ public sealed partial class World
     private void ThingWalks(Creature dead)
     {
         var w = dead.Items.Find(i => i.Awake && i.Condition > 0);
-        if (w == null || Content.Species.Find(s => s.Id == (w.Kills > 200 ? "walking_weapon" : "whispering_thing")) is not { } kind || !Rng.Chance(0.5)) return;
+        if (w == null || Content.Species.Find(s => s.Id == (w.Kills > 200 ? "walking_weapon" : "whispering_thing")) is not { } kind || w.Kills < 60 || !Rng.Chance(0.12)) return;
         dead.Items.Remove(w);
         var c = Create(kind, dead.X, dead.Y);
         (c.Name, c.Notable) = (w.Name, true);

@@ -1,7 +1,7 @@
 {
   "id": "slime",
   "name": "Slime",
-  "description": "Drinks mana from the air and dissolves every corpse it can find, which keeps the dead from rising. Natural enemy of the undead. Slow and patient. Splits when it has eaten enough.",
+  "description": "Drinks mana and tidies up the dead. Where slimes live, nobody gets up again. When it has had enough, there are two of it.",
   "family": "slime",
   "symbol": "s",
   "color": "#3987e5",

@@ -1,0 +1,6 @@
+[
+  { "id": "shared_life", "name": "Shared Life", "description": "What is mine is yours, and that includes the other thing.", "rarity": "epic", "rule": "shared_life", "effects": { "spirit": 0.02 }, "learn": { "deed": "days_together", "amount": 60 } },
+  { "id": "reverse_leash", "name": "Reverse Leash", "description": "It lets the other one hold the end, because that seems to make them happy.", "rarity": "epic", "rule": "reverse_leash", "effects": { "mind": 0.03 }, "learn": { "deed": "days_cleverer", "amount": 6 } },
+  { "id": "join_two_legends", "name": "Join Two Legends", "description": "Two swords go in, and both have an opinion.", "rarity": "legendary", "rule": "join_two_legends", "effects": { "craft": 0.02 }, "learn": { "deed": "items_crafted", "amount": 8, "requires": { "smithing": 2 } } },
+  { "id": "spares_its_maker", "name": "Spares Its Maker", "description": "It sells to both sides and sleeps very well.", "rarity": "epic", "rule": "makers_mark", "effects": { "craft": 0.01 }, "learn": { "deed": "items_crafted", "amount": 6 } }
+]

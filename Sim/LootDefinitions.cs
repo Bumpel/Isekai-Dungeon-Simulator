@@ -59,6 +59,9 @@ public sealed class ItemDef
     public int CraftLevel { get; init; } = 1;
     /// <summary>Whether a town smith can make it from its recipe.</summary>
     public bool SmithMakes { get; init; } = true;
+    /// <summary>For things put together from a shape and a material, see World.Components.cs.</summary>
+    public string Pattern { get; init; } = "";
+    public string Body { get; init; } = "";
 }
 
 public enum TrapEffect { Damage, Poison, Fire, Snare }

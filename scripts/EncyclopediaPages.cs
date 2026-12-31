@@ -47,7 +47,7 @@ public partial class Encyclopedia
         t.AddThemeFontSizeOverride("bold_font_size", size + 1);
         t.AddThemeConstantOverride("line_separation", 4);
         t.AddThemeColorOverride("default_color", Color.FromString(Bright, Colors.White));
-        t.MetaClicked += meta => { string key = meta.AsString(); Callable.From(() => Go(key)).CallDeferred(); }; // this page is gone afterwards
+        t.MetaClicked += meta => { string key = meta.AsString(); if (key.StartsWith("guess:")) { Callable.From(() => SayAloud(key)).CallDeferred(); return; } if (int.TryParse(key, out _)) { Close(); Main.Follow(key); return; } if (key.StartsWith("site:") || key.StartsWith("floor:")) { Close(); Main.Follow(key); return; } Callable.From(() => Go(key)).CallDeferred(); }; // this page is gone afterwards
         t.Text = bbcode;
         to.AddChild(t);
         return t;
@@ -234,6 +234,14 @@ public partial class Encyclopedia
             case "part": PartPage(C.Parts.Find(p => p.Id == id)!); break;
             case "mana": ManaPage(C.ManaKinds.Find(m => m.Id == id)!); break;
             case "biome": BiomePage(C.Biomes.Find(b => b.Id == id)!); break;
+            case "place": PlacePage(C.Places.Find(p => p.Id == id)!); break;
+            case "lore": Title(C.Lore.Find(l => l.Id == id)!.Name, "What people in this world believe", "", "#d8cfc0"); Write(_page, Safe(C.Lore.Find(l => l.Id == id)!.Text), 17); if (C.Lineages.Exists(l => l.Id == id)) Section("About", GroupLink(id)); break;
+            case "component": ComponentPage(C.Components.Find(d => d.Id == id)!); break;
+            case "trade": TradePage(C.Trades.Find(t => t.Id == id)!); break;
+            case "provision": ProvisionPage(C.Provisions.Find(p => p.Id == id)!); break;
+            case "riddle": ShowRiddle(id); break;
+            case "mood": MoodPage(C.Moods.Find(m => m.Id == id)!); break;
+            case "concept": ConceptPage(C.Concepts.Find(k => k.Id == id)!); break;
             case "item": ItemPage(C.Items.Find(i => i.Id == id)!); break;
             case "enchantment": EnchantmentPage(C.Enchantments.Find(e => e.Id == id)!); break;
             case "material": MaterialPage(C.Materials.Find(m => m.Id == id)!); break;
@@ -268,6 +276,7 @@ public partial class Encyclopedia
             count.AddThemeColorOverride("font_color", Color.FromString(n > 0 ? Good : Dim, Colors.White));
             show.Visible = n > 0;
         });
+        if (C.Lore.Find(l => l.Id == s.Lineage) is { } lore) Section(lore.Name, $"[color=#c9ccd8]{Safe(lore.Text)}[/color]");
         // The reader's own creature, if it has this form.
         var me = Reader is { } c && NodeId(c.Species) == NodeId(s) && (c.Species == s || pattern) ? c : null;
         if (me != null)
@@ -322,7 +331,7 @@ public partial class Encyclopedia
         Section("Skills of its kind", Points(skills));
         Section("Body parts", s.Parts.Count == 0 ? "" : Words.List(s.Parts.Select(p => Link($"part:{p.Id}", p.Name.ToLowerInvariant()))));
         if (s.Colony is { } n)
-            Section("Colony", $"Hatches {Name(n.Worker)} and {Name(n.Soldier)}, at most {n.MaxSize} ants. From {n.PrincessAt} ants on, a princess may leave to found her own nest.");
+            Section("Colony", $"Hatches {Name(n.Worker)} and {Name(n.Soldier)}, at most {n.MaxSize} of them. From {n.PrincessAt} on, a princess may leave to found her own nest.");
         Section("Special", Points(SpecialText(s)));
         if (!s.Undead)
         {
@@ -394,13 +403,15 @@ public partial class Encyclopedia
     private static string ShortEffect(SkillDef s)
     {
         string text = Words.Upper(Words.Effects(s.Effects));
+        if (s.Rule != SkillRule.None) text = $"{World.RuleText(s.Rule)}{(text == "" ? "" : $" {text}")}";
         return s.Active == null ? OrNothing(text) : text == "" ? $"Spell: {Kind(s.Active)}" : $"Spell: {Kind(s.Active)}. {text}";
         static string Kind(ActiveDef a) => a.Kind.ToString() switch { "Bolt" => $"{(a.Element.ToString() == "None" ? "" : Words.Plain(a.Element.ToString()) + " ")}bolt", "Heal" => "heals", "RaiseDead" => "raises a corpse", var k => Words.Plain(k) };
     }
 
     private string ShortSource(SkillDef s)
     {
-        if (s.Learn != null) return Words.Deed(s.Learn.Deed.ToString(), s.Learn.Amount);
+        if (s.Learn != null) return DeedText(s.Learn.Deed, s.Learn.Amount);
+        if (s.Rule != SkillRule.None && !s.Gift && World.RuleSource(s.Rule) is { Length: > 0 } found) return found.TrimEnd('.');
         if (s.MergedFrom.Count > 0) return $"merged from {Words.List(s.MergedFrom.Keys.Select(id => FindSkill(id)?.Name ?? id))}";
         if (C.Skills.Find(o => o.AdvancesTo == s.Id) is { } before) return $"{before.Name} at level 10";
         if (C.Bloodlines.Find(b => b.Stages.Exists(t => t.Skill == s.Id)) is { } blood) return $"bloodline of {blood.Name}";
@@ -411,6 +422,9 @@ public partial class Encyclopedia
         return s.Gift ? "rare gift at birth" : "unknown";
     }
 
+    /// <summary>The deeds that came with the rules have their words in Sim/SkillRules.cs.</summary>
+    private static string DeedText(Deed deed, double n) => World.RuleDeed(deed, n) is { Length: > 0 } text ? text : Words.Deed(deed.ToString(), n);
+
     private void SkillPage(SkillDef s)
     {
         Title(s.Name, $"[color={Rar(s.Rarity)}]{s.Rarity}[/color] skill{(s.OnlyFor.Count > 0 ? $", only for {Words.List(s.OnlyFor.Select(GroupLink))}" : "")}", s.Description, Rar(s.Rarity));
@@ -420,25 +434,19 @@ public partial class Encyclopedia
             _page.AddChild(line);
             Live(() => line.Text = $"{c.FullName} knows it at level {known.Level}, {Math.Floor(known.Progress(c) * 100):0}% of the way to the next");
         }
+        if (s.Rule != SkillRule.None) Section("What it does", $"{World.RuleText(s.Rule)}\n[color={Dim}]Takes no skill slot, and nobody learns more than two of this kind.{(s.Rule == SkillRule.SecretWord ? "" : " It cannot be taught or inherited.")}{(s.Rule is SkillRule.EveryStone or SkillRule.DeadAir or SkillRule.SideCharacter or SkillRule.WrongAppraisal ? "" : " A higher level lets it happen more often.")}[/color]");
         if (s.Effects.Count > 0)
             Section("Effect", $"[color={Dim}]Per level[/color]  {Words.Effects(s.Effects)}\n[color={Dim}]At level 10[/color]  {Words.Effects(s.Effects, 10)}");
         if (s.Active is { } a)
         {
-            string element = a.Element.ToString() == "None" ? "" : $"{Words.Plain(a.Element.ToString())} ";
-            string what = a.Kind.ToString() switch
-            {
-                "Bolt" => $"Throws a {element}bolt at an enemy up to {a.Range} tiles away. Base power {Words.Num(a.Power)}, more with magic and skill level.",
-                "Heal" => $"Heals itself or its kin within {a.Range} tiles. Base power {Words.Num(a.Power)}, more with magic and skill level.",
-                "RaiseDead" => $"Raises a corpse within {a.Range} tiles as an undead servant.",
-                var k => $"{Words.Upper(Words.Plain(k))}, reaches {a.Range} tiles, power {Words.Num(a.Power)}.",
-            };
+            string what = Words.Spell(a, C);
             Section("Spell", $"{what}\nCosts {Words.Num(a.Mana)} mana, and can be used again after {Words.Num(a.CooldownTicks / 10.0)} seconds.");
         }
 
         var ways = new List<string>();
         if (s.Learn is { } learn)
         {
-            string text = $"[color=#ecd6a0]Learned[/color] by those who {Words.Deed(learn.Deed.ToString(), learn.Amount)}.";
+            string text = $"[color=#ecd6a0]Learned[/color] by those who {Words.List(learn.Also.Select(d => DeedText(d.Key, d.Value)).Prepend(DeedText(learn.Deed, learn.Amount)))}.";
             if (learn.MinMind > 0) text += $" Needs {Words.Num(learn.MinMind)} mind.";
             if (learn.Requires.Count > 0) text += $" Needs {Words.List(learn.Requires.Select(r => $"{SkillLink(r.Key)} at level {r.Value}"))} first.";
             ways.Add(text + " Children of those who mastered it learn it faster.");
@@ -446,6 +454,7 @@ public partial class Encyclopedia
         if (s.MergedFrom.Count > 0) ways.Add($"[color=#ecd6a0]Merged[/color] from {Words.List(s.MergedFrom.Select(m => $"{SkillLink(m.Key)} at level {m.Value}"))}. Those are used up.");
         foreach (var before in C.Skills.Where(o => o.AdvancesTo == s.Id)) ways.Add($"[color=#ecd6a0]Advanced[/color] from {SkillLink(before.Id)} at level 10.");
         if (s.Gift) ways.Add($"[color=#ecd6a0]Gift[/color]: very rarely, a child is born with it{(s.Rarity == Rarity.Unique ? ". Only one creature in the world can have it" : "")}.");
+        if (World.RuleSource(s.Rule) is { Length: > 0 } found) ways.Add(found);
         var born = Forms.Where(f => f.Skills.Contains(s.Id)).ToList();
         if (born.Count > 0) ways.Add($"[color=#ecd6a0]Natural[/color] for {Words.List(born.Select(SpeciesLink))}.");
         foreach (var e in C.Evolutions.Where(e => e.Grants.Contains(s.Id) && e.Target != null)) ways.Add($"[color=#ecd6a0]Evolution[/color]: comes with the change from {Words.List(SourcesOf(e).Select(SpeciesLink), "or")} to {SpeciesLink(e.Target!)}.");
@@ -458,16 +467,19 @@ public partial class Encyclopedia
         Section("How to get it", ways.Count == 0 ? $"[color={Dim}]Nobody knows a way.[/color]" : Points(ways));
         if (s.Learn is { } l && Reader is { } r && r.Find(s.Id) == null && Fits(r.Species, s.OnlyFor))
         {
-            var needs = new List<Need> { Reach(Words.Upper(Words.Deed(l.Deed.ToString(), l.Amount)), x => x.Deeds[(int)l.Deed] * (1 + 2 * x.Affinity.GetValueOrDefault(s.Id)), l.Amount) };
+            var needs = new List<Need> { Reach(Words.Upper(DeedText(l.Deed, l.Amount)), x => x.Deeds[(int)l.Deed] * (1 + 2 * x.Affinity.GetValueOrDefault(s.Id)), l.Amount) };
+            foreach (var (deed, amount) in l.Also) needs.Add(Reach(Words.Upper(DeedText(deed, amount)), x => x.Deeds[(int)deed] * (1 + 2 * x.Affinity.GetValueOrDefault(s.Id)), amount));
             if (l.MinMind > 0) needs.Add(Reach($"Have {Words.Num(l.MinMind)} mind", x => x.Mind, l.MinMind));
             foreach (var (id, level) in l.Requires) needs.Add(Reach($"Know {SkillLink(id)} at level {level}", x => x.Find(id)?.Level ?? 0, level));
-            needs.Add(new Need("Have a free skill slot", x => x.SlotsUsed < x.Slots ? 1 : 0, _ => 1, true));
+            needs.Add(s.Rule == SkillRule.MakeRoom ? new Need("Have no free skill slot", x => x.SlotsUsed >= x.Slots ? 1 : 0, _ => 1, true)
+                : s.Rule != SkillRule.None ? new Need("Have learned fewer than two skills of this kind", x => x.Skills.Count(k => k.Def.Rule != SkillRule.None && k.Source == SkillSource.Learned) < World.MostRules ? 1 : 0, _ => 1, true) : new Need("Have a free skill slot", x => x.SlotsUsed < x.Slots ? 1 : 0, _ => 1, true));
             PathCard(Safe(r.FullName), $"species:{r.Species.Id}", r.Species.Symbol, r.Species.Color, needs, "", r);
         }
 
         string training = (s.TrainedBy?.ToString() ?? (s.Active != null ? "SkillsUsed" : s.Learn?.Deed.ToString() ?? "Levels"));
         double step = s.TrainAmount > 0 ? s.TrainAmount : s.TrainedBy == null && s.Active == null && s.Learn != null ? s.Learn.Amount : training == "Levels" ? 1 : 10;
-        Section("Training", $"Grows by {Words.Doing(training)}. For level 2 it must {Words.Deed(training, step)}, and every further level takes more. The highest level is 10.");
+        var trained = Enum.Parse<Deed>(training);
+        Section("Training", $"Grows by {(World.RuleDoing(trained) is { Length: > 0 } doing ? doing : Words.Doing(training))}. For level 2 it must {DeedText(trained, step)}, and every further level takes more. The highest level is 10.");
 
         var uses = new List<string>();
         if (s.AdvancesTo != "") uses.Add($"Becomes {SkillLink(s.AdvancesTo)} at level 10.");
@@ -508,6 +520,49 @@ public partial class Encyclopedia
 
     private static string HomeText(BiomeDef b) => b.Home.Count == 0 ? "nobody" : string.Join(", ", b.Home);
 
+    private void PlacePage(PlaceDef p)
+    {
+        Title(p.Name, "A special place in the dungeon", p.Description, p.Color, $"place:{p.Id}", "\u25c6", p.Color);
+        Section("What happens there", Inspector.RuleText(p.Rule));
+        if (p.Effects.Count > 0) Section(p.Rule == PlaceRule.Throne ? "For the keeper of the floor" : "Everyone inside", Words.Effects(p.Effects));
+        var facts = new List<string>();
+        if (p.FromFloor > 1) facts.Add($"Never above floor {p.FromFloor}.");
+        if (p.Biomes.Count > 0) facts.Add($"Most often in: {Words.List(p.Biomes.Where(b => C.Biomes.Exists(x => x.Id == b)).Select(b => Link($"biome:{b}", C.Biomes.Find(x => x.Id == b)!.Name)))}.");
+        if (p.MossGrowth > 1) facts.Add($"Moss grows {Words.Num(p.MossGrowth)} times as fast.");
+        if (p.Chests > 0) facts.Add(p.Chests == 1 ? "There is a chest inside." : $"There are {p.Chests} chests inside.");
+        if (p.Guards.Count > 0) facts.Add($"May be guarded by: {Words.List(p.Guards.Select(FindSpecies).OfType<SpeciesDef>().Select(SpeciesLink), "or")}.");
+        facts.Add(p.Cost > 0 ? $"A dungeon core can build it for {Words.Num(p.Cost)} mana." : "No core can build one.");
+        Section("Where", Points(facts));
+        var all = Main.World.Places.Where(x => x.Def == p).ToList();
+        Section("In this world", all.Count == 0 ? "None that anybody knows of." : Points(all.Select(x => $"{Link($"site:{x.Id}", Words.Upper(x.Name))}, {Main.World.FloorText(Main.World.FloorOf(x.Y))}")));
+    }
+
+    private void MoodPage(MoodDef m)
+    {
+        Title(m.Name, "A mood that comes over a whole floor", m.Description, m.Color, $"mood:{m.Id}", "\u25c6", m.Color);
+        if (m.Effects.Count > 0) Section("Everyone on the floor", Words.Effects(m.Effects));
+        if (m.LikedBy.Count > 0) Section("Those who like it", $"{Words.List(m.LikedBy.Where(id => C.Lineages.Exists(l => l.Id == id) || FindSpecies(id) != null).Select(GroupLink))}\n{Words.Effects(m.LikedEffects)}");
+        var facts = new List<string> { $"Lasts about {Words.Num(m.Days)} {(m.Days == 1 ? "day" : "days")}." };
+        if (m.MossGrowth != 1) facts.Add($"Moss grows {Words.Num(m.MossGrowth)} times as fast.");
+        facts.Add(m.Rule switch { MoodRule.Quake => "Rock breaks open and closes elsewhere.", MoodRule.Truce => "Nobody hunts anybody.", MoodRule.Bloom => "Everyone can have young at once.", MoodRule.Riches => "Lost things lie on the ground.", MoodRule.Restless => "The dead get up again.", MoodRule.Flight => "Many leave for other floors.", MoodRule.Change => "Everyone comes closer to the next evolution.", _ => "" });
+        if (m.FromFloor > 1) facts.Add($"Never above floor {m.FromFloor}.");
+        Section("What it does", Points(facts));
+        Section("In this world", $"Has happened {(Main.World.MoodCount.GetValueOrDefault(m.Id) is var n && n == 1 ? "once" : $"{n} times")}.{(Main.World.Moods.Find(x => x.Def == m) is { } now ? $" It lies on {Link($"floor:{now.Floor}", Main.World.Floors[now.Floor].Name)} right now." : "")}");
+    }
+
+    private void ConceptPage(ConceptDef k)
+    {
+        Title(k.Name, "A concept, and the one spirit that is all of it", k.Description, k.Color, $"concept:{k.Id}", "\u25c6", k.Color);
+        Section("Every part of it, once for each tier", OrNothing(Words.Effects(k.Effects)));
+        Section("What it knows by itself", Points(k.Skills.Select((s, i) => $"{SkillLink(s)}, from tier {i + 2} on")));
+        Section("Where its parts are found", Points(k.Mana.Where(m => C.ManaKinds.Exists(x => x.Id == m)).Select(m => Link($"mana:{m}", $"{ManaName(m)} mana")).Concat(k.Biomes.Where(b => C.Biomes.Exists(x => x.Id == b)).Select(b => Link($"biome:{b}", C.Biomes.Find(x => x.Id == b)!.Name)))));
+        if (k.Seeks.Count > 0) Section("Whom it offers a contract", Points(k.Seeks.Select(d => Words.Upper(Words.Deed(d.Key.ToString(), d.Value)))));
+        if (k.Price is { } price) Section("The price of a contract", $"{Safe(price.Text)}{(price.Effects.Count > 0 ? $"\n[color={Dim}]{Words.Effects(price.Effects)}[/color]" : "")}");
+        var where = MakeLabel("", 15);
+        _page.AddChild(where);
+        Live(() => { int n = Main.World.Creatures.Count(c => c.Alive && c.Concept == k); where.Text = n == 0 ? "No part of it is here now" : $"{n} {(n == 1 ? "part" : "parts")} of it in this world now"; });
+    }
+
     private void BiomePage(BiomeDef b)
     {
         Title(b.Name, "A landscape of the dungeon", b.Description, "#d8cfc0", $"biome:{b.Id}", "\u25c6", "#d8cfc0");
@@ -515,7 +570,8 @@ public partial class Encyclopedia
         var place = new List<string>();
         if (b.MossGrowth != 1) place.Add($"Moss grows {(b.MossGrowth > 1 ? "faster" : "slower")}, at {Words.Num(b.MossGrowth * 100)}% of the usual speed.");
         if (b.Mana > 0) place.Add("The mana is a little denser than elsewhere on the same floor.");
-        if (b.Shape == "halls") place.Add("Rooms with straight walls and doors, not caves.");
+        place.Add(b.Shape switch { "halls" => "Rooms with straight walls and doors, not caves.", "honeycomb" => "Rooms with six walls, side by side, and doors in most of them.", "tunnels" => "Long pipes that wind around each other, with a few great halls.",
+            "pillars" => "One wide space, full of columns.", "canyon" => "Long ridges, with gaps to slip through.", "shelves" => "Rows and rows of shelves, with a crossing now and then.", _ => "" });
         if (b.FromFloor > 1) place.Add($"Rarely seen above floor {b.FromFloor}.");
         Section("The place itself", Points(place));
         Section("At home here", Points(C.Lineages.Where(l => l.Members.Exists(b.IsHome)).Select(l => GroupLink(l.Id)).Distinct()));
@@ -547,7 +603,7 @@ public partial class Encyclopedia
         var living = MakeLabel("", 15);
         _page.AddChild(living);
         Live(() => living.Text = Main.World.Creatures.Count(x => x.Attunement == m) is var n && n > 0 ? $"{n} creatures are attuned to it now" : "Nobody is attuned to it now");
-        Section("Opens the way to", Points(C.Evolutions.Where(e => e.Target != null && (e.Attuned == m.Id || e.Attuned == "any")).Select(e => $"{SpeciesLink(e.Target!)}{(e.Attuned == "any" ? $" [color={Dim}]any kind of mana[/color]" : "")}")
+        Section("Opens the way to", Points(C.Evolutions.Where(e => e.Target != null && (e.Attuned == m.Id || e.Attuned == "any")).DistinctBy(e => e.Target).Select(e => $"{SpeciesLink(e.Target!)}{(e.Attuned == "any" ? $" [color={Dim}]any kind of mana[/color]" : "")}")
             .Concat(C.Classes.Where(k => k.Attuned == m.Id || k.Attuned == "any").Select(k => $"{Link($"class:{k.Id}", k.Name)} [color={Dim}]class{(k.Attuned == "any" ? ", any kind of mana" : "")}[/color]"))));
     }
 
@@ -581,6 +637,7 @@ public partial class Encyclopedia
         if (ways.Count == 0) ways.Add("Nobody can make it, and no chest holds it. It must come from something extraordinary.");
         Section("Where it comes from", Points(ways));
         var classes = C.Classes.Where(k => i.Kind != "" && (i.Slot == ItemSlot.Weapon ? k.Weapons : i.Slot == ItemSlot.Armor ? k.Armors : []).Contains(i.Kind)).ToList();
+        PartsOf(i);
         Section("Classes that use it", string.Join(", ", classes.Select(k => Link($"class:{k.Id}", k.Name))));
         var start = C.Classes.Where(k => k.StartItems.Contains(i.Id)).ToList();
         Section("Carried from the start by", string.Join(", ", start.Select(k => Link($"class:{k.Id}", k.Name))));
@@ -616,7 +673,9 @@ public partial class Encyclopedia
         var from = Forms.Where(s => s.Drops.ContainsKey(m.Id)).OrderByDescending(s => s.Drops[m.Id]).Select(s => $"{SpeciesLink(s)} [color={Dim}]{Words.Num(s.Drops[m.Id])} on average[/color]").ToList();
         if (m.Id is "iron_ore" or "mana_crystal") from.Insert(0, "Sometimes found when digging through rock.");
         Section("Where it comes from", from.Count == 0 ? $"[color={Dim}]Nobody leaves it behind.[/color]" : Points(from));
-        Section("Used for", Points(C.Items.Where(i => i.Recipe.ContainsKey(m.Id)).OrderBy(i => i.Value).Select(i => $"{Link($"item:{i.Id}", i.Name)} [color={Dim}]{Safe(RecipeText(i, false))}[/color]")));
+        Section("Used for", Points(C.Items.Where(i => i.Recipe.ContainsKey(m.Id)).OrderBy(i => i.Value).Select(i => $"{Link($"item:{i.Id}", i.Name)} [color={Dim}]{Safe(RecipeText(i, false))}[/color]")
+            .Concat(C.Components.Where(d => d.Slot != "body" && d.Material == m.Id).Select(d => $"{Link($"component:{d.Id}", d.Slot == "grip" ? $"Grip of {d.Name}" : $"Heart: {d.Name}")} [color={Dim}]{Safe(Words.Effects(d.Effects))}[/color]"))
+            .Concat(C.Provisions.Where(p => p.Recipe.ContainsKey(m.Id)).OrderBy(p => p.Level).Select(p => $"{Link($"provision:{p.Id}", p.Name)} [color={Dim}]{Safe(WhatItDoes(p))}[/color]"))));
     }
 
     private static string TrapText(TrapDef t) => t.Effect.ToString() switch

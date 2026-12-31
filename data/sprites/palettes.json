@@ -51,6 +51,18 @@
     "trim": {"kind": "choice", "colors": ["#e8d8b0", "#a8b8d8", "#d8b060", "#c88868", "#98b890", "#b898b8", "#8c7c70"]},
     "element": {"kind": "element", "default": "#8cd8f8"},
     "soul": {"kind": "element", "default": "#70f0d0"},
-    "ember": {"kind": "element", "default": "#ffb048"}
+    "ember": {"kind": "element", "default": "#ffb048"},
+    "kobold": {"kind": "gradient", "attune": 0.45, "rows": [["#f4ac7c", "#d07848", "#a45438", "#7c4034"], ["#ecc880", "#c89a50", "#98703c", "#705038"], ["#b0c4a8", "#7c9c88", "#587468", "#445850"]]},
+    "gargoyle": {"kind": "gradient", "attune": 0.4, "rows": [["#ccccd6", "#9c9cac", "#747486"], ["#d4ccc0", "#a49a90", "#7a706c"], ["#b8c8cc", "#8498a0", "#607078"]]},
+    "basilisk": {"kind": "gradient", "attune": 0.45, "rows": [["#c4c878", "#98a050", "#6c7840", "#505c38"], ["#e4c890", "#b89860", "#8c7048", "#685440"], ["#9cc0a0", "#6c9880", "#4c7064", "#3c5450"]]},
+    "petal": {"kind": "gradient", "attune": 0.5, "rows": [["#ffd0e4", "#f498c4", "#cc6ca4"], ["#e8d4ff", "#bc98ec", "#8c6cc4"], ["#fff0b0", "#f4cc68", "#d09c48"], ["#ccf0ff", "#90cce8", "#609cc4"]]},
+    "umbra": {"kind": "gradient", "attune": 0.3, "rows": [["#8c80bc", "#645890", "#483e6c"], ["#7888b4", "#54628c", "#3c4868"], ["#a080a8", "#74587c", "#54405c"]]},
+    "snake": {"kind": "gradient", "attune": 0.5, "rows": [["#f0d490", "#cca460", "#a07c4c"], ["#e4a484", "#bc705a", "#90524c"], ["#c8dc94", "#94b068", "#6c8c5c"]]},
+    "frogskin": {"kind": "gradient", "attune": 0.5, "rows": [["#c4e87c", "#80bc50", "#548c44"], ["#98dcc0", "#58a890", "#3e7c74"], ["#e4d080", "#b4984c", "#846c3c"]]},
+    "toadskin": {"kind": "gradient", "attune": 0.5, "rows": [["#e4c494", "#bc9668", "#90704f"], ["#d4acd4", "#a47eac", "#7c6088"], ["#ccd090", "#a0a464", "#7c7e50"]]},
+    "turtleshell": {"kind": "gradient", "attune": 0.45, "rows": [["#c8c0a0", "#94906c", "#68684e"], ["#d0a880", "#9c7854", "#6e543e"], ["#a8bcb4", "#74908a", "#50686a"]]},
+    "turtleskin": {"kind": "gradient", "attune": 0.4, "rows": [["#c0d090", "#8ca464", "#64784c"], ["#d8c898", "#a8986c", "#7c6e50"], ["#a8ccb8", "#749c88", "#527468"]]},
+    "jelly": {"kind": "gradient", "attune": 0.75, "rows": [["#c8f4ff", "#8cd0ec", "#64a4d0"], ["#e4d4ff", "#b8a0ec", "#9078c8"], ["#ffd4ec", "#ec9cc8", "#c070a4"]]},
+    "crowfeather": {"kind": "gradient", "attune": 0.4, "rows": [["#9ca0c8", "#6c7098", "#50547c"], ["#b098b8", "#786488", "#5a4868"], ["#a8a0a0", "#747078", "#58545e"]]}
   }
 }

@@ -13,7 +13,7 @@
   },
   {
     "id": "blood_bat", "copy_from": "bat", "name": "Blood Bat", "tier": 1, "offspring": "bat", "level_cap": 20,
-    "description": "Very polite. It waits until you are asleep.",
+    "description": "Has never woken anybody. That is the one thing it is careful about.",
     "symbol": "b", "slayer_title": "Neckguard", "skills": ["leathern_flutter", "small_red_thirst"], "life_drain": 0.3, "drops": { "bat_wing": 1.5 },
     "attributes": { "strength": 9, "endurance": 8, "agility": 18, "magic": 3, "mind": 6, "spirit": 6 },
     "speed": 4.6, "sight": 10, "max_energy": 60, "hunger_per_day": 13, "body_energy": 24, "lifespan_days": 190,

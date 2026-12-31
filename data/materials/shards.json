@@ -1,0 +1,8 @@
+[
+  { "id": "shard_fire", "name": "Fire Shard", "value": 16, "description": "Left over when something of fire goes out. It has not noticed yet." },
+  { "id": "shard_water", "name": "Water Shard", "value": 16, "description": "Solid, as long as nobody tells it." },
+  { "id": "shard_earth", "name": "Earth Shard", "value": 16, "description": "A stone that is more of a stone than others." },
+  { "id": "shard_wind", "name": "Wind Shard", "value": 16, "description": "Keep the lid on." },
+  { "id": "shard_light", "name": "Light Shard", "value": 18, "description": "Rattles in the dark, out of joy." },
+  { "id": "shard_dark", "name": "Dark Shard", "value": 18, "description": "The box looks empty. Put your hand in, carefully." }
+]

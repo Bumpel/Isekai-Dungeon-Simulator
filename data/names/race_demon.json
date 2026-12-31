@@ -1,2 +1,2 @@
-{ "id": "demon", "start": ["Az", "Bel", "Bale", "Cor", "Dra", "Ghar", "Iz", "Kael", "Lil", "Mal", "Mor", "Naz", "Oz", "Raz", "Sar", "Ul", "Vex", "Xul", "Zar", "Zeph"],
+{ "id": "demon", "start": ["Aks", "Bel", "Bale", "Cor", "Dra", "Ghar", "Iz", "Kael", "Lil", "Mal", "Mur", "Naz", "Oz", "Raz", "Sar", "Ul", "Vex", "Xul", "Zar", "Zeph"],
   "end": ["agor", "akar", "amoth", "arash", "azel", "eroth", "gath", "goroth", "ira", "ithis", "ixis", "moth", "nath", "orath", "oris", "rax", "ubis", "uzar", "vaal", "zeth"] }

@@ -8,7 +8,7 @@ public enum GodPower
     Create, Colony, Chest, Trap, Heal, Experience, Level, Skill, Biomass, Evolve, Bloodline, Attune, GiveItem, Enchant, Repair, Name, Strengthen, Carry,
     Poison, Forget, Weaken, BreakItems, Smite, RaiseUndead, Resurrect, OpenRock, CloseRock, Mana, Moss, CoreMana, CoreFloor,
     Plague, Famine, ManaStorm, Earthquake, Blessings, Stampede, Heroes, DemonLord,
-    CoreHealth, CoreTemper, CoreShatter, CoreForm, Reincarnate,
+    CoreHealth, CoreTemper, CoreShatter, CoreForm, Reincarnate, Unmake,
 }
 
 /// <summary>The answer to a deed: whether it happened, and a sentence for the player.</summary>
@@ -112,6 +112,13 @@ public sealed class Blueprint
     /// <summary>Highest and lowest factors that can be chosen.</summary>
     public const double Least = 0.6, Most = 3, MostGene = 1.6;
     public const int MostSkills = 16;
+    /// <summary>Made by a god without limits: every skill, any level, numbers that nature does not know. Worlds with limits ignore it.</summary>
+    public bool Unbound { get; set; }
+    /// <summary>For spirits: the id of the concept it is a part of. Empty: chance decides.</summary>
+    public string Concept { get; set; } = "";
+    public const int HighestLevel = 200;
+    [System.Text.Json.Serialization.JsonIgnore] public double Highest => Unbound ? 10 : Most;
+    [System.Text.Json.Serialization.JsonIgnore] public int SkillRoom => Unbound ? 200 : MostSkills;
 
     private static readonly JsonSerializerOptions Options = new()
     { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true, PropertyNameCaseInsensitive = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
@@ -154,8 +161,8 @@ public sealed class Blueprint
 
         double? Within(double? v, double low, double high) => v is not { } n || double.IsNaN(n) ? null : Math.Clamp(n, low, high);
         (Size, Growth) = (Within(Size, 0.7, MostGene), Within(Growth, Least, MostGene));
-        (Strength, Endurance, Agility) = (Within(Strength, Least, Most), Within(Endurance, Least, Most), Within(Agility, Least, Most));
-        (Magic, Mind, Spirit) = (Within(Magic, 1, Most), Within(Mind, 1, Most), Within(Spirit, 1, Most));
+        (Strength, Endurance, Agility) = (Within(Strength, Least, Highest), Within(Endurance, Least, Highest), Within(Agility, Least, Highest));
+        (Magic, Mind, Spirit) = (Within(Magic, 1, Highest), Within(Mind, 1, Highest), Within(Spirit, 1, Highest));
         (Shade, Hue) = (Within(Shade, 0, 1), Within(Hue, 0, 1));
         (Bravery, Curiosity, Sociability) = (Within(Bravery, 0, 1), Within(Curiosity, 0, 1), Within(Sociability, 0, 1));
         ManaStrength = Within(ManaStrength, 0.1, 1) ?? 0.6;
@@ -174,7 +181,9 @@ public sealed class Blueprint
         if (Home is not ("" or "town" or "colony" or "wild")) { notes.Add($"Unknown home '{Short(Home)}'"); Home = ""; }
         if (Home == "town" && !person) { notes.Add("Only people can live in the town"); Home = ""; }
         if (Home == "colony" && s.Caste == "" && s.Colony == null) { notes.Add($"No colony takes in {s.Name}"); Home = ""; }
-        Level = Math.Clamp(Level, 1, k?.LevelCap ?? s.LevelCap);
+        Level = Math.Clamp(Level, 1, Unbound ? HighestLevel : k?.LevelCap ?? s.LevelCap);
+        Concept ??= "";
+        if (Concept != "" && (!s.Conceptual || !content.Concepts.Exists(o => o.Id == Concept))) { notes.Add(s.Conceptual ? $"Unknown concept '{Short(Concept)}'" : $"{s.Name} is no spirit and stands for nothing"); Concept = ""; }
 
         if (Mana != "" && !content.ManaKinds.Exists(m => m.Id == Mana)) { notes.Add($"Unknown mana '{Short(Mana)}'"); Mana = ""; }
         if (Bloodline != "")
@@ -188,18 +197,18 @@ public sealed class Blueprint
         {
             var def = content.Skills.Find(x => x.Id == id);
             if (def == null) { notes.Add($"Unknown skill '{Short(id)}'"); return false; }
-            if (def.Allowed[s.Index]) return true;
+            if (Unbound || def.Allowed[s.Index]) return true;
             notes.Add($"The body of a {s.Name} cannot hold {def.Name}");
             return false;
         }
         Skills = Skills.Where(x => KeepSkill(x.Id)).DistinctBy(x => x.Id).ToList();
-        if (Skills.Count > MostSkills) { notes.Add($"More than {MostSkills} skills do not fit into one head"); Skills = Skills.Take(MostSkills).ToList(); }
+        if (Skills.Count > SkillRoom) { notes.Add($"More than {SkillRoom} skills do not fit into one head"); Skills = Skills.Take(SkillRoom).ToList(); }
         foreach (var x in Skills) x.Level = Math.Clamp(x.Level, 1, 10);
         if (Gift != "" && !KeepSkill(Gift)) Gift = "";
 
         bool KeepPart(BlueprintPart x)
         {
-            if (s.Parts.Find(p => p.Id == x.Id) is not { } def) { notes.Add(content.Parts.Exists(p => p.Id == x.Id) ? $"{s.Name} has no such body part: {x.Id}" : $"Unknown body part '{Short(x.Id)}'"); return false; }
+            if ((s.Parts.Find(p => p.Id == x.Id) ?? (Unbound ? content.Parts.Find(p => p.Id == x.Id) : null)) is not { } def) { notes.Add(content.Parts.Exists(p => p.Id == x.Id) ? $"{s.Name} has no such body part: {x.Id}" : $"Unknown body part '{Short(x.Id)}'"); return false; }
             x.Level = Math.Clamp(x.Level, 1, def.MaxLevel);
             var wanted = x.Mutations ?? [];
             x.Mutations = [];
@@ -218,8 +227,8 @@ public sealed class Blueprint
         bool KeepItem(BlueprintItem x)
         {
             if (content.Items.Find(i => i.Id == x.Id) is not { } def) { notes.Add($"Unknown item '{Short(x.Id)}'"); return false; }
-            if (!s.UsesItems) { notes.Add($"{s.Name} has no hands for: {def.Name}"); return false; }
-            if (k != null && !World.Suits(k, def)) { notes.Add($"{k.Name} has never learned to use: {def.Name}"); return false; }
+            if (!s.UsesItems && !Unbound) { notes.Add($"{s.Name} has no hands for: {def.Name}"); return false; }
+            if (k != null && !Unbound && !World.Suits(k, def)) { notes.Add($"{k.Name} has never learned to use: {def.Name}"); return false; }
             if (!slots.Add(def.Slot)) { notes.Add($"There is room for only one {def.Slot.ToString().ToLowerInvariant()}: {def.Name} was left out"); return false; }
             x.Quality = double.IsNaN(x.Quality) ? 1 : Math.Clamp(x.Quality, 0.5, 2);
             var wanted = x.Enchantments ?? [];
@@ -228,14 +237,14 @@ public sealed class Blueprint
             {
                 if (content.Enchantments.Find(e => e.Id == id) is not { } e) notes.Add($"Unknown enchantment '{Short(id)}'");
                 else if (e.Slots.Count > 0 && !e.Slots.Contains(def.Slot)) notes.Add($"{def.Name} cannot hold the enchantment {e.Name}");
-                else if (x.Enchantments.Count >= 2) notes.Add($"{def.Name} holds two enchantments at most");
+                else if (x.Enchantments.Count >= (Unbound ? 6 : 2)) notes.Add($"{def.Name} holds two enchantments at most");
                 else if (!x.Enchantments.Contains(id)) x.Enchantments.Add(id);
             }
             return true;
         }
         Items = Items.Where(KeepItem).ToList();
         CoreRank = Math.Clamp(CoreRank, 0, 6);
-        if (CoreRank > 0 && (person || s.Undead)) { notes.Add($"{(person ? "People" : "The undead")} do not grow monster cores"); CoreRank = 0; }
+        if (CoreRank > 0 && !Unbound && (person || s.Undead)) { notes.Add($"{(person ? "People" : "The undead")} do not grow monster cores"); CoreRank = 0; }
         return notes;
     }
 }
@@ -289,6 +298,8 @@ public sealed partial class World
     private bool Unpaid(GodPower power, double factor, out GodAnswer answer)
     {
         answer = default;
+        if (CardSays(power) is { } no) { answer = No(no); return true; }
+        _deed = power;
         if (!FaithLimited) return false;
         double cost = Math.Min(MostFaith, Math.Max(0.5, Math.Round(GodCost(power) * factor, 1)));
         if (Faith + 1e-9 < cost) { answer = No($"This needs {cost:0.#} faith, and you have only {Faith:0.#}"); return true; }
@@ -296,9 +307,11 @@ public sealed partial class World
         return false;
     }
 
-    private GodAnswer Done(string text)
+    private GodAnswer Done(string text, Creature? c = null, int y = -1)
     {
         GodDeeds++;
+        Witness(c, y);
+        CardCounts(c);
         GodSettle();
         return new GodAnswer(true, text);
     }
@@ -323,6 +336,7 @@ public sealed partial class World
     /// <summary>A deed of the god himself does not impress the faithful twice.</summary>
     private void GodRecord(Importance importance, string text, Creature? c = null)
     {
+        _lastMiracle = TickCount;
         Record(importance, text, c);
         _ownDrama += Drama(importance);
     }
@@ -332,14 +346,14 @@ public sealed partial class World
     {
         double drama = 0;
         for (int i = Chronicle.Count - 1; i >= 0 && Chronicle[i].Tick >= _faithTick; i--) drama += Drama(Chronicle[i].Importance);
-        FaithPerDay = 2 + 0.12 * Creatures.Count(c => c.Species.Lineage == "people") + Math.Clamp(drama - _ownDrama, 0, 15);
+        FaithPerDay = 2 + 0.12 * Creatures.Count(c => c.Species.Lineage == "people") + Math.Clamp(drama - _ownDrama, 0, 15) + Devotion;
         Faith = Math.Min(MostFaith, Faith + FaithPerDay);
         (_faithTick, _ownDrama) = (TickCount, 0);
     }
 
     // ---- Shared checks ----
 
-    private static string? Gone(Creature c) => c.Alive ? null : $"{c.FullName} is no longer among the living. Blessings and curses cannot reach it";
+    private string? Gone(Creature c) => (_aim = c).Alive ? null : $"{c.FullName} is no longer among the living. Blessings and curses cannot reach it";
 
     private string? GroundProblem(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? "There is nothing out there"
         : Rock[y * W + x] ? "There is only solid stone. Choose open ground" : null;
@@ -351,6 +365,10 @@ public sealed partial class World
     private const string TownWard = "The wards of the town keep monsters out. Only a stampede breaks them";
 
     /// <summary>For things that stay where they are put.</summary>
+    private string? FreePlace(ref int x, ref int y) => Almighty
+        ? MakeRoom(ref x, ref y, t => _link[t] == 0 && !Burrow[t] && !Nest[t] && !Traps.ContainsKey(t) && !Waystones.Contains(t) && !Chests.Exists(k => k.Y * W + k.X == t) && (Core == null || t != Core.Y * W + Core.X))
+        : PlaceProblem(x, y);
+
     private string? PlaceProblem(int x, int y)
     {
         if (GroundProblem(x, y) is { } why) return why;
@@ -374,6 +392,7 @@ public sealed partial class World
     /// <summary>Why a species cannot have a skill right now, or null.</summary>
     public string? SkillProblem(SpeciesDef s, SkillDef def)
     {
+        if (Almighty) return null;
         if (!def.Allowed[s.Index]) return $"The body of {A(s.Name.ToLowerInvariant())} cannot hold {def.Name}";
         if (def.Rarity != Rarity.Unique || !_uniqueTaken.Contains(def.Id)) return null;
         var holder = Creatures.Find(c => c.Alive && c.Knows(def.Id));
@@ -409,7 +428,9 @@ public sealed partial class World
     public string? BeingProblem(Blueprint b)
     {
         if (Content.Species.Find(o => o.Id == b.Species) is not { } s) return "Nobody has ever imagined such a creature";
-        if (b.Clone().Clean(Content) is { Count: > 0 } notes) return notes[0];
+        var copy = b.Clone();
+        copy.Unbound &= Almighty;
+        if (copy.Clean(Content) is { Count: > 0 } notes) return notes[0];
         foreach (var id in b.Skills.Select(k => k.Id).Append(b.Isekai ? b.Gift : ""))
             if (id != "" && SkillProblem(s, Content.Skills.Find(k => k.Id == id)!) is { } no) return no;
         if (b.Home == "town" && Town == null) return "There is no town in this world";
@@ -421,11 +442,13 @@ public sealed partial class World
     {
         if (BeingProblem(blueprint) is { } wrong) return No(wrong);
         var b = blueprint.Clone();
+        b.Unbound &= Almighty;
         b.Clean(Content);
         var s = Content.Species.Find(o => o.Id == b.Species)!;
         bool person = s.Lineage == "people";
-        if (GroundProblem(x, y) is { } why) return No(why);
-        if (!person && TownRow(y) && !StampedeNow) return No(TownWard);
+        if (MakeRoom(ref x, ref y) is { } why) return No(why);
+        if (!person && !Almighty && TownRow(y) && !StampedeNow) return No(TownWard);
+        if (Almighty && TownRow(y) && s.Colony != null) b.Home = "wild"; // no nest under the houses, but she may walk between them
         // A queen founds a nest, workers and soldiers look for one.
         (int Middle, int Entrance)? site = null;
         Colony? nest = null;
@@ -433,19 +456,22 @@ public sealed partial class World
         if (founds)
         {
             if (TownRow(y)) return No("No nest under the houses of the town. Choose a place in the dungeon");
-            site = NestSiteNear(x, y, out bool crowded);
+            bool crowded = false;
+            site = Almighty ? NestAt(x, y) : NestSiteNear(x, y, out crowded);
             if (site == null) return No(crowded ? "Another colony lives too close. Two queens would only go to war" : "A nest needs a block of solid rock beside a cave. There is none near here");
         }
         else if (s.Caste != "" && b.Home != "wild")
         {
             nest = Colonies.Where(o => !o.Ended && Creatures.Exists(m => m.Colony == o && m.Species.Lineage == s.Lineage) && FloorOf(o.NestY) == FloorOf(y)).MinBy(o => Dist(o.NestX, o.NestY, x, y));
-            if (nest == null && b.Home == "colony") return No($"No colony of its kind lives {Where(y)}");
+            if (nest == null && b.Home == "colony" && !Almighty) return No($"No colony of its kind lives {Where(y)}");
         }
         if (Unpaid(founds ? GodPower.Colony : GodPower.Create, founds ? 1 + 0.1 * Ambition(s, b) : Ambition(s, b), out var poor)) return poor;
 
         Decide(b, s);
         var c = Create(s, x, y);
         string invented = c.Name;
+        if (b.Concept != "") TakeConcept(c, Content.Concepts.Find(k => k.Id == b.Concept)!);
+        _free = Almighty;
         FillIn(c, b, Content, TickCount, Def.TicksPerDay, (skill, source, level) => Give(c, skill, source, level));
         // Room to live, even for the very old.
         c.LifespanTicks = Math.Max(c.LifespanTicks, (long)((TickCount - c.BirthTick) * 1.08));
@@ -470,6 +496,7 @@ public sealed partial class World
         if (nest != null) CountColony(nest);
         if (c.Level >= 8 || b.Title != "" || b.Isekai) MakeNotable(c, "was shaped by a god");
         LastCreated = c;
+        _free = false;
         Show("summon", x, y);
         if (founds)
         {
@@ -478,13 +505,15 @@ public sealed partial class World
             (c.X, c.Y, c.PrevX, c.PrevY) = (colony.NestX, colony.NestY, colony.NestX, colony.NestY);
             for (int i = 0; i < s.Colony!.StartWorkers + s.Colony.StartSoldiers; i++) Hatch(c, i < s.Colony.StartWorkers ? s.Colony.Worker : s.Colony.Soldier, grown: true);
             CountColony(colony);
-            GodRecord(Importance.Major, $"A god breathes on the stone of {FloorText(FloorOf(y))}, and it begins to crawl. Queen {c.Name} has founded a colony", c);
-            return Done($"Queen {c.Name} and {colony.Members - 1} ants move into their nest");
+            if (!_quiet) GodRecord(Importance.Major, $"A god breathes on the stone of {FloorText(FloorOf(y))}, and it begins to crawl. Queen {c.Name} has founded a colony", c);
+            return Done($"Queen {c.Name} and {colony.Members - 1} of her children move into their nest", c);
         }
-        GodRecord(c.Rung >= 4 ? Importance.Major : Importance.Normal, b.Isekai
+        if (Almighty) StormTown(c);
+        // The hundredth lich of a day is no news.
+        if (!_quiet) GodRecord(c.Rung >= 4 || b.Isekai || b.Name != "" ? News($"god {s.Id} {TickCount / Def.TicksPerDay}", 2) : Importance.Normal, b.Isekai
             ? $"A light falls {Where(y)}, and in it stands {A(Describe(c))} with the eyes of somebody who has died before: {c.FullName}"
             : $"Out of nothing, by the will of a god, {A(Describe(c))} appears {Where(y)}: {c.FullName}", c);
-        return Done($"{c.FullName} opens {(c.Person != null ? "their" : "its")} eyes, level {c.Level}");
+        return Done($"{c.FullName} opens {(c.Person != null ? "their" : "its")} eyes, level {c.Level}", c);
     }
 
     /// <summary>Chance fills the gaps of a description.</summary>
@@ -553,9 +582,10 @@ public sealed partial class World
                         if (content.Items.Find(i => i.Id == id) is { } def && c.Equipped(def.Slot) == null && Suits(k, def)) c.Items.Add(new Item { Def = def });
             }
         }
+        if (b.Unbound) c.LevelCap = Math.Max(c.LevelCap, b.Level);
         c.Level = Math.Clamp(b.Level, 1, c.LevelCap);
         foreach (var x in b.Skills) if (content.Skills.Find(o => o.Id == x.Id) is { } def) give(def, SkillSource.Gift, x.Level);
-        foreach (var x in b.Parts) if (s.Parts.Find(o => o.Id == x.Id) is { } def) c.Parts.Add(new BodyPart { Def = def, Level = x.Level, Mutations = [.. x.Mutations] });
+        foreach (var x in b.Parts) if ((s.Parts.Find(o => o.Id == x.Id) ?? (b.Unbound ? content.Parts.Find(o => o.Id == x.Id) : null)) is { } def) c.Parts.Add(new BodyPart { Def = def, Level = x.Level, Mutations = [.. x.Mutations] });
         foreach (var x in b.Items)
         {
             if (content.Items.Find(o => o.Id == x.Id) is not { } def) continue;
@@ -667,7 +697,7 @@ public sealed partial class World
         if (Content.Skills.Find(k => k.Id == SoulSkill) is { } soul) Give(c, soul, SkillSource.Species);
         c.Log(TickCount, story != "" ? story : Rng.Pick(SoulStories));
         c.Log(TickCount, $"Opened its eyes in the body of {A(c.Species.Name.ToLowerInvariant())}. There was a voice, and it offered a gift");
-        if (gift != null && Give(c, gift, SkillSource.Gift, 3)) Announce(c, gift, "brought from between the worlds the gift");
+        if (gift != null && Give(c, gift, SkillSource.Gift, 3)) Announce(c, gift, "brought {0} along from between the worlds");
         Renew(c);
     }
 
@@ -689,13 +719,13 @@ public sealed partial class World
         Show("bless", c.X, c.Y);
         MakeNotable(c, "suddenly remembers another life");
         GodRecord(Importance.Major, $"{c.FullName} stands still for a long time, looks at its own body, and says a word in a language that does not exist here", c);
-        return Done($"{c.FullName} remembers");
+        return Done($"{c.FullName} remembers", c);
     }
 
     /// <summary>Now and then a soul finds its own way, into somebody who was born or arrived today.</summary>
     private void WanderingSoul(Rng dice)
     {
-        if (!dice.Chance(SoulsPerYear / Def.DaysPerYear)) return;
+        if (!dice.Chance(SoulsPerYear * Law.Souls / Def.DaysPerYear)) return;
         long today = TickCount - Def.TicksPerDay;
         var arrived = Creatures.Where(c => c.Alive && c.Person is { Job: "" } && c.LifeLog.Count > 0 && c.LifeLog[0].Tick > today && !IsReborn(c)).ToList();
         var born = Creatures.Where(c => c.Alive && c.BirthTick > today && !c.Species.Undead && !IsReborn(c)).ToList();
@@ -805,7 +835,7 @@ public sealed partial class World
     /// <summary>Without an item id the chest holds a surprise that fits the depth.</summary>
     public GodAnswer CreateChest(int x, int y, string? itemId = null, string? enchantmentId = null)
     {
-        if (PlaceProblem(x, y) is { } why) return No(why);
+        if (FreePlace(ref x, ref y) is { } why) return No(why);
         if (Content.Items.Count == 0) return No("There is nothing in this world to put into a chest");
         ItemDef? def = null;
         if (!string.IsNullOrEmpty(itemId) && (def = Content.Items.Find(i => i.Id == itemId)) == null) return No("No smith has ever made such a thing");
@@ -829,17 +859,17 @@ public sealed partial class World
         Chests.Add(chest);
         Show("summon", x, y);
         GodRecord(def.Rarity >= Rarity.Epic ? Importance.Normal : Importance.Minor, $"A chest that nobody has built stands {Where(y)}");
-        return Done($"A chest with {A(item.FullName)} waits for a finder");
+        return Done($"A chest with {A(item.FullName)} waits for a finder", y: y);
     }
 
     public GodAnswer CreateTrap(string trapId, int x, int y)
     {
         if (Content.Traps.Find(t => t.Id == trapId) is not { } def) return No("Nobody has thought of such a trap yet");
-        if (PlaceProblem(x, y) is { } why) return No(why);
+        if (FreePlace(ref x, ref y) is { } why) return No(why);
         if (Unpaid(GodPower.Trap, 1, out var poor)) return poor;
         Traps[y * W + x] = new Trap { X = x, Y = y, Def = def };
         GodRecord(Importance.Minor, $"Something that was not there yesterday waits {Where(y)}: {A(def.Name.ToLowerInvariant())}");
-        return Done($"{def.Name}: ready, and patient");
+        return Done($"{def.Name}: ready, and patient", y: y);
     }
 
     // ==== Bless ====
@@ -857,7 +887,7 @@ public sealed partial class World
         (c.Hp, c.Mp, c.Energy, c.Poison, c.StunnedUntil, c.CoreStrain) = (c.MaxHp, c.MaxMp, c.MaxEnergy, 0, 0, 0);
         Show("heal", c.X, c.Y);
         c.Log(TickCount, "Healed by a warm light from nowhere");
-        return Done($"{c.FullName} is whole again{(ill ? ", and the plague has left" : cursed ? ", and the curse is broken" : "")}");
+        return Done($"{c.FullName} is whole again{(ill ? ", and the plague has left" : cursed ? ", and the curse is broken" : "")}", c);
     }
 
     private static string AtCap(Creature c) => $"{c.FullName} has reached the limit of this {(c.Person != null ? "class. Only a new class" : "form. Only evolution")} leads further";
@@ -871,7 +901,7 @@ public sealed partial class World
         int before = c.Level;
         GainXp(c, amount);
         Show("bless", c.X, c.Y);
-        return Done(c.Level > before ? $"{c.FullName} understands, and rises to level {c.Level}" : $"{c.FullName} dreams of a hundred battles");
+        return Done(c.Level > before ? $"{c.FullName} understands, and rises to level {c.Level}" : $"{c.FullName} dreams of a hundred battles", c);
     }
 
     public GodAnswer GiveLevels(Creature c, int levels = 1)
@@ -883,7 +913,7 @@ public sealed partial class World
         while (c.Level < goal) GainXp(c, Math.Max(0.001, c.XpToNext - c.Xp) / Math.Max(0.05, 1 + c.Mod(Stat.Xp)) + 1e-6);
         Show("levelup", c.X, c.Y);
         c.Log(TickCount, "Felt the strength of a god for one breath");
-        return Done($"{c.FullName} is now level {c.Level}{(c.Level == c.LevelCap ? ", the limit for now" : "")}");
+        return Done($"{c.FullName} is now level {c.Level}{(c.Level == c.LevelCap ? ", the limit for now" : "")}", c);
     }
 
     public GodAnswer GiveSkill(Creature c, string skillId, int level = 1)
@@ -898,13 +928,15 @@ public sealed partial class World
         else
         {
             if (SkillProblem(c.Species, def) is { } no) return No(no);
-            if (KnowsOrOutgrew(c, def)) return No($"{c.FullName} has already outgrown {def.Name}");
+            if (!Almighty && KnowsOrOutgrew(c, def)) return No($"{c.FullName} has already outgrown {def.Name}");
         }
         if (Unpaid(GodPower.Skill, 0.5 + 0.6 * (int)def.Rarity + 0.1 * level, out var poor)) return poor;
+        _free = Almighty;
         Give(c, def, SkillSource.Gift, level);
-        Announce(c, def, "received from a god the skill");
+        _free = false;
+        Announce(c, def, "received {0} from a god");
         Show("bless", c.X, c.Y);
-        return Done($"{c.FullName} now knows {def.Name}, level {level}");
+        return Done($"{c.FullName} now knows {def.Name}, level {level}", c);
     }
 
     public GodAnswer GiveBiomass(Creature c, double amount = 10)
@@ -917,7 +949,7 @@ public sealed partial class World
         c.Biomass += amount;
         Show("bless", c.X, c.Y);
         c.Log(TickCount, "Woke up with a body that wants to grow");
-        return Done($"{c.FullName} has {c.Biomass:0} biomass and will shape its body from it");
+        return Done($"{c.FullName} has {c.Biomass:0} biomass and will shape its body from it", c);
     }
 
     /// <summary>Starts an evolution at once, whatever is still missing. Without a target chance decides, forms it has earned first.</summary>
@@ -944,7 +976,7 @@ public sealed partial class World
         c.EvolvingTo = way;
         c.EvolveDue = TickCount + (long)(way.Days * Def.TicksPerDay);
         c.Log(TickCount, "A voice said: become. Fell into a deep sleep");
-        return Done($"{c.FullName} falls asleep and will wake up as {A(way.Target!.Name)}");
+        return Done($"{c.FullName} falls asleep and will wake up as {A(way.Target!.Name)}", c);
     }
 
     /// <summary>Wakes the next stage of its blood. Whoever has no special blood receives some.</summary>
@@ -965,7 +997,7 @@ public sealed partial class World
             {
                 var line = new Bloodline
                 {
-                    Name = $"Line of {c.Name}", Description = $"Descendants of {c.FullName}, whose blood was touched by a god.",
+                    Name = $"the Line of {c.Name}", Description = $"Descendants of {c.FullName}, whose blood was touched by a god.",
                     Stages = [new BloodStageDef { Skill = gift!.Def.Id, Deed = Deed.Hurt, Amount = 1.5, Def = gift.Def }],
                 };
                 Bloodlines.Add(line);
@@ -974,13 +1006,13 @@ public sealed partial class World
             }
             Show("bless", c.X, c.Y);
             GodRecord(Importance.Major, $"A god lets a drop of light fall into the veins of {c.FullName}. The blood of {c.Blood!.Name} begins to flow", c);
-            return Done($"{c.FullName} now carries the blood of {c.Blood.Name}");
+            return Done($"{c.FullName} now carries the blood of {c.Blood.Name}", c);
         }
         if (c.BloodStage >= c.Blood.Stages.Count) return No($"The blood of {c.Blood.Name} is already fully awake in {c.FullName}");
         if (Unpaid(GodPower.Bloodline, 1, out var broke)) return broke;
         WakeBlood(c);
         Show("bless", c.X, c.Y);
-        return Done($"The blood of {c.Blood!.Name} burns in {c.FullName}: stage {c.BloodStage} of {c.Blood.Stages.Count}");
+        return Done($"The blood of {c.Blood!.Name} burns in {c.FullName}: stage {c.BloodStage} of {c.Blood.Stages.Count}", c);
     }
 
     private void GrantBlood(Creature c, BloodlineDef def, double strength, int stages)
@@ -1014,21 +1046,21 @@ public sealed partial class World
         c.Dwell[kind.Index] = Math.Max(Def.AttuneDays, c.Dwell.Max());
         Attune(c, kind, c.Attunement == kind ? Math.Min(1, c.AttunementStrength + 0.4) : 0.6, $"A god poured {kind.Name.ToLowerInvariant()} mana into its soul");
         Show("bless", c.X, c.Y, kind);
-        return Done($"{c.FullName} is attuned to {kind.Name.ToLowerInvariant()} mana, {c.AttunementStrength:P0}");
+        return Done($"{c.FullName} is attuned to {kind.Name.ToLowerInvariant()} mana, {c.AttunementStrength:P0}", c);
     }
 
     public GodAnswer GiveItem(Creature c, string itemId)
     {
         if (Gone(c) is { } why) return No(why);
         if (Content.Items.Find(i => i.Id == itemId) is not { } def) return No("No smith has ever made such a thing");
-        if (!c.Species.UsesItems) return No($"{c.FullName} has no hands for {A(def.Name.ToLowerInvariant())}");
-        if (!Suits(c, def)) return No($"{A(c.Person!.Class!.Name).Capital()} has never learned to use {A(def.Name.ToLowerInvariant())}");
+        if (!c.Species.UsesItems && !Almighty) return No($"{c.FullName} has no hands for {A(def.Name.ToLowerInvariant())}");
+        if (!Suits(c, def) && !Almighty) return No($"{A(c.Person!.Class!.Name).Capital()} has never learned to use {A(def.Name.ToLowerInvariant())}");
         if (Unpaid(GodPower.GiveItem, 0.5 + 0.7 * (int)def.Rarity, out var poor)) return poor;
         var item = MakeItem(def, "Fell from the sky, still warm");
         item.Quality = Math.Max(1, item.Quality);
         Equip(c, item, "Received from a god");
         Show("bless", c.X, c.Y);
-        return Done($"{c.FullName} holds {A(item.FullName)} and does not know whom to thank");
+        return Done($"{c.FullName} holds {A(item.FullName)} and does not know whom to thank", c);
     }
 
     /// <summary>Enchants the first thing that still has room. Without an id chance decides.</summary>
@@ -1045,7 +1077,7 @@ public sealed partial class World
         if (rune != null) { item.Enchantments.Add(rune); item.Log(TickCount, $"Enchanted by a god: {rune.Name}"); } else Enchant(item, 0.8, "a god");
         Show("bless", c.X, c.Y);
         Renew(c);
-        return Done($"{c.FullName} now carries {A(item.FullName)}");
+        return Done($"{c.FullName} now carries {A(item.FullName)}", c);
     }
 
     public GodAnswer RepairItems(Creature c)
@@ -1056,7 +1088,7 @@ public sealed partial class World
         if (Unpaid(GodPower.Repair, 1, out var poor)) return poor;
         foreach (var i in worn) Repair(i, 1, "a god");
         Renew(c);
-        return Done(worn.Count == 1 ? $"The {worn[0].FullName} of {c.FullName} shines like new" : $"{worn.Count} things of {c.FullName} shine like new");
+        return Done(worn.Count == 1 ? $"The {worn[0].FullName} of {c.FullName} shines like new" : $"{worn.Count} things of {c.FullName} shine like new", c);
     }
 
     /// <summary>A name is a gift. The first one a god gives also gives strength.</summary>
@@ -1082,7 +1114,7 @@ public sealed partial class World
         }
         Show("bless", c.X, c.Y);
         GodRecord(Importance.Normal, $"A voice that only {old} could hear gave it a name: {name}", c);
-        return Done(first ? $"{old} is now {c.FullName}. The name makes it stronger" : $"{old} is now called {c.FullName}");
+        return Done(first ? $"{old} is now {c.FullName}. The name makes it stronger" : $"{old} is now called {c.FullName}", c);
     }
 
     public GodAnswer Strengthen(Creature c, double days = 5) => SetMark(c, GodPower.Strengthen, 0.4, days);
@@ -1091,9 +1123,9 @@ public sealed partial class World
     public GodAnswer Carry(Creature c, int x, int y)
     {
         if (Gone(c) is { } why) return No(why);
-        if (GroundProblem(x, y) is { } no) return No(no);
-        if (c.IsGuardian || c.IsKeeper && FloorOf(y) != FloorOf(c.Y)) return No($"{c.FullName} is bound to its post and does not let go");
-        if (IsMonster(c) && TownRow(y) && !StampedeNow) return No(TownWard);
+        if (MakeRoom(ref x, ref y) is { } no) return No(no);
+        if (!Almighty && (c.IsGuardian || c.IsKeeper && FloorOf(y) != FloorOf(c.Y))) return No($"{c.FullName} is bound to its post and does not let go");
+        if (!Almighty && IsMonster(c) && TownRow(y) && !StampedeNow) return No(TownWard);
         if (c.X == x && c.Y == y) return No($"{c.FullName} is already there");
         if (Unpaid(GodPower.Carry, 1, out var poor)) return poor;
         if (c.Duel is { } duel) EndDuel(duel, null, "");
@@ -1102,8 +1134,11 @@ public sealed partial class World
         c.Path = null;
         c.LastAttacker = null;
         (c.X, c.Y, c.PrevX, c.PrevY, c.LastMoveTick) = (x, y, x, y, TickCount);
+        if (c.IsKeeper && Core != null) foreach (var (z, k) in Core.Keepers.ToList()) if (k == c && z != FloorOf(y)) { Core.Keepers.Remove(z); c.IsKeeper = false; }
+        Note(c);
+        if (Almighty) StormTown(c);
         c.Log(TickCount, $"Was lifted by an invisible hand and set down {Where(y)}");
-        return Done($"{c.FullName} looks around in surprise");
+        return Done($"{c.FullName} looks around in surprise", c);
     }
 
     // ==== Curse ====
@@ -1126,7 +1161,7 @@ public sealed partial class World
         Marks.Add(new GodMark { Who = c, Amount = amount, Until = TickCount + (long)(days * Def.TicksPerDay) });
         Show(curse ? "curse" : "bless", c.X, c.Y);
         c.Log(TickCount, curse ? "A shadow settled on its shoulders" : "A light walks beside it");
-        return Done($"{c.FullName} {(curse ? "feels heavy and weak" : "stands taller")}. It will last {days:0.#} days");
+        return Done($"{c.FullName} {(curse ? "feels heavy and weak" : "stands taller")}. It will last {days:0.#} days", c);
     }
 
     private void LiftMarks()
@@ -1154,7 +1189,7 @@ public sealed partial class World
         AddPoison(c, c.MaxHp * 0.9, null);
         Show("curse", c.X, c.Y);
         c.Log(TickCount, "Something in its veins turned black");
-        return Done($"{c.FullName} turns pale: {c.Poison:0.0} poison against {c.Hp:0.0} health");
+        return Done($"{c.FullName} turns pale: {c.Poison:0.0} poison against {c.Hp:0.0} health", c);
     }
 
     /// <summary>The deeds that taught the skill are forgotten too, so it has to be earned again.</summary>
@@ -1178,7 +1213,7 @@ public sealed partial class World
         Renew(c);
         Show("curse", c.X, c.Y);
         GodRecord(skill.Def.Rarity >= Rarity.Epic ? Importance.Normal : Importance.Minor, $"{c.FullName} woke up and had forgotten {skill.Def.Name}", c);
-        return Done($"{c.FullName} no longer knows {skill.Def.Name}{(skill.Def.Rarity == Rarity.Unique ? ". It waits for a new holder" : "")}");
+        return Done($"{c.FullName} no longer knows {skill.Def.Name}{(skill.Def.Rarity == Rarity.Unique ? ". It waits for a new holder" : "")}", c);
     }
 
     public GodAnswer BreakItems(Creature c)
@@ -1196,7 +1231,7 @@ public sealed partial class World
         Renew(c);
         Show("curse", c.X, c.Y);
         c.Log(TickCount, "All its equipment broke at once");
-        return Done($"{string.Join(", ", whole.Select(i => i.FullName))}: broken".Capital());
+        return Done($"{string.Join(", ", whole.Select(i => i.FullName))}: broken".Capital(), c);
     }
 
     /// <summary>Lightning that hurts everyone around a tile, even in burrows.</summary>
@@ -1208,7 +1243,7 @@ public sealed partial class World
         if (Unpaid(GodPower.Smite, (0.5 + 0.5 * radius) * Math.Max(0.5, power / 40), out var poor)) return poor;
         var (hit, dead) = Lightning(x, y, radius, power, "the wrath of a god");
         GodRecord(dead > 2 ? Importance.Major : Importance.Normal, $"Lightning without a cloud struck {Where(y)}. {(dead > 0 ? $"{dead} died" : hit > 0 ? "Whoever was there will not forget it" : "Only stone was hurt")}");
-        return Done(hit == 0 ? "The thunder rolls over empty ground" : $"{hit} struck, {dead} dead");
+        return Done(hit == 0 ? "The thunder rolls over empty ground" : $"{hit} struck, {dead} dead", y: y);
     }
 
     private (int Hit, int Dead) Lightning(int x, int y, int radius, double power, string cause)
@@ -1231,6 +1266,7 @@ public sealed partial class World
         {
             if (!c.Alive || Dist(c.X, c.Y, x, y) > radius) continue;
             hit++;
+            _struck[c.Species.Lineage] = _struck.GetValueOrDefault(c.Species.Lineage) + 1;
             if (Hurt(c, power * (1 - 0.5 * Dist(c.X, c.Y, x, y) / (radius + 1.0)), cause)) dead++;
         }
         return (hit, dead);
@@ -1258,13 +1294,13 @@ public sealed partial class World
         if (k.Body.Species.Undead) return No($"{k.Body.FullName} was already dead once. It will not rise again");
         if (!k.Body.Species.CanRise) return No($"{A(k.Body.Species.Name).Capital()} leaves nothing behind that could stand up");
         if (!CanRise(k)) return No($"Too little is left of {k.Body.FullName}");
-        if (TownRow(k.Y) && !StampedeNow) return No($"{TownWard}, and that counts for the dead too");
-        if (Def.Undead.MostUndead > 0 && Creatures.Count(c => c.Species.Undead) >= Def.Undead.MostUndead) return No("This place cannot carry more undead");
+        if (!Almighty && TownRow(k.Y) && !StampedeNow) return No($"{TownWard}, and that counts for the dead too");
+        if (!Almighty && Def.Undead.MostUndead > 0 && Creatures.Count(c => c.Species.Undead) >= Def.Undead.MostUndead) return No("This place cannot carry more undead");
         if (Unpaid(GodPower.RaiseUndead, 1 + k.Body.Level / 20.0, out var poor)) return poor;
         if (Raise(k, null, "god") is not { } c) return No($"{k.Body.FullName} does not answer");
         LastCreated = c;
         GodRecord(Importance.Normal, $"A god spoke the name of {k.Body.FullName}, and something answered", c);
-        return Done($"{c.FullName} stands up as {A(c.Species.Name)}");
+        return Done($"{c.FullName} stands up as {A(c.Species.Name)}", c);
     }
 
     /// <summary>The same creature lives again, with everything it knew.</summary>
@@ -1278,9 +1314,20 @@ public sealed partial class World
         if (IsMonster(c) && TownRow(k.Y) && !StampedeNow) return No(TownWard);
         if (Unpaid(GodPower.Resurrect, 0.5 + c.Level / 20.0 + 0.5 * (c.Rung - 1), out var poor)) return poor;
 
+        GodSettle();  // if it died in this very moment
+        StandUp(k);
+        LastCreated = c;
+        Show("rise", c.X, c.Y);
+        GodRecord(Importance.Major, $"{c.FullName} was dead, and lives. Nobody can explain it", c);
+        return Done($"{c.FullName} breathes again", c);
+    }
+
+    /// <summary>The dead get up again as they were. For the hand of a god, and for the temple.</summary>
+    private void StandUp(Corpse k)
+    {
+        var c = k.Body;
         Corpses.Remove(k);
         k.Energy = 0; // whoever was eating stops
-        GodSettle();  // if it died in this very moment
         c.DeathTick = -1;
         (c.X, c.Y, c.PrevX, c.PrevY, c.LastMoveTick) = (k.X, k.Y, k.X, k.Y, TickCount);
         (c.Target, c.TargetCorpse, c.LastAttacker, c.Poisoner, c.PendingFather, c.Master, c.Path, c.Duel) = (null, null, null, null, null, null, null, null);
@@ -1318,10 +1365,6 @@ public sealed partial class World
         if (c.Colony != null) CountColony(c.Colony);
         MakeNotable(c, "came back from the dead");
         if (c.Title == "Demon Lord" && DemonLord is not { Alive: true }) DemonLord = c;
-        LastCreated = c;
-        Show("rise", c.X, c.Y);
-        GodRecord(Importance.Major, $"{c.FullName} was dead, and lives. Nobody can explain it", c);
-        return Done($"{c.FullName} breathes again");
     }
 
     // ==== The land ====
@@ -1408,6 +1451,7 @@ public sealed partial class World
     /// <summary>Rock that can be opened: not the outer wall, and beside open ground, so that no closed holes appear.</summary>
     private bool CanOpen(int tile)
     {
+        if (Almighty && Rock[tile] && Surface[tile] == Ground.Cave && !IsEdge(tile % W, tile / W % FloorHeight)) return true;
         if (!Diggable(tile) && !(Rock[tile] && Surface[tile] == Ground.Tree && !IsEdge(tile % W, tile / W % FloorHeight))) return false;
         foreach (var (dx, dy) in Dirs) if (!Rock[tile + dy * W + dx]) return true;
         return false;
@@ -1422,7 +1466,7 @@ public sealed partial class World
     public GodAnswer OpenRock(int x, int y, int radius = 0)
     {
         if (x < 0 || y < 0 || x >= W || y >= H) return No("There is nothing out there");
-        var area = GodArea(x, y, Math.Clamp(radius, 0, 8)).Where(t => Rock[t]).ToList();
+        var area = GodArea(x, y, Math.Clamp(radius, 0, Almighty ? 40 : 8)).Where(t => Rock[t]).ToList();
         if (area.Count == 0) return No("There is no rock here");
         if (!area.Exists(CanOpen))
             return No(area.TrueForAll(t => IsEdge(t % W, t / W % FloorHeight)) ? "The outer walls hold the world together. They stay"
@@ -1438,7 +1482,7 @@ public sealed partial class World
                 if (CanOpen(area[i])) { OpenUp(area[i]); area.RemoveAt(i); opened++; more = true; }
         }
         if (opened > 8) GodRecord(Importance.Minor, $"The rock {Where(y)} opened like a door");
-        return Done(TownRow(y) ? $"{Tiles(opened)} of forest cleared" : $"{Tiles(opened)} of rock turned to dust");
+        return Done(TownRow(y) ? $"{Tiles(opened)} of forest cleared" : $"{Tiles(opened)} of rock turned to dust", y: y);
     }
 
     private static string Tiles(int n) => n == 1 ? "One tile" : $"{n} tiles";
@@ -1447,7 +1491,7 @@ public sealed partial class World
     {
         if (x < 0 || y < 0 || x >= W || y >= H) return No("There is nothing out there");
         var used = Occupied();
-        var area = GodArea(x, y, Math.Clamp(radius, 0, 8)).Where(t => !Rock[t]).ToList();
+        var area = GodArea(x, y, Math.Clamp(radius, 0, Almighty ? 40 : 8)).Where(t => !Rock[t]).ToList();
         if (area.Count == 0) return No("There is already rock here");
         if (!area.Exists(t => CanFill(t, used)))
         {
@@ -1463,7 +1507,7 @@ public sealed partial class World
         AfterFilling(filled);
         int left = area.Count - filled.Count;
         if (filled.Count > 8) GodRecord(Importance.Minor, $"Where there was open ground {Where(y)}, there is {(TownRow(y) ? "forest" : "stone")} now");
-        return Done($"{Tiles(filled.Count)} {(TownRow(y) ? "overgrown with trees" : "closed")}{(left > 0 ? $", {left} left open so that nobody and nothing is locked in" : "")}");
+        return Done($"{Tiles(filled.Count)} {(TownRow(y) ? "overgrown with trees" : "closed")}{(left > 0 ? $", {left} left open so that nobody and nothing is locked in" : "")}", y: y);
     }
 
     /// <summary>Bends a ley line. An empty kind keeps what is there, "pure" makes it pure. The strength is added.</summary>
@@ -1485,7 +1529,7 @@ public sealed partial class World
         BendMana(x, y, radius, kind, strength);
         string name = kind is > 0 ? Content.ManaKinds[kind.Value - 1].Name.ToLowerInvariant() : kind == 0 ? "pure" : "";
         GodRecord(Importance.Minor, $"The mana {Where(y)} {(name != "" ? $"has turned {name}" : strength > 0 ? "has become dense" : "has grown thin")}");
-        return Done($"{(name != "" ? $"{name.Capital()} mana gathers here" : strength > 0 ? "The mana thickens" : "The mana drains away")}, strength {Mana[y * W + x]:0.00}");
+        return Done($"{(name != "" ? $"{name.Capital()} mana gathers here" : strength > 0 ? "The mana thickens" : "The mana drains away")}, strength {Mana[y * W + x]:0.00}", y: y);
     }
 
     private void BendMana(int x, int y, int radius, int? kind, double strength)
@@ -1508,13 +1552,13 @@ public sealed partial class World
     {
         if (x < 0 || y < 0 || x >= W || y >= H) return No("There is nothing out there");
         if (TownRow(y)) return No("The gardeners of the town do not want moss");
-        var area = GodArea(x, y, Math.Clamp(radius, 0, 14)).Where(t => !Rock[t]).ToList();
+        var area = GodArea(x, y, Math.Clamp(radius, 0, Almighty ? 40 : 14)).Where(t => !Rock[t]).ToList();
         if (area.Count == 0) return No("Nothing grows inside the rock");
         if (!(Math.Abs(amount) > 0)) return No("Shall it grow or wither?");
         if (area.TrueForAll(t => amount > 0 ? Moss[t] >= 1 : Moss[t] <= 0)) return No(amount > 0 ? "The moss could not be thicker" : "Nothing is left to wither");
         if (Unpaid(GodPower.Moss, Math.Max(0.5, area.Count / 40.0), out var poor)) return poor;
         foreach (int t in area) Moss[t] = (float)Math.Clamp(Moss[t] + amount, 0, 1);
-        return Done(amount > 0 ? $"{Tiles(area.Count)} of fresh green" : $"{Tiles(area.Count)} turn grey");
+        return Done(amount > 0 ? $"{Tiles(area.Count)} of fresh green" : $"{Tiles(area.Count)} turn grey", y: y);
     }
 
     // ==== The dungeon core ====
@@ -1593,15 +1637,7 @@ public sealed partial class World
         Core.FloorsGrown++;
         AddFloor(f);
         PlaceCore();
-        foreach (var (id, count) in f.StartCounts)
-            if (Content.Species.Find(s => s.Id == id) is { } s && (s.Undead || _knownLineages.Contains(s.Lineage) || Settled.Contains(s.Lineage)))
-                for (int i = 0; i < count; i++)
-                {
-                    var c = Spawn(s, RandomHome(Floors.Count - 1, s), false, i % 2 == 0);
-                    c.Level = Math.Min(c.LevelCap, Rng.Between(1, Math.Max(1, f.MonsterLevel)));
-                    c.Refresh();
-                    c.Hp = c.MaxHp;
-                }
+        PeopleNewFloor(f);
         if (Core.Guardian is { Alive: true } g)
         {
             LeaveBurrow(g);
@@ -1622,7 +1658,7 @@ public sealed partial class World
         if (floor < -1 || floor >= Floors.Count) return No("There is no such floor");
         if (HasTown && floor == 0 && kind is GodPower.Famine or GodPower.ManaStorm or GodPower.Earthquake && HasTown && floor == 0)
             return No(kind == GodPower.Famine ? "The town lives on trade, not on moss" : kind == GodPower.ManaStorm ? "No ley line runs below the town" : "The town stands on good ground. Shake the dungeon instead");
-        if (Calamities.Exists(k => k.Kind == kind && (k.Floor == floor || k.Floor < 0 || floor < 0))) return No($"{CalamityName(kind)} is already happening. One is enough");
+        if (!Almighty && Calamities.Exists(k => k.Kind == kind && (k.Floor == floor || k.Floor < 0 || floor < 0))) return No($"{CalamityName(kind)} is already happening. One is enough");
         List<Creature> first = [];
         if (kind == GodPower.Plague)
         {
@@ -1702,13 +1738,13 @@ public sealed partial class World
                 GodPower.ManaStorm => $"The mana storm has passed{(k.Deaths > 0 ? $" and left {k.Deaths} dead" : "")}. The ley lines are no longer where they were",
                 GodPower.Earthquake => "The earth is quiet again",
                 GodPower.Blessings => "The warm rain has stopped. Many look up and wait",
-                _ => $"The stampede is over. {Town?.Name} still stands. {k.Deaths} monsters and {k.PeopleLost} people lie in the streets",
+                _ => $"The stampede is over. {Town?.Name} still stands. {TextTools.Counted(k.Deaths, "monster")} and {(k.PeopleLost == 0 ? "nobody else" : k.PeopleLost == 1 ? "one of the people" : $"{k.PeopleLost} people")} lie in the streets",
             });
         }
         if (DemonLord is { Alive: false } lord)
         {
             DemonLord = null;
-            Record(Importance.Historic, $"{lord.FullName} has fallen{(lord.LastHarm != "" && lord.Hp <= 0 ? $", struck down by {lord.LastHarm}" : "")}. The world breathes again");
+            Record(Importance.Historic, $"{lord.FullName} has fallen{(lord.LastHarm != "" && lord.Hp <= 0 ? $", struck down by {lord.LastHarm}" : "")}. In the inn the first round is free");
         }
         if (TickCount % Def.TicksPerDay == 0) GodDay();
     }
@@ -1851,10 +1887,11 @@ public sealed partial class World
     public GodAnswer StartStampede()
     {
         if (Town == null || !HasTown) return No("There is no town that could be stormed");
+        if (Almighty) Calamities.RemoveAll(k => k.Kind == GodPower.Stampede);
         if (Calamities.Exists(k => k.Kind == GodPower.Stampede)) return No("The last stampede is not over yet");
         var herd = Creatures.Where(c => Invader(c) && FloorOf(c.Y) == FirstDungeonFloor && c.Adult && !c.Pregnant && !c.IsGuardian && !c.IsKeeper && c.Duel == null && c.EvolvingTo == null && c.Species.BoundToMana <= 0 && c.Species.Caste != "queen")
             .OrderByDescending(c => c.Threat0).ToList();
-        if (herd.Count < 8) return No("Too few monsters live on the first floor. That would be a visit, not a stampede");
+        if (herd.Count < (Almighty ? 1 : 8)) return No("Too few monsters live on the first floor. That would be a visit, not a stampede");
         if (Unpaid(GodPower.Stampede, 1, out var poor)) return poor;
         var k = new Calamity { Kind = GodPower.Stampede, Floor = 0, Started = TickCount, Until = TickCount + (long)(2.5 * Def.TicksPerDay) };
         // The strongest lead, the rest is swept along.
@@ -1986,7 +2023,7 @@ public sealed partial class World
     public GodAnswer SummonHeroes()
     {
         if (Town == null) return No("Heroes need a town to arrive in");
-        if (Heroes.Find(c => c.Alive) is { } here) return No($"{here.FullName} is still here. One party of heroes is enough");
+        if (!Almighty && Heroes.Find(c => c.Alive) is { } here) return No($"{here.FullName} is still here. One party of heroes is enough");
         if (!Content.Species.Exists(s => s.Lineage == "people" && s.Tier == 0) || Content.Classes.Count == 0) return No("There are no people who could become heroes");
         if (Unpaid(GodPower.Heroes, 1, out var poor)) return poor;
         ComeHeroes();
@@ -2042,7 +2079,7 @@ public sealed partial class World
         var q = new Quest
         {
             Kind = QuestKind.Bounty, Target = lord.Species.Lineage, Wanted = lord, Needed = 1, Floor = FloorNumber(FloorOf(lord.Y)), Rank = 5, Reward = 1500,
-            Expires = TickCount + 200L * Def.TicksPerDay, Text = $"Bounty: {lord.FullName}, {lord.Kind.ToLowerInvariant()}, somewhere below",
+            Expires = TickCount + 200L * Def.TicksPerDay, Text = $"Kill {lord.FullName}, {A(lord.Kind.ToLowerInvariant())}, somewhere below",
         };
         Town!.Quests.Add(q);
         return q;
@@ -2053,8 +2090,9 @@ public sealed partial class World
     /// <summary>One terrible creature of a lineage that lives here. Without an id chance decides which.</summary>
     public GodAnswer AwakenDemonLord(string? speciesId = null)
     {
-        if (DemonLord is { Alive: true } old) return No($"{old.FullName} still rules below. There is only one throne");
+        if (DemonLord is { Alive: true } old && !Almighty) return No($"{old.FullName} still rules below. There is only one throne");
         var forms = DemonForms();
+        if (Almighty && Content.Species.Find(x => x.Id == speciesId && x.Lineage != "people") is { } any && !forms.Contains(any)) forms = [any]; // no limits
         if (forms.Count == 0) return No("No kind that lives here could bear so much power");
         SpeciesDef? s = null;
         if (!string.IsNullOrEmpty(speciesId) && (s = forms.Find(f => f.Id == speciesId)) == null)
@@ -2088,7 +2126,7 @@ public sealed partial class World
         Show("summon", c.X, c.Y);
         foreach (var o in Creatures) if (o.Notable || o.Person != null) o.Log(TickCount, $"Felt that {c.FullName} has awoken");
         if (Town != null) Bounty(c);
-        GodRecord(Importance.Historic, $"A DEMON LORD HAS AWOKEN. On {FloorText(floor)} {c.FullName}, {A(s.Name)}, opens its eyes, and everything that lives holds its breath", c);
+        GodRecord(Importance.Historic, $"A demon lord has awoken on {FloorText(floor)}. {c.FullName}, {A(s.Name.ToLowerInvariant())}, has opened its eyes, and the birds in {Town?.Name ?? "the forest"} have stopped", c);
         return Done($"{c.FullName}, {A(s.Name)} of level {c.Level}, has awoken on {FloorText(floor)}");
     }
 

@@ -23,7 +23,7 @@
     "reproduction": { "mode": "none", "crowd_limit": 999, "crowd_radius": 6 }
   },
   {
-    "id": "ant_soldier", "copy_from": "ant_worker", "name": "Ant Soldier", "caste": "soldier",
+    "id": "ant_soldier", "copy_from": "ant_worker", "name": "Ant Soldier", "caste": "soldier", "can_rise": true,
     "description": "All jaws and armour. Alone it is prey, together they bring down ogres.",
     "symbol": "t",
     "attributes": { "strength": 8, "endurance": 8, "agility": 7, "mind": 3 },
@@ -38,7 +38,7 @@
     "max_energy": 36, "hunger_per_day": 8, "lifespan_days": 140
   },
   {
-    "id": "ant_vanguard", "copy_from": "ant_soldier", "name": "Ant Vanguard", "tier": 1,
+    "id": "ant_vanguard", "copy_from": "ant_soldier", "name": "Ant Vanguard", "tier": 1, "can_rise": false,
     "description": "First out of the nest, last to return.",
     "symbol": "T", "level_cap": 20,
     "attributes": { "strength": 16, "endurance": 17, "agility": 10, "mind": 6, "spirit": 3 },

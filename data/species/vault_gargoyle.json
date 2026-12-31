@@ -1,0 +1,72 @@
+[
+  // Gargoyles. The young ones are still part of the wall. They drink a little mana, let the years pass, and remember every face.
+  {
+    "id": "gargling", "name": "Gargling", "lineage": "gargoyle", "family": "construct", "bloodless": true, "can_rise": false, "rooted": true,
+    "description": "Has not moved for nine days. It is trying to beat its record.",
+    "symbol": "g", "color": "#9a9aa8", "name_list": "gargoyle", "slayer_title": "Who Blinked Second", "skills": ["part_of_the_building"],
+    "forms": { "how": "mana", "min_mana": 0.6, "per_day": 0.2, "most": 12, "from_floor": 2 },
+    "attributes": { "strength": 8, "endurance": 19, "agility": 5, "magic": 4, "mind": 6, "spirit": 7 },
+    "speed": 1.5, "sight": 9, "max_energy": 90, "hunger_per_day": 7, "body_energy": 3, "camouflage": 0.7, "hates_living": true, "mana_affinity": 1.3,
+    "drops": { "gargoyle_claw": 0.4 }, "maturity_days": 4, "lifespan_days": 2500, "lives_in": ["ruins", "storm"],
+    "starts_on": { "Goblin Halls": 4, "Crystal Depths": 3, "Catacombs": 3, "Sunken Sanctum": 5, "Silk Cathedral": 4, "Hollow Sky": 3 },
+    "hunted_by": { "people": 0.25, "demon": 0.3 },
+    "diet": { "mana": 34, "prey": { "rat": 0.3, "bat": 0.3, "demon": 0.8, "people": 0.5, "undead": 0.5, "goblin": 0.3, "kobold": 0.3 } },
+    "reproduction": { "mode": "none", "crowd_limit": 4, "crowd_radius": 6 }
+  },
+  {
+    "id": "gargoyle", "copy_from": "gargling", "name": "Gargoyle", "tier": 1, "level_cap": 20, "forms": null, "rooted": false,
+    "description": "One evening it got up. The wall had not expected that.",
+    "symbol": "G", "slayer_title": "Who Fixed the Roof",
+    "attributes": { "strength": 18, "endurance": 28, "agility": 11, "magic": 6, "mind": 9, "spirit": 11 },
+    "speed": 3.0, "sight": 12, "max_energy": 150, "hunger_per_day": 9, "camouflage": 0.4, "starts_on": { "Catacombs": 1, "Sunken Sanctum": 2 }, "lifespan_days": 9000, "drops": { "gargoyle_claw": 1 },
+    "diet": { "mana": 48, "prey": { "rat": 0, "bat": 0, "goblin": 0, "kobold": 0 } }
+  },
+  {
+    "id": "waterspout", "copy_from": "gargling", "name": "Waterspout", "tier": 1, "level_cap": 20, "forms": null, "reach": 2,
+    "description": "It has not rained down here since the beginning. It is ready.",
+    "symbol": "w", "color": "#8fa8b8", "slayer_title": "Plumber", "skills": ["part_of_the_building", "eight_hundred_years_of_rain"],
+    "attributes": { "strength": 13, "endurance": 31, "agility": 6, "magic": 15, "mind": 10, "spirit": 14 },
+    "sight": 10, "max_energy": 150, "hunger_per_day": 8, "lifespan_days": 9000, "drops": { "gargoyle_claw": 0.8 },
+    "diet": { "mana": 50, "prey": { "rat": 0, "bat": 0, "kobold": 0 } }
+  },
+  {
+    "id": "night_porter", "copy_from": "gargoyle", "name": "Night Porter", "tier": 2, "level_cap": 35,
+    "description": "Lets everybody in. That has never been the difficult part.",
+    "symbol": "N", "color": "#7f8296", "slayer_title": "Who Had a Key", "skills": ["part_of_the_building", "falling_on_purpose"],
+    "attributes": { "strength": 37, "endurance": 48, "agility": 18, "magic": 11, "mind": 17, "spirit": 21 },
+    "speed": 3.3, "sight": 14, "max_energy": 240, "hunger_per_day": 11, "starts_on": { "Throne of Shadows": 1 }, "lifespan_days": 40000, "drops": { "gargoyle_claw": 3, "iron_ore": 2 },
+    "diet": { "mana": 60 }
+  },
+  {
+    "id": "patient_statue", "copy_from": "waterspout", "name": "Patient Statue", "tier": 2, "level_cap": 35, "rooted": false, "reach": 1,
+    "description": "Somebody famous. The sign has fallen off, and it is too polite to say.",
+    "symbol": "P", "color": "#c0c0c4", "slayer_title": "Art Critic", "skills": ["part_of_the_building", "eight_hundred_years_of_rain", "closer_than_before"],
+    "attributes": { "strength": 26, "endurance": 50, "agility": 10, "magic": 28, "mind": 26, "spirit": 30 },
+    "speed": 1.3, "sight": 12, "max_energy": 240, "hunger_per_day": 9, "camouflage": 0.6, "lifespan_days": 40000, "drops": { "gargoyle_claw": 2, "mana_crystal": 1 },
+    "diet": { "mana": 64 }
+  },
+  {
+    "id": "cathedral_beast", "copy_from": "night_porter", "name": "Cathedral Beast", "tier": 3, "level_cap": 50,
+    "description": "It used to belong to a cathedral. Now it is the other way round.",
+    "symbol": "C", "color": "#8a86a0", "slayer_title": "Bane of the Cathedral Beast",
+    "attributes": { "strength": 66, "endurance": 92, "agility": 26, "magic": 28, "mind": 32, "spirit": 46 },
+    "speed": 3.5, "sight": 16, "max_energy": 400, "hunger_per_day": 15, "lifespan_days": 200000, "drops": { "gargoyle_claw": 8, "iron_ore": 6 },
+    "diet": { "mana": 80 }
+  },
+  {
+    "id": "wall_of_faces", "copy_from": "patient_statue", "name": "Wall of Faces", "tier": 3, "level_cap": 50, "rooted": true, "reach": 3,
+    "description": "Five faces. Four of them agree about you.",
+    "symbol": "F", "color": "#a8a49c", "slayer_title": "Bane of the Wall of Faces",
+    "attributes": { "strength": 48, "endurance": 112, "agility": 9, "magic": 60, "mind": 62, "spirit": 60 },
+    "sight": 14, "max_energy": 420, "hunger_per_day": 12, "camouflage": 0.8, "lifespan_days": 200000, "drops": { "gargoyle_claw": 6, "mana_crystal": 4 },
+    "diet": { "mana": 90, "prey": { "rat": 0.3, "bat": 0.3 } }
+  },
+  {
+    "id": "skyline", "copy_from": "cathedral_beast", "name": "Skyline", "tier": 4, "level_cap": 75,
+    "description": "On the horizon there is a row of towers. It has turned its head.",
+    "symbol": "S", "color": "#6f7390", "slayer_title": "Who Moved the Horizon", "skills": ["part_of_the_building", "falling_on_purpose", "closer_than_before"],
+    "attributes": { "strength": 116, "endurance": 176, "agility": 24, "magic": 72, "mind": 72, "spirit": 92 },
+    "speed": 2.8, "sight": 20, "max_energy": 760, "hunger_per_day": 20, "lifespan_days": 900000, "drops": { "gargoyle_claw": 20, "iron_ore": 16, "mana_crystal": 8 },
+    "diet": { "mana": 100 }
+  }
+]

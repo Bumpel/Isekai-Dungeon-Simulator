@@ -1,0 +1,13 @@
+[
+  // Rare things that somebody is simply born with
+  { "id": "cold_hands", "name": "Cold Hands", "description": "The dead shake them and feel understood.", "rarity": "uncommon", "effects": { "undead_ward": 0.04, "spirit": 0.02 }, "gift": true },
+  { "id": "born_on_a_staircase", "name": "Born on a Staircase", "description": "Neither up nor down has ever quite felt like home.", "rarity": "uncommon", "effects": { "speed": 0.015, "trap_sense": 0.03 }, "gift": true },
+  { "id": "remembers_the_egg", "name": "Remembers the Egg", "description": "It was warm, and nobody asked questions.", "rarity": "rare", "effects": { "armor": 0.2, "mind": 0.03, "regeneration": 0.04 }, "gift": true },
+  { "id": "laughs_in_its_sleep", "name": "Laughs in Its Sleep", "description": "Nobody has ever found out at what. They would all like to know.", "rarity": "rare", "effects": { "regeneration": 0.4, "spirit": 0.04 }, "gift": true },
+  { "id": "purrs", "name": "Purrs", "description": "Works on broken bones. Does not work on debts.", "rarity": "rare", "gift": true, "active": { "kind": "heal", "mana": 4, "range": 3, "cooldown_ticks": 70, "power": 5 } },
+  { "id": "grew_up_too_fast", "name": "Grew Up Too Fast", "description": "At two weeks it had a job. At three it had an opinion about the young.", "rarity": "epic", "effects": { "strength": 0.06, "max_hp": 0.06, "xp": 0.05, "hunger": 0.03 }, "gift": true },
+  { "id": "loud_heartbeat", "name": "Loud Heartbeat", "description": "One can hear it coming. One can also hear it not stopping.", "rarity": "epic", "effects": { "max_hp": 0.09, "regeneration": 0.2, "stealth": -0.02 }, "gift": true, "trained_by": "hurt", "train_amount": 2 },
+  { "id": "owes_the_dark_a_favour", "name": "Owes the Dark a Favour", "description": "The dark has not said which one.", "rarity": "epic", "effects": { "stealth": 0.03 }, "gift": true, "active": { "kind": "bolt", "element": "dark", "mana": 6, "range": 7, "cooldown_ticks": 32, "power": 9 } },
+  { "id": "the_eleventh_finger", "name": "The Eleventh Finger", "description": "It opens locks, mends watches and points at things that have not happened yet.", "rarity": "legendary", "effects": { "agility": 0.08, "craft": 0.03, "xp": 0.07, "dodge": 0.015 }, "gift": true },
+  { "id": "key_without_a_door", "name": "Key without a Door", "description": "It was in its mouth when it was born. Somewhere a door has started to wait.", "rarity": "unique", "effects": { "magic": 0.1, "trap_sense": 0.08, "dodge": 0.025, "xp": 0.1 }, "gift": true }
+]

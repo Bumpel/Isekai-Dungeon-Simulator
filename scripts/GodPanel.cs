@@ -41,7 +41,15 @@ public partial class GodPanel : Control
 
     // What was chosen last. Kept when another tool is used in between.
     private string _species = "goblin", _skill = "", _item = "", _rune = "", _trap = "", _mana = "", _blood = "", _gift = "", _name = "", _target = "", _lost = "";
-    private int _level = 1, _skillLevel = 1, _radius = 2, _coreMana = 500;
+    private string _site = "", _mood = "", _trade = "smith";
+    private int _tradeLevel = 5;
+    private ItemSlot _partOf = ItemSlot.Weapon;
+    private string _part = "fire";
+    private int _level = 1, _skillLevel = 1, _radius = 2, _coreMana = 500, _count = 1, _reach = 3;
+    private double _wave = 0.7;
+    private bool _only;
+    private string _land = "moss";
+    private CheckButton _free = null!;
     private double _strength = 0.4, _days = 5, _power = 40, _biomass = 10, _coreHealth = 0.25;
     private bool _everywhere;
     private Temper _temper;
@@ -249,10 +257,11 @@ public partial class GodPanel : Control
         int Z() => _everywhere ? -1 : Main.Floor;
 
         Add("Create", "Creature", "goblin", GodPower.Create, Aim.Tile, "Puts a grown creature on the map. People join the guild, queens bring their colony. For everything else use the workshop above.",
-            (x, y, _) => World.CreateCreature(_species, x, y, _level, _skill, _skillLevel), () =>
+            (x, y, _) => World.CreateMany(Quick(), x, y, _count), () =>
             {
                 Opt(Picker.With(SpeciesEntries(), _species, id => _species = id, 170));
-                Opt(Slide("Level", 1, 75, 1, _level, v => $"{v:0}", v => _level = (int)v));
+                Opt(Slide("How many", 1, 100, 1, _count, v => $"{v:0}", v => _count = (int)v));
+                Opt(Slide("Level", 1, World.Almighty ? Blueprint.HighestLevel : 75, 1, _level, v => $"{v:0}", v => _level = (int)v));
                 Opt(Row("Extra skill", Choice(SkillEntries(null).Select(e => (e.Id, e.Id == "" ? $"--- {e.Text} ---" : e.Text)).Prepend(("", "none")).Where(e => e.Item1 != "" || e.Item2 == "none"), _skill, id => _skill = id)));
                 Opt(Slide("Skill level", 1, 10, 1, _skillLevel, v => $"{v:0}", v => _skillLevel = (int)v));
             });
@@ -277,6 +286,18 @@ public partial class GodPanel : Control
             {
                 Opt(Picker.With(SkillEntries(null), _skill, id => _skill = id, 190));
                 Opt(Slide("Level", 1, 10, 1, _skillLevel, v => $"{v:0}", v => _skillLevel = (int)v));
+            });
+        Add("Bless", "Change a part", "item_moon_pendant", GodPower.Enchant, Aim.Creature, "Another heart or another grip for what it carries. The thing keeps its name and its history.",
+            (_, _, c) => World.ChangePart(c!, _partOf, _part), () =>
+            {
+                Opt(Row("On its", Choice([("Weapon", "weapon"), ("Armor", "armour"), ("Trinket", "trinket")], _partOf.ToString(), id => _partOf = Enum.Parse<ItemSlot>(id))));
+                Opt(Row("Part", Choice(Content.Components.Where(d => d.Slot != "body").Select(d => (d.Id, d.Slot == "grip" ? $"Grip of {d.Name}" : $"Heart: {d.Name}")), _part, id => _part = id)));
+            });
+        Add("Bless", "Teach a trade", "trade_smith", GodPower.Skill, Aim.Creature, "Smithing, alchemy, runes or cooking, as if they had done it for years.",
+            (_, _, c) => World.TeachTrade(c!, _trade, _tradeLevel), () =>
+            {
+                Opt(Row("Trade", Choice(Content.Trades.Select(t => (t.Id, t.Name)), _trade, id => _trade = id)));
+                Opt(Slide("Level", 1, 20, 1, _tradeLevel, v => $"{v:0}", v => _tradeLevel = (int)v));
             });
         Add("Bless", "Evolve", "cocoon", GodPower.Evolve, Aim.Chosen, "Click a creature to see what it can become. It evolves at once, even if it has not earned it yet.",
             (_, _, c) => World.Evolve(c!, _target), () =>
@@ -319,8 +340,8 @@ public partial class GodPanel : Control
         Add("Curse", "Break", "held_axe", GodPower.BreakItems, Aim.Creature, "Breaks everything it carries.", (_, _, c) => World.BreakItems(c!));
         Add("Curse", "Undead", "human_skeleton", GodPower.RaiseUndead, Aim.Tile, "Click a dead body. Something will stand up.", (x, y, _) => World.RaiseUndead(x, y));
 
-        Add("Land", "Open", "cave_floor_0", GodPower.OpenRock, Aim.Tile, "Turns rock into open ground, starting from a cave. The outer walls hold.", (x, y, _) => World.OpenRock(x, y, _radius), () => Radius(8), () => _radius);
-        Add("Land", "Close", "cave_rock_0", GodPower.CloseRock, Aim.Tile, "Lets rock grow. Never on top of somebody, and never so that a part of the floor is cut off.", (x, y, _) => World.CloseRock(x, y, _radius), () => Radius(8), () => _radius);
+        Add("Land", "Open", "cave_floor_0", GodPower.OpenRock, Aim.Tile, "Turns rock into open ground, starting from a cave. The outer walls hold.", (x, y, _) => World.OpenRock(x, y, _radius), () => Radius(World.Almighty ? 24 : 8), () => _radius);
+        Add("Land", "Close", "cave_rock_0", GodPower.CloseRock, Aim.Tile, "Lets rock grow. Never on top of somebody, and never so that a part of the floor is cut off.", (x, y, _) => World.CloseRock(x, y, _radius), () => Radius(World.Almighty ? 24 : 8), () => _radius);
         Add("Land", "Mana", "mana_water_0", GodPower.Mana, Aim.Tile, "Bends a ley line. Mana changes what grows here and who lives here.", (x, y, _) => World.ShapeMana(x, y, _radius, _mana, _strength), () =>
         {
             Radius(14);
@@ -330,7 +351,24 @@ public partial class GodPanel : Control
         Add("Land", "Moss", "moss_3", GodPower.Moss, Aim.Tile, "Food for the small ones.", (x, y, _) => World.ShapeMoss(x, y, _radius, 0.6), () => Radius(14), () => _radius);
         Add("Land", "Wither", "moss_1", GodPower.Moss, Aim.Tile, "Takes the moss away.", (x, y, _) => World.ShapeMoss(x, y, _radius, -0.6), () => Radius(14), () => _radius);
 
-        Add("Core", "Feed", "core_5", GodPower.CoreMana, Aim.Now, "Mana for the dungeon core. It will know what to do with it.", (_, _, _) => World.ChangeCoreMana(_coreMana), () => Opt(Slide("Mana", 100, 10000, 100, _coreMana, v => $"{v:0}", v => _coreMana = (int)v)), verb: "Feed the core");
+        Add("Land", "Biome", "prop_fern_0", GodPower.Moss, Aim.Tile, "Turns the ground into another landscape. Who is at home there will come, and stay.", (x, y, _) => World.ShapeLand(x, y, _radius, _land), () =>
+        {
+            Radius(World.Almighty ? 40 : 14);
+            Opt(Row("Landscape", Choice(Content.Biomes.Select(b => (b.Id, b.Name)), _land, id => _land = id)));
+        }, () => _radius);
+        Add("Land", "Place", "place_star_window", GodPower.OpenRock, Aim.Tile, "Builds a special place: a library, an arena, a door to somewhere else.", (x, y, _) => World.MakePlace(x, y, _site), () =>
+        {
+            if (!Content.Places.Exists(p => p.Id == _site)) _site = Content.Places.FirstOrDefault()?.Id ?? "";
+            Opt(Row("What", Choice(Content.Places.Select(p => (p.Id, p.Name)), _site, id => _site = id)));
+        }, () => 5);
+        Add("Land", "Unmake", "fx_burst_1", GodPower.Smite, Aim.Tile, "Takes creatures out of the world: no bodies, no grief, no memory.", (x, y, _) => World.Unmake(x, y, _radius, _only && Main.Selected is { } like ? like.Species.Id : ""), () =>
+        {
+            Radius(World.Almighty ? 40 : 8);
+            Opt(Row("Who", Choice([("all", "Everybody there"), ("same", Main.Selected is { } c ? $"Only {c.Species.Name.ToLowerInvariant()}, like the selected one" : "Only the kind that is selected")], _only ? "same" : "all", v => _only = v == "same")));
+            if (Main.Selected is { Alive: true } kind) Opt(Push($"Unmake every {kind.Species.Name.ToLowerInvariant()} of this world", "All of them, on every floor", () => Say(World.UnmakeKind(kind.Species.Id))));
+        }, () => _radius);
+
+        Add("Core", "Feed", "core_5", GodPower.CoreMana, Aim.Now, "Mana for the dungeon core. It will know what to do with it.", (_, _, _) => World.ChangeCoreMana(_coreMana), () => Opt(Slide("Mana", 100, World.Almighty ? 100000 : 10000, 100, _coreMana, v => $"{v:0}", v => _coreMana = (int)v)), verb: "Feed the core");
         Add("Core", "Drain", "core_1", GodPower.CoreMana, Aim.Now, "Drinks from the dungeon core.", (_, _, _) => World.ChangeCoreMana(-_coreMana), () => Opt(Slide("Mana", 100, 10000, 100, _coreMana, v => $"{v:0}", v => _coreMana = (int)v)), verb: "Drain the core");
         Add("Core", "Mend", "item_potion", GodPower.CoreHealth, Aim.Now, "Closes cracks in the dungeon core.", (_, _, _) => World.ChangeCoreHealth(_coreHealth), () => Opt(Slide("Health", 0.05, 1, 0.05, _coreHealth, v => $"{v:P0}", v => _coreHealth = v)), verb: "Mend the core");
         Add("Core", "Crack", "held_pickaxe", GodPower.CoreHealth, Aim.Now, "Hurts the dungeon core. One crack too many destroys it.", (_, _, _) => World.ChangeCoreHealth(-_coreHealth), () => Opt(Slide("Damage", 0.05, 1, 0.05, _coreHealth, v => $"{v:P0}", v => _coreHealth = v)), verb: "Crack the core");
@@ -343,6 +381,17 @@ public partial class GodPanel : Control
         Add("World", "Famine", "field_0", GodPower.Famine, Aim.Now, "The moss withers for five days. The small starve first, then those who eat them.", (_, _, _) => World.Unleash(GodPower.Famine, Z()), Floor, verb: "Let it wither");
         Add("World", "Storm", "mana_wind_0", GodPower.ManaStorm, Aim.Now, "Three days of lightning. Afterwards the ley lines are somewhere else.", (_, _, _) => World.Unleash(GodPower.ManaStorm, Z()), Floor, verb: "Raise the storm");
         Add("World", "Quake", "cave_wall_1", GodPower.Earthquake, Aim.Now, "Rock falls, walls burst open, and it trembles again for two days.", (_, _, _) => World.Unleash(GodPower.Earthquake, Z()), Floor, verb: "Shake the earth");
+        Add("World", "Mana wave", "mana_dark_0", GodPower.ManaStorm, Aim.Now, "Mana wells up at the bottom and climbs like a tide. The strong rise with it.", (_, _, _) => World.CallWave(_wave, Math.Min(_reach, World.Floors.Count - 1)), () =>
+        {
+            Opt(Slide("Strength", 0.1, 1.2, 0.05, _wave, v => World.WaveName(v), v => _wave = v));
+            Opt(Slide("Rises to", 0, World.Floors.Count - 1, 1, Math.Min(_reach, World.Floors.Count - 1), v => World.FloorText((int)v), v => _reach = (int)v));
+        }, verb: "Let it rise");
+        Add("World", "Mood", "mood_glow_bloom", GodPower.Blessings, Aim.Now, "Something comes over a whole floor for some days: darkness, flowers, a truce, a restless night.", (_, _, _) => World.CallMood(_mood, Z()), () =>
+        {
+            Floor();
+            if (!Content.Moods.Exists(m => m.Id == _mood)) _mood = Content.Moods.FirstOrDefault()?.Id ?? "";
+            Opt(Row("What", Choice(Content.Moods.Select(m => (m.Id, m.Name)), _mood, id => _mood = id)));
+        }, verb: "Let it come");
         Add("World", "Stampede", "dire_rat", GodPower.Stampede, Aim.Now, "The monsters of the first floor go mad and storm the town. It will survive, but not everybody in it.", (_, _, _) => World.StartStampede(), verb: "Drive them up");
         Add("World", "Blessings", "water_0", GodPower.Blessings, Aim.Now, "Two days of warm rain. It heals, lets everything grow, and leaves some gifts.", (_, _, _) => World.Unleash(GodPower.Blessings, Z()), Floor, verb: "Let it rain");
         Add("World", "Heroes", "human", GodPower.Heroes, Aim.Now, "Four masters walk into the town and go down. If a demon lord lives, they come for its head.", (_, _, _) => World.SummonHeroes(), verb: "Call them");
@@ -355,6 +404,17 @@ public partial class GodPanel : Control
         void Days() => Opt(Slide("Days", 1, 40, 1, _days, v => $"{v:0}", v => _days = v));
         void TemperOption() => Opt(Row("Character", Choice(Enum.GetValues<Temper>().Select(t => (((int)t).ToString(), World.TemperText(t).Capital())), ((int)_temper).ToString(), v => _temper = (Temper)int.Parse(v))));
     }
+
+    /// <summary>The quick way to a creature: a kind, a level and perhaps a skill.</summary>
+    private Blueprint Quick()
+    {
+        var b = new Blueprint { Species = _species, Level = _level, Unbound = World.Almighty };
+        if (_skill != "") b.Skills.Add(new BlueprintSkill { Id = _skill, Level = _skillLevel });
+        return b;
+    }
+
+    /// <summary>True for tools that go on working while the mouse is drawn over the map.</summary>
+    public bool Paints => Active && _placing == null && _tool is { Aim: Aim.Tile, Group: "Land" };
 
     private static string Nearest(double value, double[] steps) => steps.MinBy(s => Math.Abs(s - value)).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -394,6 +454,9 @@ public partial class GodPanel : Control
         head.AddChild(_faith);
         _limit = new CheckButton { Text = "Faith", TooltipText = "Limited power: every deed costs faith. Faith grows with the number of people and in dramatic times.", FocusMode = FocusModeEnum.None };
         _limit.Toggled += on => { World.FaithLimited = on; ShowAbout(); };
+        _free = new CheckButton { Text = "No limits", TooltipText = "Put anything anywhere: monsters into the town, queens into the smallest cave, any skill into any body, levels up to 200. What cannot be done as asked is done as near as possible.", FocusMode = FocusModeEnum.None };
+        _free.Toggled += on => { World.Almighty = on; Settings.Almighty = on; Choose(_tool); if (_workshop.Visible) { _b.Unbound = on; ShowTab(); } };
+        head.AddChild(_free);
         head.AddChild(_limit);
         head.AddChild(SignButton.Make(Sign.Close, "Key: H", Toggle));
         box.AddChild(head);
@@ -425,6 +488,9 @@ public partial class GodPanel : Control
         box.AddChild(_grid);
         _lasting = new VBoxContainer();
         box.AddChild(_lasting);
+        var without = Push("And if I had done nothing?", "Lets the same world run once more without you, and shows what would be different", () => Main.Follow("other"));
+        without.AddThemeFontSizeOverride("font_size", 13);
+        box.AddChild(without);
         _about = Text("", 13, Ui.Soft, true);
         box.AddChild(_about);
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -444,7 +510,7 @@ public partial class GodPanel : Control
         _panel.Visible = !_panel.Visible;
         if (_panel.Visible) Opened?.Invoke();
         if (!_panel.Visible) { PutAway(); _workshop.Visible = false; }
-        else ShowGroup(_group);
+        else { _free.SetPressedNoSignal(World.Almighty); ShowGroup(_group); }
     }
 
     /// <summary>A new or loaded world: nothing from the old one may stay in the hand.</summary>
@@ -455,6 +521,8 @@ public partial class GodPanel : Control
         _answer.Text = "";
         _lastingShown = "?";
         _limit.SetPressedNoSignal(World.FaithLimited);
+        World.Almighty = Settings.Almighty;
+        _free.SetPressedNoSignal(World.Almighty);
         if (World.Core != null) _temper = World.Core.Temper;
         Choose(null);
         if (_workshop.Visible) ShowTab();
@@ -470,7 +538,7 @@ public partial class GodPanel : Control
             var b = new Button
             {
                 Text = t.Name, TooltipText = t.Text, FocusMode = FocusModeEnum.None, ToggleMode = true, Icon = Icon(t.Icon), ExpandIcon = true, IconAlignment = HorizontalAlignment.Center, VerticalIconAlignment = VerticalAlignment.Top,
-                CustomMinimumSize = new Vector2(66, 58), ClipText = true, TextureFilter = TextureFilterEnum.Nearest,
+                CustomMinimumSize = new Vector2(71, 58), ClipText = true, TextureFilter = TextureFilterEnum.Nearest,
             };
             b.AddThemeFontSizeOverride("font_size", 11);
             b.SetMeta("tool", t.Name);
@@ -529,6 +597,7 @@ public partial class GodPanel : Control
     private void Act(Tool tool, int x, int y, Creature? c)
     {
         int floors = World.Floors.Count, lineages = Main.LivingLineages.Count;
+        Main.Other.Before(World, tool.Name.ToLowerInvariant());
         var a = tool.Do(x, y, c);
         Say(a);
         if (!a.Done) return;
@@ -562,6 +631,7 @@ public partial class GodPanel : Control
     private void PlaceBeing(int x, int y)
     {
         int lineages = Main.LivingLineages.Count;
+        Main.Other.Before(World, "a being of your own");
         var a = World.CreateBeing(_placing!, x, y);
         Say(a);
         if (!a.Done) return;
@@ -651,7 +721,7 @@ public partial class GodPanel : Control
             bool rock = _tool?.Power == GodPower.OpenRock && _placing == null;
             foreach (int t in World.GodArea(tile.X, tile.Y, radius))
             {
-                bool fits = World.Rock[t] == rock || _tool?.Power == GodPower.Mana && _placing == null;
+                bool fits = World.Almighty && !rock || World.Rock[t] == rock || _tool?.Power == GodPower.Mana && _placing == null;
                 map.DrawRect(new Rect2(place(t % World.W, t / World.W) - box / 2, box), fits ? new Color(1, 0.9f, 0.5f, 0.28f) : new Color(1, 0.35f, 0.3f, radius == 0 ? 0.4f : 0.12f));
             }
             map.DrawRect(new Rect2(middle - box / 2, box), new Color(1, 0.95f, 0.7f, 0.9f), false, 1.5f);
@@ -829,6 +899,7 @@ public partial class GodPanel : Control
     /// <summary>Something has been changed: new picture, new numbers.</summary>
     private void Changed()
     {
+        _b.Unbound = World.Almighty;
         _sketch = World.Sketch(Content, _b);
         _picture.QueueRedraw();
         string? no = World.BeingProblem(_b);
@@ -896,7 +967,7 @@ public partial class GodPanel : Control
         Put(Row("Tier", Choice(new[] { ("0", "All tiers") }.Concat(Enumerable.Range(1, 5).Select(t => (t.ToString(), $"Only tier {t}"))), _tier.ToString(), v => { _tier = int.Parse(v); picker.Show(SpeciesEntries(_tier), _b.Species); })));
         Put(picker);
         Put(Text(Kind.Description, 13, Dim, true));
-        int cap = Content.Classes.Find(k => k.Id == _b.Class)?.LevelCap ?? Kind.LevelCap;
+        int cap = _b.Unbound ? Blueprint.HighestLevel : Content.Classes.Find(k => k.Id == _b.Class)?.LevelCap ?? Kind.LevelCap;
         Put(Slide("Level", 1, cap, 1, _b.Level, v => $"{v:0} of {cap}", v => { _b.Level = (int)v; Changed(); }));
         if (Kind.Caste == "" && Kind.Reproduction.Mode != "split") Put(Row("Sex", Choice([("f", "Female"), ("m", "Male")], _b.Female == false ? "m" : "f", v => { _b.Female = v == "f"; Changed(); })));
         double year = World.Def.DaysPerYear, low = Kind.Lineage == "people" ? Kind.MaturityDays : 0;
@@ -920,7 +991,7 @@ public partial class GodPanel : Control
     private void TalentPage()
     {
         Put(Text("100 % is normal for its kind. Up to 160 % of strength, endurance and agility is passed on to children.", 13, Dim, true));
-        void Talent(string name, double low, double? value, Action<double> set, string tip) => Put(Slide(name, low, Blueprint.Most, 0.05, value ?? 1, Percent, v => { set(v); Changed(); }, tip));
+        void Talent(string name, double low, double? value, Action<double> set, string tip) => Put(Slide(name, low, _b.Highest, 0.05, value ?? 1, Percent, v => { set(v); Changed(); }, tip));
         Talent("Strength", Blueprint.Least, _b.Strength, v => _b.Strength = v, "Damage, and digging");
         Talent("Endurance", Blueprint.Least, _b.Endurance, v => _b.Endurance = v, "Health and resistance");
         Talent("Agility", Blueprint.Least, _b.Agility, v => _b.Agility = v, "Hitting and dodging");
@@ -933,7 +1004,7 @@ public partial class GodPanel : Control
     private void SkillPage()
     {
         var chosen = new VBoxContainer();
-        Put(Text($"Chosen skills, {_b.Skills.Count} of {Blueprint.MostSkills}", 15));
+        Put(Text($"Chosen skills, {_b.Skills.Count} of {_b.SkillRoom}", 15));
         Put(chosen);
         foreach (var x in _b.Skills)
         {
@@ -951,7 +1022,7 @@ public partial class GodPanel : Control
         var own = Kind.SkillDefsPublic(Content);
         Put(Picker.With(SkillEntries(Kind, s => s.Id != World.SoulSkill && !own.Contains(s.Id) && !_b.Skills.Exists(x => x.Id == s.Id)), "", id =>
         {
-            if (_b.Skills.Count >= Blueprint.MostSkills) { _notes.Text = "No more skills fit into this head."; return; }
+            if (_b.Skills.Count >= _b.SkillRoom) { _notes.Text = "No more skills fit into this head."; return; }
             _b.Skills.Add(new BlueprintSkill { Id = id, Level = 1 });
             ShowTab();
         }, 300));
@@ -959,8 +1030,14 @@ public partial class GodPanel : Control
 
     private void BodyPage()
     {
-        if (Kind.Parts.Count == 0) { Put(Text($"{Kind.Name} cannot reshape its body.", 14, Dim)); return; }
-        foreach (var def in Kind.Parts)
+        if (_b.Unbound)
+        {
+            // A god without limits borrows from other bodies.
+            var more = Content.Parts.Where(p => !Kind.Parts.Contains(p) && !_b.Parts.Exists(x => x.Id == p.Id)).OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => (p.Id, p.Name)).Prepend(("", "choose"));
+            Put(Row("Borrow a part", Choice(more, "", id => { if (id == "") return; _b.Parts.Add(new BlueprintPart { Id = id, Level = 1 }); Callable.From(ShowTab).CallDeferred(); })));
+        }
+        else if (Kind.Parts.Count == 0) { Put(Text($"{Kind.Name} cannot reshape its body.", 14, Dim)); return; }
+        foreach (var def in Kind.Parts.Concat(_b.Unbound ? _b.Parts.Select(x => Content.Parts.Find(p => p.Id == x.Id)).OfType<PartDef>().Where(p => !Kind.Parts.Contains(p)) : []).ToList())
         {
             var part = _b.Parts.Find(p => p.Id == def.Id);
             Put(Slide(def.Name, 0, def.MaxLevel, 1, part?.Level ?? 0, v => v == 0 ? "natural" : $"level {v:0}", v =>
@@ -984,14 +1061,14 @@ public partial class GodPanel : Control
 
     private void ItemPage()
     {
-        if (!Kind.UsesItems) { Put(Text($"{Kind.Name} has no hands for weapons and armour.", 14, Dim)); return; }
+        if (!Kind.UsesItems && !_b.Unbound) { Put(Text($"{Kind.Name} has no hands for weapons and armour.", 14, Dim)); return; }
         var k = Content.Classes.Find(c => c.Id == _b.Class);
         if (_b.Items.Count == 0 && k != null) Put(Text("Without a choice it brings the usual things of its class.", 13, Dim, true));
         foreach (var slot in Enum.GetValues<ItemSlot>())
         {
             Put(Text(slot switch { ItemSlot.Weapon => "Weapon", ItemSlot.Armor => "Armour", _ => "Trinket" }, 15));
             var item = _b.Items.Find(i => Content.Items.Find(d => d.Id == i.Id)?.Slot == slot);
-            var pick = Choice(Content.Items.Where(i => i.Slot == slot && (k == null || World.Suits(k, i))).OrderBy(i => i.Rarity).ThenBy(i => i.Name, StringComparer.Ordinal).Select(i => (i.Id, $"{i.Name} ({i.Rarity.ToString().ToLowerInvariant()})")).Prepend(("", "nothing")), item?.Id ?? "", id =>
+            var pick = Choice(Content.Items.Where(i => i.Slot == slot && (k == null || _b.Unbound || World.Suits(k, i))).OrderBy(i => i.Rarity).ThenBy(i => i.Name, StringComparer.Ordinal).Select(i => (i.Id, $"{i.Name} ({i.Rarity.ToString().ToLowerInvariant()})")).Prepend(("", "nothing")), item?.Id ?? "", id =>
             {
                 _b.Items.RemoveAll(i => Content.Items.Find(d => d.Id == i.Id)?.Slot == slot);
                 if (id != "") _b.Items.Add(new BlueprintItem { Id = id, Quality = item?.Quality ?? 1, Enchantments = item?.Enchantments ?? [] });
@@ -1017,6 +1094,13 @@ public partial class GodPanel : Control
 
     private void PowerPage()
     {
+        if (Kind.Conceptual)
+        {
+            Put(Text("Concept", 15));
+            Put(Row("Part of", Choice(Content.Concepts.Select(k => (k.Id, k.Name)).Prepend(("", "chance decides")), _b.Concept, id => { _b.Concept = id; ShowTab(); })));
+            if (Content.Concepts.Find(k => k.Id == _b.Concept) is { } idea) Put(Text(idea.Description, 13, Dim, true));
+            Put(new HSeparator());
+        }
         Put(Text("Element", 15));
         Put(Row("Mana", Choice(Content.ManaKinds.Select(m => (m.Id, m.Name)).Prepend(("", "none")), _b.Mana, id => { _b.Mana = id; ShowTab(); })));
         if (_b.Mana != "") Put(Slide("Strength", 0.1, 1, 0.05, _b.ManaStrength, Percent, v => { _b.ManaStrength = v; Changed(); }));
@@ -1034,7 +1118,7 @@ public partial class GodPanel : Control
                 Put(Text(line.Description, 13, Dim, true));
             }
         }
-        if (Kind.Lineage == "people" || Kind.Undead) return;
+        if ((Kind.Lineage == "people" || Kind.Undead) && !_b.Unbound) return;
         Put(new HSeparator());
         Put(Text("Monster core", 15));
         string[] names = ["none", "faint", "dim", "clear", "bright", "radiant", "sovereign"];
@@ -1057,7 +1141,7 @@ public partial class GodPanel : Control
         if (Content.Classes.Find(k => k.Id == _b.Class) is { } now)
         {
             Put(Text(now.Description, 13, Dim, true));
-            Put(Slide("Level", 1, now.LevelCap, 1, _b.Level, v => $"{v:0} of {now.LevelCap}", v => { _b.Level = (int)v; Changed(); }));
+            Put(Slide("Level", 1, _b.Unbound ? Blueprint.HighestLevel : now.LevelCap, 1, _b.Level, v => $"{v:0} of {(_b.Unbound ? Blueprint.HighestLevel : now.LevelCap)}", v => { _b.Level = (int)v; Changed(); }));
         }
         if (_b.Home == "wild") { Put(Text("Lives as a hermit: no guild, no gold, and dinner has to be hunted.", 13, Dim, true)); return; }
         Put(Row("Rank", Choice(Enumerable.Range(0, 7).Select(r => (r.ToString(), World.RankName(r))), _b.Rank.ToString(), v => { _b.Rank = int.Parse(v); Changed(); })));
@@ -1180,15 +1264,19 @@ public partial class GodPanel : Control
         void Check(bool ok, string what) { if (!ok) wrong.Add(what); }
         string home = Folder;
         Folder = Path.Combine(Path.GetTempPath(), "isekai_creations_" + Guid.NewGuid().ToString("N"));
+        bool free = World.Almighty;
+        World.Almighty = false; // the rules of nature are what is tested here
         try
         {
             foreach (var t in _tools) { ShowGroup(t.Group); Choose(t); Check(t.Icon == "" || Main.Sprites.Has(t.Icon), $"no picture {t.Icon}"); }
             Choose(null);
             Check(!Active, "nothing chosen, but active");
+            int n = 0;
             foreach (var id in Content.Species.Where(s => s.Pattern == null).Select(s => s.Id))
             {
                 Take(World.RandomBlueprint(_dice, id));
-                foreach (var tab in _tabs.GetChildren().Cast<Button>().Select(b => b.Name.ToString()).ToList()) { _tab = tab; ShowTab(); }
+                // All pages of all kinds at once would need more memory than most computers have: every page is only freed after the frame.
+                if (n++ % 15 == 0) foreach (var tab in _tabs.GetChildren().Cast<Button>().Select(b => b.Name.ToString()).ToList()) { _tab = tab; ShowTab(); }
                 Check(_problem.Text == "", $"{id}: {_problem.Text}");
             }
             Take(World.RandomBlueprint(_dice, "ogre"));
@@ -1210,7 +1298,7 @@ public partial class GodPanel : Control
             Check(Main.Selected?.Name == "Panel Test" && Main.Following && !Active, "the being is not selected and followed");
         }
         catch (Exception e) { wrong.Add(e.ToString()); }
-        finally { if (Directory.Exists(Folder)) Directory.Delete(Folder, true); Folder = home; }
+        finally { if (Directory.Exists(Folder)) Directory.Delete(Folder, true); Folder = home; World.Almighty = free; }
         return wrong;
     }
 }

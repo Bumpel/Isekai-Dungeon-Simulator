@@ -1,0 +1,50 @@
+[
+  { "id": "temples", "old": "temple", "young": "sky_temple",
+    "begins": "{town} has two temples now. {A} says that somebody is looking. {B} says that they should look up and not at us. They share a wall, and nothing else",
+    "peace": "{a} and {b} have rung both bells of {town} at the same time. It sounded terrible, and they have decided to do it every year",
+    "won": "{A} is the only temple of {town} again. The bell of {B} hangs beside the old one now, and is rung second",
+    "acts": [
+      { "text": "{a} of {A} has preached so loudly that it could be heard in {B}. There they have begun to sing", "heat": 0.05, "favour": 0.03 },
+      { "text": "{A} offers warm soup after the prayer. The benches of {B} were half empty this morning", "heat": 0.05, "favour": 0.09 },
+      { "text": "Somebody has painted an eye on the door of {B}. It follows people. {a} says that it was like that before", "heat": 0.09, "favour": 0.02 },
+      { "text": "{a} and {b} have argued about the soul on the square until it was dark. Eleven people have changed sides, and four of them twice", "heat": 0.03, "favour": 0.04 },
+      { "text": "{A} has asked less for a blessing than {B}. An hour later {B} asked less than {A}. By the evening the blessings were free, and there was a queue", "heat": 0.06, "favour": 0.05, "what": "coins" },
+      { "text": "{b} has gone over to {A}, with a candle in each hand. Nobody has said a word, on either side of the street", "heat": 0.12, "favour": 0.1, "what": "poach", "from": 0.2 },
+      { "text": "The bell of {B} was full of honey this morning. {a} has offered to help with licking it clean", "heat": 0.08, "favour": 0.03, "from": 0.2 },
+      { "text": "{a} and {b} have hit each other with holy books, in front of the children. Both say that they have turned the other cheek first", "heat": 0.12, "favour": -0.06, "what": "duel", "from": 0.4 },
+      { "text": "{a} has sat at the bed of a sick child all night, and {b} has sat on the other side of it. They have not talked about it afterwards", "heat": -0.2, "favour": 0.02 },
+      { "text": "{a} has lent {B} a roof ladder. It has come back clean", "heat": -0.12, "favour": 0.02 },
+      { "text": "A lamp has fallen over in {B}, on the night of the great quarrel. {a} says that it was the wind. There was no wind", "heat": 0.25, "favour": -0.25, "what": "fire", "from": 0.75, "weight": 0.4 }
+    ] },
+  { "id": "towers", "old": "wizard_tower", "young": "crooked_tower",
+    "begins": "There are two towers in {town} now. In {A} they say that magic has rules. In {B} they say that this explains a lot about {A}",
+    "peace": "Between {A} and {B} there is a rope with a basket now. At night the basket goes back and forth, and there are books in it",
+    "won": "The lights in {B} have gone out for good. In {A} they have opened a window on that side for the first time",
+    "acts": [
+      { "text": "Every clock in {B} has struck thirteen last night. {a} has been seen with a very straight face", "heat": 0.05, "favour": 0.03 },
+      { "text": "The door of {B} leads to the roof of the bakery since this morning. {b} has climbed down with bread for everybody", "heat": 0.05, "favour": -0.02 },
+      { "text": "{a} has turned the hats of {B} into pigeons. Most of them have come back", "heat": 0.07, "favour": 0.05 },
+      { "text": "{A} has a new window in the shape of a star. An hour later {B} had two", "heat": 0.03, "favour": 0.03 },
+      { "text": "{b} has moved from {B} into {A}, with nine boxes of books and one box that growled", "heat": 0.12, "favour": 0.09, "what": "poach", "from": 0.2 },
+      { "text": "{a} and {b} have fought with spells over the roofs of {town}. Nobody was hurt, apart from a weathercock, and the two of them", "heat": 0.12, "favour": 0.02, "what": "duel", "from": 0.35 },
+      { "text": "{a} has read a book of {B} through a telescope, page by page, for a month. {b} had turned the pages, and had noticed it on the second day", "heat": -0.05, "favour": 0.02, "what": "learn" },
+      { "text": "It has rained inside {B} for three days. It was a very good rain, says {b}, one has to say that", "heat": 0.06, "favour": 0.04 },
+      { "text": "{a} and {b} have solved the same riddle in the same night and have shouted out of their windows at the same moment. They have waved, before they remembered", "heat": -0.15, "favour": 0 },
+      { "text": "The shadow of {A} falls on the garden of {B} since they have built higher. {B} has moved the sun a little. {town} has asked them to put it back", "heat": 0.1, "favour": -0.04, "from": 0.3 },
+      { "text": "{B} is on fire, in green. {a} has shouted from the window that it was not them, before anybody had asked", "heat": 0.25, "favour": -0.25, "what": "fire", "from": 0.75, "weight": 0.4 }
+    ] },
+  { "id": "inns", "old": "inn", "young": "other_inn",
+    "begins": "There is a second inn in {town}. It is called {B}. At {A} they have put a second spoon beside every bowl, without explaining why",
+    "peace": "The two inns of {town} have cooked together, for once. It was one soup in two halves, and nobody was able to say which was which. They will not repeat it",
+    "won": "{B} has closed its doors. At {A} there was free soup for everybody, and somebody has raised a glass to the empty house across the street",
+    "acts": [
+      { "text": "{A} has put a board on the street: \"Better soup than over there.\" By noon {B} had one too: \"Better chairs\"", "heat": 0.05, "favour": 0.03 },
+      { "text": "{a} has eaten at {B} with a false moustache. The bill was made out to {a}, with regards", "heat": 0.03, "favour": 0 },
+      { "text": "In {B} somebody has found a spoon of {A} in the soup. {b} says that it is the best thing that has ever been in there", "heat": 0.07, "favour": 0.04 },
+      { "text": "{A} has a singing dog now. {B} has two dogs that do not sing, and more guests", "heat": 0.04, "favour": -0.05 },
+      { "text": "The recipe of {B} has hung on the door of the guild this morning. It said: water, turnips, courage", "heat": 0.1, "favour": 0.08, "from": 0.2 },
+      { "text": "{a} and {b} have had an eating match on the square. Both have won, and both are in bed", "heat": -0.05, "favour": 0.02, "what": "duel" },
+      { "text": "A beer at {A} costs less than nothing tonight: one gets a coin with it. Tomorrow {A} will have to think about this again", "heat": 0.07, "favour": 0.12 },
+      { "text": "The flour of {B} was used up on the day of the feast. {A} has sent three sacks. On the last one it said: \"You owe us a turnip\"", "heat": -0.15, "favour": 0.05 }
+    ] }
+]

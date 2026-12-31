@@ -21,7 +21,9 @@ public sealed partial class World
     private void Harvest(Creature c, Corpse k)
     {
         if (!c.Species.UsesItems) return;
-        foreach (var (id, count) in k.Bag.ToList())
+        TakeShard(c, k);
+        if (c.Trade?.Def.Id == "cook" && Edible(k)) Collect(c, "raw_meat", k.Body.Species.BodyEnergy > 60 ? 3 : 1);
+        foreach (var (id, count) in k.Bag.OrderBy(b => b.Key, StringComparer.Ordinal).ToList()) // always the same order, also after loading
         {
             int before = c.Bag.GetValueOrDefault(id);
             Collect(c, id, count);
@@ -60,6 +62,7 @@ public sealed partial class World
         foreach (var (id, count) in def.Recipe) { stock[id] -= count; if (stock[id] <= 0) stock.Remove(id); }
         var item = new Item { Def = def, Quality = Math.Round(Math.Clamp(0.8 + 0.05 * skill + Rng.Bell() * 0.2, 0.6, 1.6), 2) };
         item.Log(TickCount, $"Made by {maker}");
+        Finish(item, stock, skill, maker);
         ItemsCrafted++;
         return item;
     }
@@ -67,6 +70,8 @@ public sealed partial class World
     private void ConsiderCrafting(Creature c)
     {
         if (!c.Species.UsesItems || c.Person != null || !c.Adult || !Rng.Chance(0.15)) return;
+        ConsiderTrade(c);
+        if (c.Trade != null && TickCount - c.LastHurt > 100 && WorkInTheField(c)) return;
         ItemDef? best = null;
         foreach (var def in Content.Items)
         {
@@ -79,6 +84,8 @@ public sealed partial class World
             var made = Craft(c.Bag, best, c.Find(best.CraftedWith)!.Level, c.FullName);
             made.Quality = Math.Round(Math.Min(1.9, made.Quality + c.Mod(Stat.Craft)), 2);
             if (Rng.Chance(c.Mod(Stat.Craft))) Enchant(made, 0, c.FullName);
+            Sign(c, made);
+            if (c.Trade?.Def.Id == "smith") Practise(c, 2 + best.CraftLevel * 0.4);
             Equip(c, made, "Made");
             c.Deeds[(int)Deed.ItemsCrafted]++;
             GainXp(c, 3);
@@ -93,7 +100,9 @@ public sealed partial class World
     {
         if (owner.Equipped(slot) is not { } item || item.Condition <= 0) return;
         double before = item.Strength;
-        item.Condition = Math.Max(0, item.Condition - uses / Math.Max(1, item.Def.Durability));
+        bool good = item.Condition >= 0.5;
+        item.Condition = Math.Max(0, item.Condition - uses / Math.Max(1, item.Def.Durability * (1 + (item.Grip?.Lasts ?? 0))));
+        if (good && item.Condition < 0.5 && slot == ItemSlot.Weapon) owner.Deeds[(int)Deed.WeaponsBroken]++;
         if (item.Strength == before) return;
         if (item.Condition <= 0)
         {
@@ -175,7 +184,7 @@ public sealed partial class World
 
     private bool Enchant(Item item, double luck, string who)
     {
-        if (item.Enchantments.Count >= 2 || PickEnchantment(item, luck) is not { } e) return false;
+        if (item.Enchantments.Count >= 2 || item.Def.Id == "ash" || PickEnchantment(item, luck) is not { } e) return false;
         item.Enchantments.Add(e);
         item.Log(TickCount, $"Enchanted by {who}: {e.Name}");
         return true;

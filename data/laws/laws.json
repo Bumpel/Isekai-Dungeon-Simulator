@@ -1,0 +1,16 @@
+[
+  // Every new world gets one of these, chosen by its number, unless the player says otherwise. What a law can change: see LawDef in MODDING.md.
+  { "id": "restless_dead", "name": "The Dead Do Not Stay Down", "text": "Here, dying is more of an interruption.", "undead": 6 },
+  { "id": "long_lives", "name": "Long Lives", "text": "Everybody has time here. Grudges, too.", "lifespan": 2, "breeding": 1.4 },
+  { "id": "short_candles", "name": "Short Candles", "text": "Nobody gets old here, and everybody knows it. They learn fast.", "lifespan": 0.6, "breeding": 0.8, "effects": { "xp": 0.4 } },
+  { "id": "old_grudges", "name": "Nothing Is Forgotten", "text": "In this world people remember, and so does everything else.", "grudges": 1.7 },
+  { "id": "open_doors", "name": "Open Doors", "text": "The walls between here and elsewhere are thin. Somebody is always coming through.", "guests": 4 },
+  { "id": "generous_stone", "name": "Generous Stone", "text": "This dungeon likes to give. It has not been explained to it what a trap is for, but it tries.", "chests": 2 },
+  { "id": "green_tide", "name": "Green Tide", "text": "Everything grows here, and it does not ask first.", "moss": 1.45, "breeding": 0.85 },
+  { "id": "thin_air", "name": "Thin Mana", "text": "Magic is hard work in this world. Teeth are not.", "effects": { "spell_power": -0.25, "max_mana": -0.25, "damage": 0.08, "max_hp": 0.05 } },
+  { "id": "thick_air", "name": "Rich Mana", "text": "Even the rats dream in colour.", "effects": { "magic": 0.15, "max_mana": 0.3, "spell_power": 0.15 }, "guests": 1.5 },
+  { "id": "many_moods", "name": "Moody Floors", "text": "This dungeon has feelings, one floor at a time.", "moods": 3 },
+  { "id": "borrowed_souls", "name": "Borrowed Souls", "text": "Many here have lived before, somewhere with trams.", "souls": 8 },
+  { "id": "two_hearts", "name": "Too Many Hearts", "text": "Whoever is strong enough here begins to hear a second heartbeat.", "hearts": 5 },
+  { "id": "quiet_world", "name": "No Law at All", "text": "Nothing about this world is special. That has never stopped anybody.", "weight": 1.5 }
+]

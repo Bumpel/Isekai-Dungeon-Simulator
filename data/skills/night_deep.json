@@ -1,0 +1,16 @@
+[
+  // For diggers
+  { "id": "dirt_under_everything", "name": "Dirt under Everything", "description": "Under the claws, in the ears, and in the soup.", "rarity": "common", "effects": { "dig": 0.08, "armor": 0.06 }, "learn": { "deed": "tiles_dug", "amount": 8 }, "train_amount": 4 },
+  { "id": "talks_to_the_rock", "name": "Talks to the Rock", "description": "The rock is a good listener. Lately it has started to answer.", "rarity": "uncommon", "effects": { "dig": 0.1, "mind": 0.02, "spirit": 0.01 }, "learn": { "deed": "tiles_dug", "amount": 40 }, "train_amount": 12 },
+  { "id": "the_third_door", "name": "Front Door, Back Door, Third Door", "description": "The third one is a secret. Everybody knows about it.", "rarity": "rare", "effects": { "dig": 0.15, "speed": 0.015, "dodge": 0.01 }, "merged_from": { "dirt_under_everything": 2, "every_corner_twice": 1 }, "trained_by": "tiles_dug", "train_amount": 15 },
+
+  // For those who open things that are not theirs
+  { "id": "only_looking", "name": "Only Looking", "description": "It was open. More or less. Afterwards.", "rarity": "common", "effects": { "trap_sense": 0.03, "agility": 0.01 }, "learn": { "deed": "chests_opened", "amount": 2 }, "train_amount": 0.8 },
+  { "id": "takes_the_box_too", "name": "Takes the Box Too", "description": "The gold is nice, but have you seen the hinges?", "rarity": "uncommon", "effects": { "strength": 0.015, "xp": 0.02 }, "learn": { "deed": "chests_opened", "amount": 3 }, "train_amount": 1 },
+  { "id": "professional_interest", "name": "Professional Interest", "description": "Nods at good locks. Sighs at bad ones.", "rarity": "rare", "effects": { "trap_sense": 0.07, "dodge": 0.012, "stealth": 0.02 }, "merged_from": { "only_looking": 2, "light_step": 1 }, "trained_by": "chests_opened", "train_amount": 1 },
+  { "id": "that_slab_again", "name": "That Slab Again", "description": "It has stepped on this one before. The slab was younger then, and so was it.", "rarity": "uncommon", "effects": { "max_hp": 0.02, "trap_sense": 0.04 }, "learn": { "deed": "traps_sprung", "amount": 3 }, "train_amount": 1 },
+
+  // For those who swallow what glows
+  { "id": "core_in_the_cheek", "name": "Core in the Cheek", "description": "It is not going to swallow it. It is only keeping it there.", "rarity": "uncommon", "effects": { "max_mana": 0.04, "damage": 0.012 }, "learn": { "deed": "cores_absorbed", "amount": 3 }, "train_amount": 1.2 },
+  { "id": "hums_at_night", "name": "Hums at Night", "description": "The others have moved their beds.", "rarity": "epic", "effects": { "magic": 0.07, "max_mana": 0.08, "regeneration": 0.08 }, "merged_from": { "core_in_the_cheek": 2, "mana_sense": 2 }, "trained_by": "cores_absorbed", "train_amount": 2 }
+]

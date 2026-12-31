@@ -1,0 +1,27 @@
+[
+  // Things that happen in a town hall. "gold" is a share of the treasury, or coins above 1. "loses": the holder of this office is gone afterwards.
+  { "id": "runaway", "text": "The treasurer of {town}, {who}, has left at night with a part of the treasury. The note on the desk says only: \"You would have noticed anyway\"", "approval": -0.25, "gold": -0.35, "loses": "treasurer", "weight": 0.35 },
+  { "id": "bridge", "text": "{mayor} has opened a bridge in {town}. It leads over nothing, but the ribbon was very good", "approval": 0.03, "gold": -25 },
+  { "id": "speech", "text": "{mayor} has spoken on the square of {town} for three hours. {who} has listened to all of it, and will not say why", "approval": -0.05 },
+  { "id": "nap", "text": "{mayor} was found asleep in the archive of {town}, on the budget. The budget is a little crumpled, and otherwise unchanged", "approval": 0.02 },
+  { "id": "fence", "text": "{who} and the neighbour have asked {mayor} to decide about a fence. {mayor} has listened to both and has taken the fence", "approval": 0.06 },
+  { "id": "gift", "text": "Somebody has left a sack of gold in front of the town hall of {town}. There was no letter with it, only a very small wet footprint", "gold": 140, "approval": 0.04, "weight": 0.6 },
+  { "id": "letter", "text": "The king has written to {town} and has called it by the wrong name. {mayor} has answered, and has called him by the wrong name too", "approval": 0.1, "weight": 0.7 },
+  { "id": "clock", "text": "The clock on the town hall of {town} goes backwards since Tuesday. {mayor} says that they can use the time", "approval": 0.0, "weight": 0.8 },
+  { "id": "portrait", "text": "{mayor} has had a portrait painted for the town hall. {who} says that the horse is very lifelike. {mayor} does not have a horse", "approval": -0.06, "gold": -30 },
+  { "id": "potholes", "text": "{mayor} has filled a hole in the street of {town} with their own hands. {who} has watched, and has pointed at three others", "approval": 0.09 },
+  { "id": "cousin", "text": "It has come out that the new town clerk of {town} is a cousin of {mayor}. It has also come out that the clerk is good at it, which is worse", "approval": -0.1 },
+  { "id": "rain", "text": "The roof of the town hall leaks. {mayor} governs {town} from under an umbrella this week", "approval": 0.03, "gold": -20 },
+  { "id": "slime_visit", "text": "A slime has come into the town hall of {town} and has eaten the complaints. All of them. {mayor} has asked whether it can come again", "approval": 0.12, "weight": 0.5 },
+  { "id": "poor_chest", "text": "{mayor} has turned the chest of {town} upside down in front of everybody. A button fell out", "approval": -0.08, "when": "poor" },
+  { "id": "rich_fountain", "text": "{mayor} has asked {town} what to do with all the gold. The children have said: a dragon made of cake. It was a very close vote", "approval": 0.08, "when": "rich", "gold": -40 },
+  { "id": "danger_visit", "text": "{mayor} has gone to the top of the stairs, has looked down, and has doubled the pay of the guards", "approval": 0.07, "when": "danger", "gold": -45 },
+  { "id": "wrong_door", "text": "{who} went into the town hall of {town} by mistake and came out as the keeper of the seals. It pays better than fishing", "approval": 0.0, "weight": 0.7 },
+  { "id": "duck_law", "text": "{town} has found an old law that nobody has ever ended: on the first day of spring everybody has to bow to a duck. {mayor} has asked for a duck", "approval": 0.05, "weight": 0.5 },
+  { "id": "statue_quarrel", "text": "Two committees of {town} have been founded to choose a place for one bench. {mayor} has sat down on it, and that is the place now", "approval": 0.05 },
+  { "id": "cat_nap", "cat": true, "text": "The mayor of {town} has slept through the whole meeting. The decisions were unanimous", "approval": 0.05 },
+  { "id": "cat_mouse", "cat": true, "text": "{mayor} has laid a mouse on the desk of the treasurer of {town}. It has been entered into the books as income", "approval": 0.08, "gold": 1.5 },
+  { "id": "cat_letter", "cat": true, "text": "The king has sent an envoy to {town}. {mayor} has looked at him for a long time and has then left the room. The envoy says that he has never been treated with so much dignity", "approval": 0.12, "gold": 60 },
+  { "id": "cat_ink", "cat": true, "text": "{mayor} has walked over a law with wet paws. It counts as signed", "approval": 0.05 },
+  { "id": "cat_vote", "cat": true, "text": "A dog has asked for a new vote in {town}. {mayor} sat on the wall and said nothing, and that was the end of it", "approval": 0.04 }
+]

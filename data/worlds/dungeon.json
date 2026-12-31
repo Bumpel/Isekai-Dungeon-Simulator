@@ -3,6 +3,7 @@
   "id": "dungeon",
   "copy_from": "cave",
   "name": "Deep Dungeon",
+  "description": "A small town, a deep dungeon, and a core at the bottom that is still growing. Everything can live here.",
   "width": 112,
   "height": 72,
   "burrows": 90,
@@ -39,7 +40,7 @@
   ],
   "core": {
     "start_mana": 400, "income_per_floor": 15, "leak_per_creature": 0.03, "leak_per_visitor": 1.2, "death_share": 0.06,
-    "restore_cost": 500, "guardian_cost": 400, "floor_cost": 1300, "special_cost": 120, "special_chance": 0.12,
+    "restore_cost": 500, "guardian_cost": 400, "floor_cost": 1000, "floor_growth": 1.1, "special_cost": 120, "special_chance": 0.12,
     "furnish_share": 0.2, "chest_cost": 60, "chests_per_floor": 3, "traps_per_floor": 6,
     "guardians": ["ogre", "goblin_warlord", "ant_colossus", "chimera_slime", "behemoth_rat", "drake", "orc_chieftain", "alpha_wolf", "armored_bear", "brood_mother", "stone_golem", "iron_golem", "horned_demon"]
   }

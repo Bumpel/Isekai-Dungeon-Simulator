@@ -1,13 +1,13 @@
 [
-  { "id": "imp_to_fiend", "from": "imp", "to": "fiend", "level": 5, "deeds": { "kills": 8 }, "bravery": 0.7 },
+  { "id": "imp_to_fiend", "from": "imp", "to": "fiend", "level": 5, "deeds": { "kills": 6 }, "bravery": 0.7 },
   { "id": "imp_to_succubus", "from": "imp", "to": "succubus", "level": 5, "deeds": { "mana_days": 6 }, "min_mind": 10, "bravery": -0.5, "grants": ["beguiling_voice"] },
-  { "id": "fiend_to_horned", "from": "fiend", "to": "horned_demon", "level": 8, "deeds": { "kills": 30 }, "parts": { "horns": 2 } },
-  { "id": "fiend_to_nightmare", "from": "fiend", "to": "nightmare", "level": 8, "attuned": "dark", "weight": 0.7, "bravery": -0.4 },
-  { "id": "succubus_to_nightmare", "from": "succubus", "to": "nightmare", "level": 8, "deeds": { "skills_used": 30 }, "min_core": 2 },
-  { "id": "succubus_to_sovereign", "from": "succubus", "to": "dream_sovereign", "level": 15, "min_core": 4, "skills": { "beguiling_voice": 4 }, "weight": 3 },
-  { "id": "nightmare_to_sovereign", "from": "nightmare", "to": "dream_sovereign", "level": 15, "deeds": { "skills_used": 150 }, "min_core": 3, "min_mind": 50 },
-  { "id": "horned_to_greater", "from": "horned_demon", "to": "greater_demon", "level": 16, "deeds": { "kills": 160 }, "min_core": 3, "grants": ["abyssal_majesty"] },
-  { "id": "nightmare_to_greater", "from": "nightmare", "to": "greater_demon", "level": 17, "deeds": { "kills": 150 }, "min_core": 3, "bravery": 0.6, "weight": 0.6, "grants": ["abyssal_majesty"] },
-  { "id": "greater_to_archdemon", "from": "greater_demon", "to": "archdemon", "level": 28, "deeds": { "kills": 450 }, "min_core": 5, "parts": { "abyss_heart": 5 } },
-  { "id": "sovereign_to_archdemon", "from": "dream_sovereign", "to": "archdemon", "level": 30, "deeds": { "followers": 200 }, "min_core": 5, "grants": ["abyssal_majesty"] }
+  { "id": "fiend_to_horned", "from": "fiend", "to": "horned_demon", "level": 7, "deeds": { "kills": 18 }, "parts": { "horns": 1 } },
+  { "id": "fiend_to_nightmare", "from": "fiend", "to": "nightmare", "level": 6, "attuned": "dark", "weight": 0.7, "bravery": -0.4 },
+  { "id": "succubus_to_nightmare", "from": "succubus", "to": "nightmare", "level": 5, "deeds": { "skills_used": 1 }, "min_core": 2 },
+  { "id": "succubus_to_sovereign", "from": "succubus", "to": "dream_sovereign", "level": 8, "min_core": 2, "skills": { "beguiling_voice": 2 }, "weight": 3 },
+  { "id": "nightmare_to_sovereign", "from": "nightmare", "to": "dream_sovereign", "level": 10, "deeds": { "skills_used": 5 }, "min_core": 3, "min_mind": 50 },
+  { "id": "horned_to_greater", "from": "horned_demon", "to": "greater_demon", "level": 12, "deeds": { "kills": 20 }, "min_core": 3, "grants": ["abyssal_majesty", "torn_doorway"] },
+  { "id": "nightmare_to_greater", "from": "nightmare", "to": "greater_demon", "level": 12, "deeds": { "kills": 3 }, "min_core": 3, "bravery": 0.6, "weight": 0.6, "grants": ["abyssal_majesty"] },
+  { "id": "greater_to_archdemon", "from": "greater_demon", "to": "archdemon", "level": 20, "deeds": { "kills": 80 }, "min_core": 4, "parts": { "abyss_heart": 4 } },
+  { "id": "sovereign_to_archdemon", "from": "dream_sovereign", "to": "archdemon", "level": 21, "deeds": { "followers": 50 }, "min_core": 4, "grants": ["abyssal_majesty"] }
 ]

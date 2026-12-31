@@ -1,0 +1,9 @@
+[
+  { "id": "treasurer", "name": "Treasurer", "description": "Counts the coins, and lives with what comes out.", "from_level": 1, "effects": { "tax": 0.18 }, "asks": ["trader", "merchant", "banker"] },
+  { "id": "master_builder", "name": "Master Builder", "description": "Knows for every wall why it still stands.", "from_level": 1, "effects": { "crews": 0.3 }, "asks": ["carpenter"] },
+  { "id": "captain", "name": "Captain of the Watch", "description": "Has a whistle. Has never used it.", "from_level": 2, "effects": { "prosperity": 0.08 }, "asks": ["guard", "night_guard", "captain"] },
+  { "id": "healer", "name": "Town Physician", "description": "Says \"hm\" in eleven different ways.", "from_level": 2, "effects": { "births": 0.15, "return_price": -0.05 }, "asks": ["apothecary", "physician", "priest"] },
+  { "id": "envoy", "name": "Envoy", "description": "Talks to other towns, so that nobody else has to.", "from_level": 3, "effects": { "arrivals": 0.12 }, "asks": ["innkeeper", "actor", "trader"] },
+  { "id": "archivist", "name": "Archivist", "description": "Writes down what the others would like to forget.", "from_level": 3, "effects": { "tax": 0.05, "homes": 0.03 }, "asks": ["librarian", "teacher", "elder"] },
+  { "id": "voice_below", "name": "Voice of the Guild", "description": "Sits by the door and leaves first when something happens.", "from_level": 4, "effects": { "quest_pay": 0.12 }, "asks": ["guildmaster"] }
+]

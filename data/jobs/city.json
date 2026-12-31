@@ -1,0 +1,13 @@
+[
+  { "id": "mayor", "name": "Mayor", "outfit": "job_guildmaster", "works": "building", "day": { "8": "work", "12": "square", "14": "work", "17": "stroll", "19": "inn", "21": "home" } },
+  { "id": "bath_keeper", "name": "Bath Keeper", "outfit": "job_innkeeper", "works": "building", "wanted": 1, "from_level": 2, "day": { "6": "water", "8": "work", "20": "inn", "22": "home" } },
+  { "id": "brewer", "name": "Brewer", "outfit": "job_baker", "works": "building", "wanted": 1, "from_level": 2, "day": { "6": "work", "12": "inn", "14": "work", "19": "inn", "23": "home" } },
+  { "id": "tailor", "name": "Tailor", "outfit": "job_merchant", "works": "building", "wanted": 1, "from_level": 2, "day": { "8": "work", "12": "square", "13": "work", "18": "stroll", "20": "home" } },
+  { "id": "captain", "name": "Captain", "outfit": "job_guard", "works": "building", "wanted": 1, "from_level": 2, "day": { "7": "patrol", "9": "work", "14": "gate", "17": "work", "19": "inn", "22": "home" } },
+  { "id": "librarian", "name": "Librarian", "outfit": "job_elder", "works": "building", "wanted": 1, "from_level": 3, "day": { "9": "work", "13": "square", "14": "work", "20": "home" } },
+  { "id": "banker", "name": "Banker", "outfit": "job_merchant", "works": "building", "wanted": 1, "from_level": 3, "day": { "9": "work", "12": "inn", "14": "work", "17": "stroll", "19": "home" } },
+  { "id": "host", "name": "Host", "outfit": "job_innkeeper", "works": "building", "wanted": 1, "from_level": 3, "day": { "7": "well", "8": "work", "23": "home" } },
+  { "id": "physician", "name": "Physician", "outfit": "class_priest", "works": "building", "wanted": 1, "from_level": 4, "day": { "7": "work", "13": "stroll", "15": "work", "21": "home" } },
+  { "id": "actor", "name": "Actor", "outfit": "job_trader", "works": "building", "wanted": 2, "from_level": 4, "day": { "10": "square", "12": "inn", "14": "work", "22": "inn", "2": "home" } },
+  { "id": "professor", "name": "Professor", "outfit": "job_enchanter", "works": "building", "wanted": 2, "from_level": 5, "day": { "9": "work", "12": "stroll", "14": "work", "18": "inn", "21": "home" } }
+]

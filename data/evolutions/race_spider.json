@@ -2,8 +2,8 @@
   // Spiders. One line hunts, the other one waits.
   { "id": "spider_to_huntsman", "from": "spider", "to": "huntsman_spider", "level": 5, "deeds": { "kills": 10 }, "bravery": 0.7 },
   { "id": "spider_to_weaver", "from": "spider", "to": "web_weaver", "level": 5, "parts": { "silk_glands": 2 }, "bravery": -0.7, "grants": ["snaring_thread"] },
-  { "id": "huntsman_to_veil", "from": "huntsman_spider", "to": "veil_spider", "level": 7, "deeds": { "kills": 40 }, "skills": { "thread_sense": 2 }, "grants": ["stealth"] },
+  { "id": "huntsman_to_veil", "from": "huntsman_spider", "to": "veil_spider", "level": 6, "deeds": { "kills": 20 }, "skills": { "thread_sense": 1 }, "grants": ["stealth"] },
   { "id": "huntsman_to_veil_silk", "from": "huntsman_spider", "to": "veil_spider", "level": 6, "mutation": "veil_silk", "weight": 2, "grants": ["stealth"] },
   { "id": "weaver_to_brood_mother", "from": "web_weaver", "to": "brood_mother", "level": 7, "deeds": { "children": 8 } },
-  { "id": "spiders_to_arachne", "from_any": ["brood_mother", "veil_spider"], "to": "arachne", "level": 15, "parts": { "silk_glands": 5 }, "min_core": 3, "min_mind": 25, "grants": ["mana_control"] }
+  { "id": "spiders_to_arachne", "from_any": ["brood_mother", "veil_spider"], "to": "arachne", "level": 11, "parts": { "silk_glands": 3 }, "min_core": 3, "min_mind": 25, "grants": ["mana_control"] }
 ]

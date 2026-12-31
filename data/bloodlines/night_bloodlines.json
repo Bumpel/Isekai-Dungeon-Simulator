@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ninth_den", "name": "the Ninth Den", "description": "Wolves who always know where the others are. It makes them hard to surprise, and hard to cheer up.",
+    "only_for": ["wolf"], "start_carriers": 4,
+    "stages": [ { "skill": "ninth_den", "deed": "followers", "amount": 4, "min_blood": 0.25 }, { "skill": "ninth_den_2", "deed": "kills", "amount": 14, "min_blood": 0.5 } ]
+  },
+  {
+    "id": "floating_door", "name": "the Floating Door", "description": "Their grandmother came through the flood on a door. None of them has been impressed by anything since.",
+    "only_for": ["rabbit"], "start_carriers": 3,
+    "stages": [ { "skill": "floating_door", "deed": "hurt", "amount": 1.1, "min_blood": 0.3 }, { "skill": "floating_door_2", "deed": "hurt", "amount": 2, "min_blood": 0.6 } ]
+  },
+  {
+    "id": "quiet_drums", "name": "the Quiet Drums", "description": "Orcs who do not shout before a battle. The other orcs find this worrying.",
+    "only_for": ["orc"], "start_carriers": 2,
+    "stages": [ { "skill": "quiet_drum", "deed": "kills", "amount": 6, "min_blood": 0.25 }, { "skill": "quiet_drum_2", "deed": "kills", "amount": 26, "min_blood": 0.55 } ]
+  },
+  {
+    "id": "white_morning", "name": "the White Morning", "description": "Deer with frost on their antlers. It is said that they were there before the first floor was dug.",
+    "only_for": ["deer"], "start_carriers": 2,
+    "stages": [ { "skill": "white_morning", "deed": "mana_days", "amount": 22, "min_blood": 0.25 }, { "skill": "white_morning_2", "deed": "escaped", "amount": 45, "min_blood": 0.55 } ]
+  },
+  {
+    "id": "borrowed_name", "name": "the Borrowed Name", "description": "Nobody knows from whom they borrowed it, least of all they themselves.",
+    "only_for": ["fox"], "start_carriers": 2,
+    "stages": [ { "skill": "borrowed_name", "deed": "levels", "amount": 7, "min_blood": 0.25 }, { "skill": "borrowed_name_2", "deed": "levels", "amount": 8, "min_blood": 0.5 } ]
+  },
+  {
+    "id": "lamplighters", "name": "House of the Last Lamp", "description": "A family of lamplighters. One of them goes down into every dungeon, sooner or later, because it is dark there.",
+    "only_for": ["human", "dwarf"],
+    "stages": [ { "skill": "third_shift", "deed": "kills", "amount": 12, "min_blood": 0.25 }, { "skill": "third_shift_2", "deed": "kills", "amount": 45, "min_blood": 0.5 } ]
+  }
+]

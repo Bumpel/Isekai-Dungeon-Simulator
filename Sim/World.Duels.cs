@@ -24,6 +24,9 @@ public sealed partial class World
     private void TakePost(Creature c, int post)
     {
         var core = Core!;
+        // One post is enough for anybody.
+        foreach (var (z, k) in core.Keepers.ToList()) if (k == c && z != post) core.Keepers.Remove(z);
+        if (post < 0) c.IsKeeper = false;
         c.LevelCap += 5 + 5 * core.Level;
         c.Legacy += 0.4;
         c.Biomass += 8 + 2 * core.Level;
@@ -32,7 +35,7 @@ public sealed partial class World
         if (!c.Skills.Exists(s => s.Def.Rarity >= Rarity.Rare && s.Source == SkillSource.Granted))
         {
             var gifts = Content.Gifts.Where(g => g.Rarity is Rarity.Rare or Rarity.Epic && g.Allowed[c.Species.Index] && !c.Knows(g.Id)).ToList();
-            if (gifts.Count > 0 && Rng.Pick(gifts) is var gift && Give(c, gift, SkillSource.Granted, 1 + core.Level)) Announce(c, gift, "received from the dungeon core");
+            if (gifts.Count > 0 && Rng.Pick(gifts) is var gift && Give(c, gift, SkillSource.Granted, 1 + core.Level)) Announce(c, gift, "received {0} from the dungeon core");
         }
         if (post < 0)
         {
@@ -40,6 +43,7 @@ public sealed partial class World
             c.LifespanTicks = long.MaxValue / 4;
             c.HomeFloor = FloorOf(core.Y);
             core.Guardian = c;
+            if (c.Title == "" || c.Title.StartsWith("Keeper of") || c.Title.StartsWith("Former ")) c.Title = "Guardian";
         }
         else
         {
@@ -58,8 +62,10 @@ public sealed partial class World
     private void LosePost(Creature c)
     {
         if (c.IsGuardian) c.LifespanTicks = TickCount - c.BirthTick + (long)(c.Species.LifespanDays * 0.4 * Def.TicksPerDay);
-        if (c.IsKeeper) c.Title = $"Former {c.Title}";
+        if (c.IsKeeper || c.IsGuardian && c.Title == "Guardian") c.Title = $"Former {(c.Title.StartsWith("Keeper of") ? "Keeper" : c.Title)}";
         (c.IsGuardian, c.IsKeeper) = (false, false);
+        // The post is free, or it would have to challenge itself one day.
+        if (Core != null) foreach (var (z, k) in Core.Keepers.ToList()) if (k == c) Core.Keepers.Remove(z);
         Note(c);
     }
 
@@ -69,6 +75,13 @@ public sealed partial class World
         for (int i = Duels.Count - 1; i >= 0; i--)
             if (TickCount - Duels[i].Started > 4L * Def.TicksPerDay || Core == null) EndDuel(Duels[i], null, "");
         if (Core is not { } core) return;
+        // In older worlds some hold several posts. They keep the one where they are.
+        foreach (var several in core.Keepers.GroupBy(k => k.Value).Where(g => g.Count() > 1 || g.Key.IsGuardian).ToList())
+        {
+            int stays = several.Key.IsGuardian ? -1 : several.Select(k => k.Key).OrderBy(z => Math.Abs(z - FloorOf(several.Key.Y))).ThenBy(z => z).First();
+            foreach (var (z, _) in several) if (z != stays) core.Keepers.Remove(z);
+            if (several.Key.IsGuardian) several.Key.IsKeeper = false;
+        }
 
         if (core.Guardian is not { Alive: true })
         {
@@ -85,7 +98,7 @@ public sealed partial class World
             Challenge(core.Guardian, -1, Ambitious(FloorOf(core.Y), core.Guardian.Threat0 * 0.75).ToList());
 
         if (TickCount < _nextKeeperDuel || core.Keepers.Count == 0) return;
-        var (floor, keeper) = core.Keepers.ElementAt(Rng.Next(core.Keepers.Count));
+        var (floor, keeper) = core.Keepers.OrderBy(k => k.Key).ElementAt(Rng.Next(core.Keepers.Count)); // in the same order after loading
         if (keeper.Alive && !Duels.Exists(d => d.Post == floor) && Rng.Chance(0.3)) Challenge(keeper, floor, Ambitious(floor, keeper.Threat0 * 0.7).ToList());
     }
 
@@ -94,11 +107,13 @@ public sealed partial class World
 
     private void Challenge(Creature holder, int post, List<Creature> bold)
     {
+        bold.Remove(holder);
         if (bold.Count == 0) return;
         var c = Rng.Pick(bold);
         var duel = new Duel { Challenger = c, Holder = holder, Post = post, Started = TickCount };
         Duels.Add(duel);
         (c.Duel, holder.Duel) = (duel, duel);
+        BetOnDuel(duel);
         LeaveBurrow(c);
         if (post < 0) _nextGuardianDuel = TickCount + 8L * Def.TicksPerDay; else _nextKeeperDuel = TickCount + 5L * Def.TicksPerDay;
         MakeNotable(c, post < 0 ? "wants to be guardian" : "wants to rule a floor");
@@ -132,7 +147,8 @@ public sealed partial class World
         (duel.Challenger.Duel, duel.Holder.Duel) = (null, null);
         foreach (var c in new[] { duel.Challenger, duel.Holder })
             if (c.Alive && c.Goal == Goal.Fight) { SetGoal(c, Goal.Idle); c.LastAttacker = null; }
-        if (winner == null || Core == null || !winner.Alive) return;
+        if (winner == null || Core == null || !winner.Alive) { if (OpenOn(WagerKind.Duel, duel.Challenger.Id) is { } bet) Void(bet, "They have not met"); return; }
+        SettleWager(WagerKind.Duel, duel.Challenger.Id, winner == duel.Challenger, $"{winner.Name} has won");
         var loser = winner == duel.Challenger ? duel.Holder : duel.Challenger;
         string post = duel.Post < 0 ? "guardian of the core" : $"keeper of {FloorText(duel.Post)}";
         string end = how == "yielded" ? $"{loser.Name} yielded and lives" : $"{loser.Name} is dead";
@@ -149,6 +165,6 @@ public sealed partial class World
         TakePost(winner, duel.Post);
         PostsTaken++;
         FirstEver(winner, "win_post");
-        Record(Importance.Major, $"{winner.FullName}, {A(winner.Kind.ToLowerInvariant())}, has won the duel and is the new {post}. {end}", winner);
+        Record(Importance.Major, $"{winner.Name}, {A(winner.Kind.ToLowerInvariant())}, has won the duel and is the new {post}. {end}", winner);
     }
 }

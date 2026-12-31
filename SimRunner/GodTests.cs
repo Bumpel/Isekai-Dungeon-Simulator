@@ -21,6 +21,7 @@ static class GodTests
         yield return () => Plague(dataDir, check);
         yield return () => SaveAndContinue(dataDir, check);
         yield return () => AllAtOnce(dataDir, check);
+        yield return () => WithoutLimits(dataDir, check);
     }
 
     private static void Run(World w, int ticks) { for (int i = 0; i < ticks; i++) w.Tick(); }
@@ -52,7 +53,7 @@ static class GodTests
             if (c.Items.GroupBy(i => i.Def.Slot).Any(g => g.Count() > 1)) return $"{c.FullName} uses two things in one place";
             if (c.Items.Count > 0 && !c.Species.UsesItems) return $"{c.FullName} has no hands but items";
             if (c.Skills.Select(s => s.Def.Id).Distinct().Count() != c.Skills.Count) return $"{c.FullName} knows a skill twice";
-            if (c.Skills.Any(s => s.Def.OnlyFor.Count > 0 && !Content.Matches(c.Species, s.Def.OnlyFor))) return $"{c.FullName} has a skill of another body";
+            if (!w.Almighty && c.Skills.Any(s => s.Def.OnlyFor.Count > 0 && !Content.Matches(c.Species, s.Def.OnlyFor))) return $"{c.FullName} has a skill of another body";
             if (c.SlotsUsed > c.Slots) return $"{c.FullName} uses {c.SlotsUsed} of {c.Slots} slots";
             if (c.Level < 1 || c.Level > c.LevelCap) return $"{c.FullName} is level {c.Level} of {c.LevelCap}";
             if (!(c.BloodStrength is >= 0 and <= 1) || c.Blood != null && c.BloodStage > c.Blood.Stages.Count) return $"{c.FullName} has strange blood";
@@ -540,6 +541,7 @@ static class GodTests
             if (i % 40 == 0 && wrong == "") wrong = Broken(w);
         }
         check(most >= 5 && placed, $"god: up to {most} monsters in the streets");
+        for (int i = 0; i < 900 && w.Creatures.Any(Monster); i++) w.Tick(); // whoever has just crept out of somebody needs a moment to find the stairs
         check(w.Calamities.Count == 0 && !w.Creatures.Any(Monster), $"god: at the end the streets are empty ({w.Creatures.Find(Monster)?.FullName} {w.Creatures.Find(Monster)?.Kind} {w.Creatures.Find(Monster)?.Goal} {w.Creatures.Find(Monster)?.LifeLog.LastOrDefault().Text}): {w.Chronicle.LastOrDefault(e => e.Text.StartsWith("The stampede is over"))?.Text}");
         check(wrong == "" && Broken(w) == "", "god: rules hold in the chaos " + wrong + Broken(w));
         Run(w, 1300);
@@ -659,6 +661,71 @@ static class GodTests
             }
         }
         finally { File.Delete(file); }
+    }
+
+    private static void WithoutLimits(string dataDir, Action<bool, string> check)
+    {
+        var content = Content.Load(dataDir);
+        var w = new World(content, 219, "dungeon") { Almighty = true };
+        Run(w, 300);
+        int size = w.W * w.FloorHeight;
+        var dice = new Random(5);
+        // Queens everywhere: open halls, rock, beside each other, at the edge, on the stairs.
+        int queens = 0, asked = 0; string said = "";
+        foreach (string kind in new[] { "ant_queen", "wasp_queen" })
+            for (int z = 1; z < w.Floors.Count; z++)
+                for (int n = 0; n < 6; n++)
+                {
+                    int tile = n switch { 0 => z * size, 1 => z * size + w.W + 1, 2 => w.StairTiles.First(t => w.FloorOf(t / w.W) == z), _ => z * size + dice.Next(size) };
+                    asked++;
+                    var a = w.CreateCreature(kind, tile % w.W, tile / w.W, 5);
+                    if (a.Done && w.LastCreated is { Colony: { } nest } q && w.FloorOf(nest.NestY) == z && nest.Members > 5) queens++; else said = $"{kind} on floor {z}, place {n}: {a.Text}";
+                }
+        check(queens == asked, $"god without limits: a queen founds her colony wherever she is put ({queens} of {asked}) {said}");
+        Run(w, 20);
+        check(Broken(w) == "", $"god without limits: and the world is still whole {Broken(w)}");
+        // Anything anywhere, also inside the rock and in the town.
+        int made = 0; said = "";
+        var kinds = content.Species.Where(s => s.Pattern == null && s.Colony == null).ToList();
+        for (int n = 0; n < 150; n++)
+        {
+            var s = kinds[dice.Next(kinds.Count)];
+            int tile = dice.Next(w.Rock.Length);
+            var a = w.CreateCreature(s.Id, tile % w.W, tile / w.W, 1 + dice.Next(60));
+            if (a.Done && w.FloorOf(w.LastCreated!.Y) == w.FloorOf(tile / w.W) && !w.Rock[w.LastCreated.Y * w.W + w.LastCreated.X]) made++; else said = $"{s.Id}: {a.Text}";
+        }
+        check(made == 150, $"god without limits: every kind can be put anywhere ({made} of 150) {said}");
+        // Every skill in every body, and numbers beyond nature.
+        var (x, y) = Free(w, 2);
+        var b = new Blueprint { Species = "rat", Level = 180, Strength = 8, Mind = 9, CoreRank = 6, Unbound = true, Name = "Beyond", Skills = content.Skills.Where((_, i) => i % 9 == 0).Select(s => new BlueprintSkill { Id = s.Id, Level = 10 }).ToList() };
+        b.Parts.Add(new BlueprintPart { Id = content.Parts.First(p => !content.Species.Find(s => s.Id == "rat")!.Parts.Contains(p)).Id, Level = 5 });
+        var odd = w.CreateBeing(b, x, y);
+        var rat = w.LastCreated!;
+        check(odd.Done && rat.Level == 180 && rat.Skills.Count >= b.Skills.Count && rat.Parts.Count == 1 && rat.CoreRank == 6, $"god without limits: a rat of level {rat.Level} with {rat.Skills.Count} skills ({odd.Text})");
+        // Many at once, and only one line about it.
+        int lines = w.Chronicle.Count, before = w.Creatures.Count;
+        var many = w.CreateMany(new Blueprint { Species = "arch_lich", Level = 20 }, x, y, 60);
+        w.Tick();
+        check(many.Done && w.Creatures.Count(c => c.Species.Id == "arch_lich") >= 50 && w.Chronicle.Skip(lines).Count(e => e.Text.Contains("will of a god")) == 1, $"god without limits: {many.Text}");
+        var gone = w.UnmakeKind("arch_lich");
+        w.Tick();
+        check(gone.Done && !w.Creatures.Exists(c => c.Species.Id == "arch_lich"), $"god without limits: {gone.Text}");
+        check(w.Unmake(x, y, 6).Done, "god without limits: a whole place can be emptied");
+        var land = w.ShapeLand(x, y, 8, "frost");
+        check(land.Done && w.BiomeAt(y * w.W + x)!.Id == "frost", $"god without limits: {land.Text}");
+        check(w.CallWave(0.8, 2).Done && w.WaveReach == 2, "god without limits: a wave can be called");
+        var spirit = w.CreateBeing(new Blueprint { Species = "high_spirit", Concept = "time" }, x, y);
+        check(spirit.Done && w.LastCreated!.Concept!.Id == "time" && w.LastCreated.Knows("borrowed_minute"), $"god without limits: the concept of a spirit can be chosen ({w.LastCreated!.Kind})");
+        for (int i = 0; i < 6 * 600; i++) w.Tick();
+        check(Broken(w) == "" && w.Creatures.Count > 100, $"god without limits: six days later everything still holds {Broken(w)}");
+        var guests = w.Creatures.Where(c => c.Person == null && c.Species.Lineage != "people" && !c.Species.TakesToll && !c.Welcome && w.FloorOf(c.Y) == 0).ToList();
+        check(guests.Count == 0, $"god without limits: and the town has got rid of its visitors {string.Join(", ", guests.Select(c => $"{c.FullName} {c.Species.Id} {c.Goal} hp {c.Hp:0}/{c.MaxHp:0} rooted {c.Species.Rooted} evolving {c.EvolvingTo != null} raid {c.Raid != null} colony {c.Colony != null}: {string.Join(" | ", c.LifeLog.TakeLast(3).Select(l => l.Text))}"))}");
+        string file = Path.GetTempFileName();
+        try { SaveGame.Save(w, file); var copy = SaveGame.Load(content, file); Run(w, 600); Run(copy, 600); check(copy.Fingerprint() == w.Fingerprint(), "god without limits: such a world can be saved"); }
+        finally { File.Delete(file); }
+        // With limits nothing has changed.
+        var strict = new World(content, 219, "dungeon");
+        check(!strict.CreateBeing(new Blueprint { Species = "rat", Level = 180, Unbound = true, Skills = [new BlueprintSkill { Id = "first_word", Level = 3 }] }, x, y).Done || strict.LastCreated!.Level < 60, "god with limits: the rules of nature still count");
     }
 
     private static void AllAtOnce(string dataDir, Action<bool, string> check)

@@ -1,6 +1,7 @@
 {
   "id": "cave",
   "name": "Living Cave",
+  "description": "One large cave with its own small world. No town, no heroes, no hurry.",
   "width": 96,
   "height": 64,
   "ticks_per_day": 600,

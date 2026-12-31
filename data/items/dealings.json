@@ -1,6 +1,6 @@
 [
   // Treasures of the "dungeon upstairs". Only raiding parties bring them down.
   { "id": "soup_pot", "name": "Soup Pot of the Innkeeper", "slot": "trinket", "rarity": "rare", "value": 35, "effects": { "hunger": -0.12, "leadership": 0.05 }, "durability": 2000, "in_chests": false, "description": "Dented, heavy, and still warm. The tribe eats from it on holy days, which is every day." },
-  { "id": "smiths_hammer", "name": "Hammer of the Floor Boss", "slot": "weapon", "kind": "club", "rarity": "rare", "value": 55, "effects": { "damage": 0.4, "craft": 0.05 }, "durability": 1500, "in_chests": false, "description": "He let go of it only because he was asleep." },
+  { "id": "smiths_hammer", "name": "Hammer of the Floor Boss", "slot": "weapon", "kind": "club", "rarity": "rare", "value": 55, "effects": { "damage": 0.4, "craft": 0.05 }, "durability": 1500, "in_chests": false, "description": "It was only borrowed. The smith was asleep and could not be asked." },
   { "id": "cash_box", "name": "Cash Box", "slot": "trinket", "rarity": "uncommon", "value": 90, "effects": { "dodge": -0.02, "leadership": 0.06 }, "durability": 2000, "in_chests": false, "description": "Rattles when it is carried. Nobody down here knows how to open it, and that is the best part." }
 ]

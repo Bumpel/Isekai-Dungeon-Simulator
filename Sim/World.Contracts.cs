@@ -61,7 +61,9 @@ public sealed partial class World
         Tie(spirit, partner, Bond.Contracted);
         partner.Contract = spirit;
         ContractsMade++;
-        if (k.Skills.Count > 0 && Content.Skills.Find(s => s.Id == k.Skills[0]) is { } def && !partner.Knows(def.Id) && Give(partner, def, SkillSource.Lent, 1 + spirit.Species.Tier)) { }
+        // The first skill of its concept that the partner does not know yet, otherwise something else the spirit can do, or has seen somewhere.
+        foreach (var def in k.Skills.Select(id => Content.Skills.Find(s => s.Id == id)).OfType<SkillDef>().Concat(spirit.Skills.Select(s => s.Def)).Concat(Content.Gifts.Where(g => g.Rarity <= Rarity.Rare).OrderBy(g => (uint)((g.Id.Length * 31 + g.Id[0] * 7 + g.Id[^1] + spirit.Id) * 2654435761u)).ThenBy(g => g.Id, StringComparer.Ordinal)))
+            if (!partner.Knows(def.Id) && def.Rarity != Rarity.Unique && Give(partner, def, SkillSource.Lent, 1 + spirit.Species.Tier)) break;
         spirit.Feeding = false;
         spirit.LastAttacker = partner.LastAttacker == spirit ? null : spirit.LastAttacker;
         if (partner.LastAttacker == spirit) partner.LastAttacker = null;

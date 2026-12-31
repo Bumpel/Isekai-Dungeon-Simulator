@@ -1,0 +1,244 @@
+[
+  // How the priests explain what the player does as a god, see "Creeds" in MODDING.md. Every school has one that disagrees with it ("against").
+  // "readings": what they say about one kind of deed. "verdicts": 1 means that those who were touched are to be spared after it, -1 that they are to be hunted.
+  // "teachings": how they put that into a rule. {who} goblins, {Who} Goblins, {one} a goblin, {town} the town.
+  {
+    "id": "steady_hand", "name": "School of the Steady Hand", "short": "the Steady Hand", "against": "slipped_hand", "likes": "same",
+    "idea": "The One Who Looks has a hand, and it does not shake. Everything it does was meant.",
+    "founded": "{head} has stood in the door of the temple since the morning and says that it was meant. All of it. People call this the School of the Steady Hand",
+    "readings": {
+      "blow": ["It was meant. Nobody hits {one} by accident from that high up", "The hand has pointed. It only points very hard", "Somebody has been counting what {who} did, and the sum was reached"],
+      "gift": ["{Who} have done something right. Now we have to find out what it was", "It was given to {one} and not to us. That is an answer. We had hoped for another one", "The hand knows where it puts things"],
+      "hurt_us": ["We were meant. The temple is open all night, for thinking about it", "It hurt, and it was not a mistake. That is almost a comfort"],
+      "help_us": ["It was meant for us. Please do not all stand in the same place now", "One of us was good enough. It has not been said which part of them"],
+      "touch": ["It was picked up, looked at and put down again. One should be put down like that", "It has been moved to where it belongs. The rest of us are waiting"],
+      "making": ["There was a gap in the world, and now {one} stands in it", "{Who} were missing. We had not noticed, and are sorry"],
+      "return": ["The first ending was not good enough", "It has been sent back to finish something. We have not asked what"],
+      "land": ["A wall stood in the wrong place. Now it does not", "The stone has been corrected"],
+      "disaster": ["This was meant. We would like to have it in writing", "It was long, it was loud, and it was meant. The temple gives out blankets"],
+      "bounty": ["All of us were meant, for once", "It was earned. Nobody can say by whom, so everybody bows to everybody"],
+      "word": ["Luck is what it looks like from below", "It was held by the collar. One can see it on the collar"],
+      "omen": ["There are no accidents, not even small ones with feathers", "It was arranged. It must have taken some trouble"]
+    },
+    "verdicts": { "blow": -1, "gift": 1, "making": 1, "return": 1, "omen": 1 },
+    "teachings": {
+      "blow": "{Who} are unholy from today. The hand has pointed at them, and the temple pays for every one that is fewer",
+      "gift": "{Who} are loved. Whoever hunts one has to explain it at the temple, in a full sentence",
+      "making": "{Who} were put here on purpose, and are to be left where they were put",
+      "return": "{Who} are not finished yet. Nobody hunts what is not finished",
+      "omen": "{Who} have been chosen for something. They have not been told, and are to be left in peace until then"
+    },
+    "silence": ["The hand rests. It is a good sign when nobody has to be corrected", "It has not moved for a long time. We must be doing something right, or it is taking aim"],
+    "lives": ["Dropped a plate, and was asked at the temple what it had meant", "Has decided that the wet summer was meant, and has stopped being angry about it", "Asked for a sign, and stepped on a rake. Went home satisfied"],
+    "ended": "Nobody in {town} says any more that everything was meant. The last one who did has said that this was meant, too"
+  },
+  {
+    "id": "slipped_hand", "name": "School of the Slipped Hand", "short": "the Slipped Hand", "against": "steady_hand", "likes": "change",
+    "idea": "The One Who Looks is kind, and leans too far over the edge. What happens to us is what falls off.",
+    "founded": "{head} says that it was not meant at all. It leans too far over, that is all, and then it slips. Some have gone home relieved. This is the School of the Slipped Hand",
+    "readings": {
+      "blow": ["It only wanted to have a closer look. {Who} are small, and the finger is not", "Oh, it will have said, and pulled the hand back", "It was reaching for something else. It always is"],
+      "gift": ["That was meant for somebody else. {Who} were standing where it fell", "It must have been holding it over us for days, looking for the right one, and then the arm got tired", "It has dropped something. {Who} were quicker"],
+      "hurt_us": ["It is sorry. One can hear it in how quiet it is now", "It leaned on us. We lean on things too, and never ask them"],
+      "help_us": ["It slipped, and for once in the right direction", "Something good has fallen on us. We should not move, in case there is more"],
+      "touch": ["It wanted to put it back, and has forgotten where it was", "It had it between two fingers. Then it sneezed"],
+      "making": ["That one has fallen out of a pocket", "It has a hole in the sleeve. {Who} come out of it"],
+      "return": ["It has picked up the wrong one, and was too polite to put it back", "It wanted to turn a page and has turned it back"],
+      "land": ["It has put its elbow there", "It has held on to something so as not to fall in. That was our wall"],
+      "disaster": ["It has knocked over the whole table. It must feel terrible", "It sat down without looking"],
+      "bounty": ["The jug has tipped over. Today it was the good jug", "It laughed while it was eating, and we have had the crumbs"],
+      "word": ["For once it caught something", "It put out a foot, and it was the right moment"],
+      "omen": ["It has knocked against something again", "That will have rolled off the edge"]
+    },
+    "verdicts": { "blow": 1, "gift": -1, "making": -1, "omen": 1 },
+    "teachings": {
+      "blow": "{Who} have been hit by mistake, and nobody has said sorry. Until somebody does, they are to be left alone",
+      "gift": "What {who} have was meant for us. The temple would like to have it back, and pays for the errand",
+      "making": "{Who} have fallen out of a pocket, and somebody will miss them. The temple pays for every one that is put back",
+      "omen": "{Who} had a fright because of us. They are to be left alone, and greeted"
+    },
+    "silence": ["It is being careful at the moment", "It is sitting on its hands. That is love, too"],
+    "lives": ["Has put a cushion on the roof, in case something falls", "Broke a jug and said that it runs in the family of all things", "Said \"careful\" to the sky, and felt better the whole day"],
+    "ended": "Nobody in {town} believes in the Slipped Hand any more. It has been dropped somewhere, and nobody has seen where"
+  },
+  {
+    "id": "long_list", "name": "School of the Long List", "short": "the Long List", "against": "short_memory", "likes": "same",
+    "idea": "The One Who Looks writes everything down, and one day it reaches the end of the page.",
+    "founded": "{head} has bought all the paper in {town}. They say that somebody up there keeps a list, and that it would be polite to have a copy. This is the School of the Long List",
+    "readings": {
+      "blow": ["{Who} have been crossed out. One feels the pen down here", "They stood on the list, with a small sign beside the name", "It was the turn of {who}. The list is in an order, but not in ours"],
+      "gift": ["{Who} were owed that. The list goes back further than we do", "It says: {who}, one, paid. We have made a copy", "Something was entered in the wrong column long ago, and has now been put right"],
+      "hurt_us": ["We are on the list too. We had been told so, and had not listened", "An old bill. Somebody's grandmother will have known what for"],
+      "help_us": ["A small sum, paid back. One should not ask how much is left", "Somebody of us has a line of their own now"],
+      "touch": ["An entry has been moved to another page", "It is only putting things in order"],
+      "making": ["There was a number without {one}. Now it is right", "One more line. The writing gets smaller"],
+      "return": ["Crossed out, and then written in again above it", "There has been a mistake in the list, and it was admitted. That is greatness"],
+      "land": ["The map has been brought into line with the paper", "It has ruled a line, and there was stone in the way"],
+      "disaster": ["It has turned the page, and we were between the pages", "The end of a chapter. They are always loud"],
+      "bounty": ["The balance has been drawn, and there was something over", "It was shared out. {town} has received exactly one share, and does not know who had the others"],
+      "word": ["The name was there, and the pen went past it", "It was not the turn yet. That is all luck is"],
+      "omen": ["We have written it down. We write everything down now", "This belongs to something on page nine"]
+    },
+    "verdicts": { "blow": -1, "gift": 1, "making": 1, "return": 1, "omen": -1 },
+    "teachings": {
+      "blow": "{Who} have been crossed out. The temple helps with the crossing out, and pays by the piece",
+      "gift": "{Who} have credit. Until it is used up, nobody lays a hand on them",
+      "making": "{Who} have been entered in ink, and are not to be made fewer",
+      "return": "{Who} have been written in twice, and are to be spared twice",
+      "omen": "There is a small cross beside {who}. The temple does not know what it means, and would like to be on the safe side"
+    },
+    "silence": ["It is adding up. It would be good not to talk to it now", "A blank page. They are the most expensive ones"],
+    "lives": ["Has written down the good deeds of the week. There was room left for a recipe", "Counted the stairs to the temple, in case somebody asks", "Paid back three coins that nobody had missed, and slept very well"],
+    "ended": "The School of the Long List in {town} has reached the end of its paper. The last sheet says: and so on"
+  },
+  {
+    "id": "short_memory", "name": "School of the Short Memory", "short": "the Short Memory", "against": "long_list", "likes": "change",
+    "idea": "The One Who Looks sees everything for the first time, every time. That is why it is never angry for long.",
+    "founded": "{head} says that it forgets everything at once, and that this is the best that could happen to us. A good many have nodded, and could not say later at what. This is the School of the Short Memory",
+    "readings": {
+      "blow": ["By the evening it did not know any more why. {Who} do", "It has already forgotten it, and so should we. {Who} may take a little longer", "It saw {who} for the first time today, and it was startled. It is startled every time"],
+      "gift": ["It was glad to meet {who}. It will be just as glad tomorrow", "It has given it to {one} because it did not remember that it had promised it to us", "How nice, it will have thought, whatever that is"],
+      "hurt_us": ["It does not mean us. It does not know us. That is not as bad as it sounds", "We forgive it. It has forgotten already, so somebody has to"],
+      "help_us": ["Say thank you quickly", "It has seen us for the first time today, and has liked us. We should be new more often"],
+      "touch": ["It picked it up to remember something. It did not work", "It has put it somewhere, and is looking for it now"],
+      "making": ["It had forgotten that there already were {who}", "It has invented {who} again, and is just as proud as the first time"],
+      "return": ["It had forgotten that this one was dead. Now nobody dares to say it", "It asked where so-and-so was, and then there they stood"],
+      "land": ["It was looking for something behind that wall", "It has forgotten what the wall was for. So had we"],
+      "disaster": ["In an hour it will ask who did this", "It was very bad, and it is over, and only we know both"],
+      "bounty": ["It has wished us a happy birthday. It is nobody's birthday. It was very nice", "It has paid for the same thing twice. Nobody say anything"],
+      "word": ["It had just remembered them, at the right moment", "For a whole year it has kept something in mind. It must have been a great effort"],
+      "omen": ["It wanted to tell us something, and then it was gone", "That was on the tip of its tongue"]
+    },
+    "verdicts": { "blow": 1, "gift": -1, "making": 1, "return": 1, "omen": 1 },
+    "teachings": {
+      "blow": "Nothing was ever wrong with {who}. They are to be met as if for the first time, which means: not hunted",
+      "gift": "{Who} have something that was promised to us, and nobody up there remembers it. The temple remembers, and pays",
+      "making": "{Who} are new here, even if they are not. One does not hunt guests on the first day, and it is always the first day",
+      "return": "{Who} have been forgotten by death. We are not going to be the ones who remind it",
+      "omen": "There was something about {who}. Until it comes back to somebody, they are to be left alone"
+    },
+    "silence": ["It has forgotten us. We should enjoy it", "It must have gone into another room for something, and is standing there now"],
+    "lives": ["Forgave the neighbour, and has forgotten which one", "Came to the temple, did not know what for, and stayed", "Has said good morning to the same tree every day, as if it were new. The tree looks better"],
+    "ended": "The School of the Short Memory in {town} does not meet any more. Nobody has given it up. It has slipped their minds"
+  },
+  {
+    "id": "good_guest", "name": "School of the Second Plate", "short": "the Second Plate", "against": "strict_landlord", "likes": "kind",
+    "idea": "The One Who Looks is alone, and would like to be asked in. So one always lays a plate too many.",
+    "founded": "{head} has laid a plate too many, and has left the door open. They say that somebody looks in at the window every day because nobody asks them to sit down. This is the School of the Second Plate",
+    "readings": {
+      "blow": ["It wanted to stroke {one}. It has not had much practice", "It knocked. {Who} were standing behind the door", "Whoever is alone for long does not know their own strength"],
+      "gift": ["It has brought {who} something, as one does on a visit", "It has fed {one}. Everybody begins like that, and then one has a dog", "It would like to be liked. It has begun with {who} because they do not talk back"],
+      "hurt_us": ["It wanted to come in, and the house is small", "We forgot the plate that day. It was on the table on time every other day"],
+      "help_us": ["It has been here. The plate was empty, and somebody is well again", "It likes it with us. We should buy a better chair"],
+      "touch": ["It has held it for a while. It must have been warm", "It wanted to show it something"],
+      "making": ["It has made itself some company", "It has made {one}, and has looked at us as if to ask whether it may keep it"],
+      "return": ["It cannot say goodbye. Who can", "It had grown fond of that one"],
+      "land": ["It has made itself more room to sit", "It has moved the wall so that it can see us better"],
+      "disaster": ["It has been crying. We should go up and ask, but there are no stairs", "It wanted to dance with all of us at the same time"],
+      "bounty": ["It has given a party, and has stayed outside", "So that is what its birthday is like"],
+      "word": ["It sat beside them the whole time, and said nothing. That is what friends do", "It has walked somebody home"],
+      "omen": ["That was a knock. Somebody should have said: come in", "It has left something on the doorstep"]
+    },
+    "verdicts": { "blow": 1, "gift": 1, "making": 1, "return": 1, "omen": 1 },
+    "teachings": {
+      "blow": "{Who} have been stroked too hard. They are to be comforted from a distance, and not hunted",
+      "gift": "{Who} are friends of our friend. One does not hunt them, and one greets them",
+      "making": "{Who} are its company, and it has no other. They are to be left to it",
+      "return": "{Who} are missed when they are gone. The temple asks not to try it out",
+      "omen": "{Who} have brought us a message without words. One does not hunt the post"
+    },
+    "silence": ["It has not come to eat for a long time. The plate is laid anyway", "Perhaps it is shy again. Nobody look up"],
+    "lives": ["Laid a plate too many, and a cat has eaten from it. It counts", "Said \"after you\" at an open door, although nobody was there", "Left the last piece of cake, and went out of the room so that nobody would be embarrassed"],
+    "ended": "In {town} nobody lays a second plate any more. One house still does. They say that it is for an uncle"
+  },
+  {
+    "id": "strict_landlord", "name": "School of the Rent", "short": "the Rent", "against": "good_guest", "likes": "hard",
+    "idea": "We do not own any of this. Somebody lets it to us, and now and then comes to have a look.",
+    "founded": "{head} has swept the square before sunrise, alone. They say that we live here for rent, that nobody has paid for a long time, and that whoever looks in at us has a key. This is the School of the Rent",
+    "readings": {
+      "blow": ["{Who} were behind with the rent", "That was a reminder. The next one comes with a letter", "It was about the noise. We have always said so"],
+      "gift": ["It has let {who} have the good room. We have lived here longer", "It invests. One does not feed {who} for fun", "{Who} have paid on time, it seems. With what, nobody knows"],
+      "hurt_us": ["We have been reminded. Somebody please count the spoons", "It is about the state of the fence. It must be"],
+      "help_us": ["A repair. It has taken a hundred years, but one must be fair", "It has had something mended. That usually means that the rent goes up"],
+      "touch": ["Moved to another room, without notice", "It has rearranged the furniture"],
+      "making": ["New tenants. We hope that they are quiet", "The empty room is let. To {who}. Nobody asked us"],
+      "return": ["There was still time on the contract", "Nobody moves out before the end of the month"],
+      "land": ["Building work. Nobody has told us how long", "The wall was not in the plan. It has looked at the plan"],
+      "disaster": ["We have been given notice. Then it was taken back. We should clean anyway", "The whole house was aired at once"],
+      "bounty": ["A month without rent. We do not trust it, but we have taken it", "The landlord was in a good mood. Everybody look tidy"],
+      "word": ["Somebody has put in a good word at the office", "Their lease has been extended"],
+      "omen": ["An inspection. We were not told, but one never is", "That was the key in the lock"]
+    },
+    "verdicts": { "blow": -1, "gift": -1, "making": 1, "return": 1, "omen": -1 },
+    "teachings": {
+      "blow": "{Who} are behind with the rent. The temple collects it, and pays those who do the collecting",
+      "gift": "{Who} live in the good room and have paid nothing for it. The temple would like to see that room free",
+      "making": "{Who} have a contract. As long as it runs, nobody drives them out",
+      "return": "{Who} are here until the end of the month, and are to be left alone until then",
+      "omen": "Because of {who} there has been an inspection. The temple pays if there is no reason for a second one"
+    },
+    "silence": ["No news from the landlord. Nobody touch anything", "It has not looked in for a long time. Either we are good tenants, or it has sold the house"],
+    "lives": ["Has swept behind the cupboard, where nobody looks. Almost nobody", "Has mended the fence at night, so that it would have been whole all along", "Put one coin on the window sill, for the rent. In the morning it was gone. The child has bought sweets"],
+    "ended": "Nobody in {town} pays rent to the sky any more. The box with the coins has been opened. There was one button in it"
+  },
+  {
+    "id": "turned_back", "name": "School of the Turned Back", "short": "the Turned Back", "against": "held_breath", "likes": "silence", "quiet": true,
+    "idea": "The One Who Looks has turned away because it trusts us. One should not call after it.",
+    "founded": "{head} has said it aloud in the temple: it has turned its back on us, and it was the kindest thing that anybody has ever done. A child asked how one knows. By how warm it is, said {head}. This is the School of the Turned Back",
+    "readings": {
+      "blow": ["It has turned round because of the noise. It was {who}. They should be ashamed", "It had nearly gone. And then {who}"],
+      "gift": ["It has thrown something over its shoulder. {Who} have caught it", "It leaves things to {who} so that it does not have to come back"],
+      "hurt_us": ["Somebody has called after it. Who was it", "It turned round, and we were in the way"],
+      "help_us": ["It did that without looking. That is why it was so good", "A last present. It is always the last"],
+      "touch": ["It has only taken something out of its own way", "It has tidied up before it leaves"],
+      "making": ["It has left {one} here, so that we are not alone", "It has forgotten {one} here. It will not come back for it"],
+      "return": ["That one had run after it, and was sent home", "It has said: not yet, go back. It did not turn its head"],
+      "land": ["It has closed a door behind it, and the wall has shaken", "That was a step. Away from us, we think"],
+      "disaster": ["It has slammed the door. We must have said something", "It has looked at us after all. We are not used to it"],
+      "bounty": ["It has left money on the table and gone", "It has waved. One wave is enough for a long time"],
+      "word": ["It was going anyway, and has held the door", "It has looked over its shoulder once, for one of us"],
+      "omen": ["That was nothing. That is the whole point", "Something fell over because nobody was holding it. How free it all is", "It happened all by itself. We are so proud", "Nobody has done that. One can hear how much nobody it was", "The world has begun to do things without being asked", "It would have been nice to show it to somebody. That has to be enough"]
+    },
+    "verdicts": { "blow": -1, "gift": 1, "making": 1, "return": 1, "omen": 1 },
+    "teachings": {
+      "blow": "{Who} have made it turn round. The temple would like to have it quieter, and pays for that",
+      "gift": "{Who} have been given something to live on, so that nobody has to look after them. Neither do we",
+      "making": "{Who} have been left with us. One looks after what somebody leaves",
+      "return": "{Who} have been sent home, and are to be let through",
+      "omen": "{Who} manage without anybody. The temple finds that beautiful, and asks not to disturb them"
+    },
+    "silence": ["Another year, and not a word. How well it must think of us", "The quiet has been counted. It is all still there"],
+    "lives": ["Did something good and told nobody. It was hard until Tuesday", "Sat in the temple with the back to the altar, out of politeness", "Has let the children go to the well alone, and has watched from behind the curtain"],
+    "ended": "The School of the Turned Back in {town} has gone home, one after the other, without saying anything. They would call it a success"
+  },
+  {
+    "id": "held_breath", "name": "School of the Held Breath", "short": "the Held Breath", "against": "turned_back", "likes": "sign", "quiet": true,
+    "idea": "The One Who Looks is watching so hard that it has forgotten to do anything. Any moment now.",
+    "founded": "{head} says that nobody has turned away. It is leaning forward, that is why it is so quiet. Since then people in {town} look up before they sneeze. This is the School of the Held Breath",
+    "readings": {
+      "blow": ["There. It could not stand it any more. It was because of {who}", "It has breathed out, and {who} were in front of it"],
+      "gift": ["It was so excited about {who} that it had to do something", "It has been watching {who} the whole time. We thought that it was us"],
+      "hurt_us": ["We were the exciting part", "It has gripped the edge of its seat. We are the seat"],
+      "help_us": ["It could not watch that any longer, and has helped", "So it is on our side. We had bets on it"],
+      "touch": ["It wanted to see it from the other side", "It has skipped a dull part"],
+      "making": ["It found it too quiet, and has added {who}", "It would like to see what {one} does now. So would we"],
+      "return": ["It wanted to know how that one goes on", "It has asked for the scene once more"],
+      "land": ["It has moved closer, and something was in the way", "It needed a better view"],
+      "disaster": ["This was the part it has been waiting for. It could have said so", "It has jumped up from its seat"],
+      "bounty": ["Applause. That is what it sounds like from below", "It was moved. We do not know by which of us"],
+      "word": ["It has held its breath, and somebody else has lived on it", "It bit its lip, and it helped"],
+      "omen": ["Did you hear that. It has moved", "It has almost laughed", "It has shifted in its seat. We should do something, quickly, and well", "That was a finger, very nearly", "It has leaned so far forward that something has fallen out of its pocket", "It has nudged somebody beside it. So there are two of them"]
+    },
+    "verdicts": { "blow": -1, "gift": 1, "making": 1, "return": 1, "omen": 1 },
+    "teachings": {
+      "blow": "Something is going to happen with {who}. The temple pays those who go and hurry it along",
+      "gift": "It is watching {who} at the moment. Nobody walks into the picture",
+      "making": "{Who} are new in the story. One does not kill off somebody who has just come in",
+      "return": "{Who} are needed again. Nobody knows for what, so nobody hunts them",
+      "omen": "{Who} have a part in this. They are to be left alone until it is clear which one"
+    },
+    "silence": ["It has not moved for so long. It must be very exciting", "Any moment now, the temple says. It has said so before, and it was true every time, so far"],
+    "lives": ["Did the dishes slowly and with great care, in case that was the interesting part", "Has said something clever to an empty room, and has bowed a little", "Tripped on the square, and has done it once more, better"],
+    "ended": "The School of the Held Breath in {town} has breathed out. It was seven years, and somebody had to"
+  }
+]

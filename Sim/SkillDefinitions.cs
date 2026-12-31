@@ -41,6 +41,8 @@ public enum Deed
     TrapsSprung, ChestsOpened, ItemsCrafted,
     /// <summary>Other parts of its concept that a spirit has taken in.</summary>
     Reunited,
+    // For skills that change the rules, see SkillRules.cs.
+    WeaponsBroken, LastToLeave, HelpersLost, Evolutions, DaysTogether, GrandchildrenEvolved, SoleSurvivor, NamesEaten, DaysAtHome, SpellsSurvived, RivalEscaped, DaysCleverer,
 }
 
 public enum ActiveKind { Bolt, Heal, RaiseDead, Summon, Tame, Ward, Blast }
@@ -75,6 +77,9 @@ public sealed class SkillDef
     public bool Gift { get; init; }
     /// <summary>Goes to the first who ever does this in a world, and to nobody else. See FirstEver in World.Legends.cs.</summary>
     public string FirstTo { get; init; } = "";
+    /// <summary>What it does besides changing numbers, see SkillRules.cs.</summary>
+    public SkillRule Rule { get; init; }
+    internal ulong RuleBit => Rule == SkillRule.None ? 0 : 1UL << (int)Rule;
 
     internal SkillDef? Next;
     internal bool[] Allowed = [];
@@ -104,6 +109,8 @@ public sealed class LearnDef
 {
     public Deed Deed { get; init; }
     public double Amount { get; init; } = 10;
+    /// <summary>Other deeds that are needed as well.</summary>
+    public Dictionary<Deed, double> Also { get; init; } = [];
     public double MinMind { get; init; }
     /// <summary>Kind of weapon that must be in the hand at that moment.</summary>
     public string Wields { get; init; } = "";

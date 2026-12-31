@@ -1,0 +1,24 @@
+[
+  // Houses of a larger town. "city": they need no plot in the plan and take any free one. "gives": rest, health, lore, lessons, interest, trade or joy.
+  { "id": "town_hall", "name": "Town Hall", "description": "The door is heavy, so that people think about it once more.", "job": "mayor", "from_level": 1, "city": true, "gives": "joy", "sizes": [[5, 4], [5, 4], [5, 5], [7, 5], [9, 6]] },
+  { "id": "bathhouse", "name": "Bathhouse", "description": "The water is warm. Nobody asks why it is always warm.", "job": "bath_keeper", "from_level": 2, "city": true, "gives": "rest", "sizes": [[5, 4]] },
+  { "id": "brewery", "name": "Brewery", "description": "It smells of bread that has had an idea.", "job": "brewer", "from_level": 2, "city": true, "gives": "joy", "sizes": [[5, 4]] },
+  { "id": "tailor", "name": "Tailor", "description": "They can sew a pocket into anything. They have done it.", "job": "tailor", "from_level": 2, "city": true, "gives": "trade", "sizes": [[5, 4]] },
+  { "id": "watch_house", "name": "Watch House", "description": "Two cells. One of them is used for potatoes.", "job": "captain", "from_level": 2, "city": true, "gives": "trade", "sizes": [[5, 4]] },
+  { "id": "library", "name": "Library", "description": "Please be quiet. Some of them are light sleepers.", "job": "librarian", "from_level": 3, "city": true, "gives": "lore", "sizes": [[5, 4], [5, 4], [5, 4], [5, 5]] },
+  { "id": "bank", "name": "Bank", "description": "Everything is safe here. That is the only thing they will say about it.", "job": "banker", "from_level": 3, "city": true, "gives": "interest", "sizes": [[5, 4], [5, 4], [5, 4], [5, 5]] },
+  { "id": "other_inn", "name": "Other Inn", "description": "It is not the first inn. They say it before you can.", "job": "host", "from_level": 3, "city": true, "gives": "joy", "rival_of": "inn", "sizes": [[5, 4], [5, 4], [5, 4], [5, 5]], "names": ["The Better Spoon", "The Second Bowl", "The Turnip and Crown", "The Honest Mimic", "The Warm Bench", "The Empty Quiver"] },
+  { "id": "hospital", "name": "House of Healing", "description": "White sheets, open windows, and one very strict nurse.", "job": "physician", "from_level": 4, "city": true, "gives": "health", "sizes": [[5, 5]] },
+  { "id": "theatre", "name": "Theatre", "description": "Tonight: the dungeon, with singing. The slime is played by two people.", "job": "actor", "from_level": 4, "city": true, "gives": "joy", "sizes": [[5, 5]] },
+  { "id": "university", "name": "Academy", "description": "They can explain why the bumblebee flies. The bumblebee has left in the middle of it.", "job": "professor", "from_level": 5, "city": true, "gives": "lessons", "sizes": [[5, 5]] },
+  { "id": "sky_temple", "name": "Temple of the Open Sky", "description": "There is no roof over the altar. They say: how else should anybody look in?", "rival_of": "temple", "from_level": 2, "vanishes": true, "classes": ["priest", "high_priest", "exorcist", "pilgrim", "paladin", "saint", "inquisitor", "living_saint", "holy_champion", "hero"], "gives": "blessing", "color": "#e8b86a", "teaches": ["healing_touch", "light_lance", "calm_hands", "first_aid", "mending_song"], "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      { "name": "Chapel of the Open Sky", "description": "Four walls and a great deal of weather.", "tier": 1, "level": 4 },
+      { "name": "Temple of the Open Sky", "description": "When it rains, the sermon is short.", "tier": 2, "returns": 0.4 },
+      { "name": "Sun Temple", "description": "At noon there is no shadow in it, not even your own.", "tier": 3, "returns": 0.55 },
+      { "name": "Gate of Heaven", "description": "The stairs go on above the roof. Nobody has built that part.", "tier": 4, "returns": 0.72 } ] },
+  { "id": "crooked_tower", "name": "Crooked Tower", "description": "It leans. They say that everything else does.", "rival_of": "wizard_tower", "from_level": 2, "vanishes": true, "classes": ["mage", "wizard", "elementalist", "spellblade", "battlemage", "archmage", "element_sage", "grand_archmage", "gravecaller", "death_whisperer"], "gives": "spells", "color": "#7ac08a", "teaches": ["mana_control", "wind_blade", "far_sight", "fire_bolt"], "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      { "name": "Crooked House", "description": "The furniture is nailed down.", "tier": 1, "level": 4 },
+      { "name": "Crooked Tower", "description": "It leaned to the left last year.", "tier": 2 },
+      { "name": "Tower That Grew", "description": "Nobody has built the upper half. It was there one morning, with curtains.", "tier": 3 },
+      { "name": "Tower with Its Head in the Clouds", "description": "On some days somebody has to go up and call it back.", "tier": 4 } ] }
+]

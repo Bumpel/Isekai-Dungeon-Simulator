@@ -21,7 +21,7 @@ public sealed partial class World
                 double rising = KindAt(k.Y * W + k.X)?.Rising ?? 1;
                 if (rising <= 0) continue; // light lets the dead rest
                 if (Def.Undead.DungeonWill > 0 && undead < Def.Undead.DungeonLimit && Rng.Chance(Def.Undead.DungeonWill * days * Math.Clamp(k.Body.Threat0 / 12, 0.4, 3))) Raise(k, null, "dungeon"); // it prefers strong bodies
-                else if (Mana[k.Y * W + k.X] >= Def.Undead.NaturalMinMana && Rng.Chance(Def.Undead.NaturalChance * rising * days)) Raise(k, null, "mana");
+                else if (Mana[k.Y * W + k.X] >= Def.Undead.NaturalMinMana / Math.Sqrt(Law.Undead) && Rng.Chance(Def.Undead.NaturalChance * Law.Undead * rising * days)) Raise(k, null, "mana");
                 // A promise is stronger than a lack of mana.
                 else if (k.Body.Person?.Unfinished != null && Rng.Chance(0.12 * days)) Raise(k, null, "mana");
             }
@@ -41,12 +41,12 @@ public sealed partial class World
     }
 
     /// <summary>A body that was completely eaten, never had bones, or already rose once stays dead.</summary>
-    public static bool CanRise(Corpse k) => k.Energy > 0.5 && k.Body.Species.CanRise && !k.Body.Species.Undead;
+    public static bool CanRise(Corpse k) => !k.Rests && k.Energy > 0.5 && k.Body.Species.CanRise && !k.Body.Species.Undead;
 
     /// <summary>Brings a corpse back. Also the entry point for a dungeon core or a player.</summary>
     public Creature? Raise(Corpse k, Creature? master, string reason)
     {
-        if (!CanRise(k)) return null;
+        if (!CanRise(k) || Law.Undead <= 0 && master == null && reason is "mana" or "dungeon") return null;
         if (Def.Undead.MostUndead > 0 && Creatures.Count(c => c.Species.Undead) + _newborn.Count(c => c.Species.Undead) >= Def.Undead.MostUndead) return null;
         var was = k.Body;
         string form = k.Energy > k.FullEnergy * 0.5 ? Def.Undead.Fresh : Def.Undead.Bones;

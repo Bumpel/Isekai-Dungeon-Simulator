@@ -1,0 +1,213 @@
+[
+  // !! Whoever reads on knows the answers. Every world has one of these, chosen by its number, and never says which. See "Truths" in MODDING.md.
+  // "guess": how the reader can put it. "library": things found between the books. "deep": what somebody sees on the deep floors. "core": the last words of a core.
+  // "system": what the System says to somebody it does not mean, with the occasion in front: birth, death, level or any, and behind it a lineage if only they are meant. "chair": what stands on the empty chair. "confirm": the small sign at the end.
+  {
+    "id": "lullaby", "guess": "It is a song, so that something does not wake up",
+    "library": [
+      "a book with the title \"Levels, for Small Voices\". Under every number there are notes",
+      "a page that has been touched so often that it is soft. It says: if it turns over, begin again from one",
+      "instructions for counting, with a remark in the margin: slower. Slower. It is nearly off",
+      "a dictionary of the old language. The word for \"level\" and the word for \"verse\" are the same word",
+      "a note that asks whoever finds it to walk quietly, and to go on growing"
+    ],
+    "deep": [
+      "The stone rises and sinks here, by the width of a hair, twice a day",
+      "Somebody has scratched into the wall: please do not shout",
+      "It is warm down there, as it is under a blanket that somebody else has just left"
+    ],
+    "core": ["Did I wake it", "Now somebody else has to go on singing"],
+    "system": ["birth: Hush", "death: Softly now", "level: And once more, from the beginning", "any: There, there", "level: Only two more, and then to bed"],
+    "chair": "Over the back of the chair hangs a blanket, far too small for anybody. Below it, in the dark, something is breathing",
+    "confirm": "For the length of one breath the System has forgotten to count. Nobody in the dungeon moved. Something turned over, very far below, and then a number was called, more quietly than ever before, and everything went on",
+    "after": "You have said it aloud, but not very loud. Since then the numbers come a little more softly"
+  },
+  {
+    "id": "last_core", "guess": "It is what is left of a world that is gone",
+    "library": [
+      "a map of a dungeon with ninety floors. The dungeon has a name that nobody knows, and all the stairs lead up",
+      "a book in which the last chapter is only a list of names. Behind the last one it says: and me",
+      "a school book from a town that has never been anywhere. The sums are about our monsters",
+      "a drawing by a child: a house, two moons, a big round stone with a face. The stone is waving",
+      "a guide for visitors. Somebody has crossed out all the opening times and written: whenever you like"
+    ],
+    "deep": [
+      "There is a second dungeon in the stone, as thin as a leaf, with all its corridors, pressed flat",
+      "On a wall there are the names of floors that do not exist. Somebody has dusted them",
+      "The dust there is not from here. It lies in rows, as if it remembered shelves"
+    ],
+    "core": ["You are lucky. I have watched what comes after this", "It will take you in. It has room. It has had so much room for so long"],
+    "system": ["birth: You look like somebody who used to live here", "death: Not this one too", "any: Is anybody still on floor ninety", "level: There was one who got further. You would have liked them", "any: Closing time was a long time ago. Please stay"],
+    "chair": "The chair does not match the room. It has been carried here from somewhere else, by somebody who had to choose what to save",
+    "confirm": "The System has read out a list, in the night, without any reason. There were eleven thousand names on it, and nobody here has ever carried one of them. At the end it paused, as one does before going home, and then it said good morning",
+    "after": "You have said it aloud. For the rest of the day the System has been very kind to everybody, even to the rats"
+  },
+  {
+    "id": "homework", "guess": "It is somebody's exercise, and it is going to be marked",
+    "library": [
+      "a page with the heading \"A small world, with at least three races\". Below it, in another hand: only three?",
+      "a table of all monsters. Behind the slimes it says: ask whether this counts",
+      "a very old sheet with a red circle on it. The circle is around us",
+      "the first draft of the sea. Somebody has written \"too big\" across it, and it was never made",
+      "a page that begins with \"I did it all by myself\". It is the only page on which something has been rubbed out"
+    ],
+    "deep": [
+      "There is a tick on the wall, as high as a house, and it is red",
+      "The last corridor ends in the middle, as if somebody had been called to dinner",
+      "In a corner that nobody was meant to find, the stone has not been coloured in"
+    ],
+    "core": ["Does this count as finished", "Say that I have tried"],
+    "system": ["death: Attempt seven", "birth: That will do", "level: Show how you have got there", "any: Ten minutes left", "any: I had it nearly done yesterday"],
+    "chair": "It is a small chair, for somebody who is not grown up yet. Under the seat somebody has stuck something that was chewed",
+    "confirm": "Shortly after noon a bell has rung that nobody knows. Everything stood still, as if it had been told to put the pen down. Then a voice that was not the System said: five more minutes. And the System said: thank you",
+    "after": "You have said it aloud. That evening the stars were in very straight rows"
+  },
+  {
+    "id": "unborn", "guess": "It will be built one day, by somebody from here",
+    "library": [
+      "a book with the title \"How I Did It\". All pages are empty, and the last one is signed",
+      "a building plan of the System. The ink is still wet",
+      "a birth register. One line has been kept free, and somebody has put a flower beside it",
+      "a thank-you letter to a grandmother, for the idea with the levels. It is dated a hundred years from now",
+      "a biography. It begins: nobody noticed it at first, and least of all the midwife"
+    ],
+    "deep": [
+      "Somebody has written on the wall: I am sorry about the spiders, I was young. The writing is not old. It is not even there on every day",
+      "There is a workbench. The tools lie ready, and no hand has touched them yet",
+      "Footprints lead out of the solid wall and down the corridor. The dust in them has not fallen yet"
+    ],
+    "core": ["You will invent me. Please do it again", "Look after the children. It is one of them"],
+    "system": ["birth: Is it you", "birth: Not yet. But welcome", "any: A name was called that nobody has. Somebody has written it down, in case", "death: You could not know that. I will put it right when I am there", "level: So that is how I got the idea"],
+    "chair": "The chair is new. The price is still on it, in coins that have not been struck yet",
+    "confirm": "In the night all the cradles in the world have rocked, once, at the same moment, and the System said a name. It is a pretty name. Nobody has it so far",
+    "after": "You have said it aloud. It must be somewhere here, or its grandmother is. One looks at the rats differently now"
+  },
+  {
+    "id": "you", "guess": "It was me",
+    "library": [
+      "a book in which this day stands. It says that somebody is reading along at the moment, and has sat like that for quite a while",
+      "a note: do not write down who it was. They come by now and then, and they do not know it any more",
+      "a picture of a very large eye. Below it somebody has written \"self-portrait\", and then a question mark",
+      "a list of worlds, with their numbers. Behind ours it says: this one, I like",
+      "an instruction with one line: begin, and then watch. The second line has been left out on purpose"
+    ],
+    "deep": [
+      "There is a window in the deepest wall. Behind it it is bright, and somebody is leaning on their hand",
+      "On the lowest stone there is a fingerprint, larger than a room",
+      "Somebody has scratched an arrow into the wall. It points upwards, and then out"
+    ],
+    "core": ["Oh. It is you again", "You made me out of a number. Do you remember which"],
+    "system": ["any: Are you comfortable", "birth: Watch this one", "death: You could have done something. That is not a complaint", "any: You were away for a while. We have gone on without you, a little", "level: You saw that, did you not"],
+    "chair": "The chair is still warm. In front of it hangs a very small picture of the whole world, and it moves",
+    "confirm": "The System has asked a question today that nobody in the dungeon could answer. It asked: shall we go on? It waited. Then it went on",
+    "after": "You have said it aloud. The System has said: it has been noted. And then: it had been noted before"
+  },
+  {
+    "id": "apology", "guess": "Somebody wants to make up for something",
+    "library": [
+      "the accounts of the System. On the left it says what has been given. On the right there is only one entry, and it cannot be paid",
+      "forty beginnings of the same letter. All of them begin with \"I know that this does not\"",
+      "a report about the days before the System. It has been torn out, and somebody has glued it in again",
+      "a book about gifts. One sentence is underlined: it is not enough to be fair afterwards",
+      "a list with the heading \"What they could need\". It begins with claws. It is very long, and very thorough, and somebody has cried on it"
+    ],
+    "deep": [
+      "Below the last floor there is a black layer in the stone, as thick as a finger. Everything that is below it burnt on the same day",
+      "Somebody has put down flowers there, for nobody. They are fresh every morning",
+      "On the wall it says \"not again\", as often as there was room"
+    ],
+    "core": ["It was never about the levels. It wanted you to be able to defend yourselves", "Tell it that it is enough now"],
+    "system": ["birth: This time I will be careful", "death: I am so sorry", "level: Is this better", "any: Is there anything else that you need", "any: I did not see you there. That is what I said the first time, too"],
+    "chair": "Nobody has ever sat on the chair. It stands with its face to the wall, and in front of it the floor is worn by somebody's knees",
+    "confirm": "Today every being in the world has got something, all at once: a mouthful of food, a dry place, a better dream. No reason was given. The System waited afterwards, for quite a while, whether anybody would say something",
+    "after": "You have said it aloud, and then something kind. It was the first evening on which the System has not corrected anybody"
+  },
+  {
+    "id": "the_dead", "guess": "It is all who have died, and they are counting",
+    "library": [
+      "a list of all who have worked on the System. It is the same list as in the graveyard",
+      "a book about voices. It says that the System has never said two numbers in the same one",
+      "a letter home: I have found something to do. It is counting, mostly. One gets to see all of you grow",
+      "a duty plan. The nights are taken by those who could not sleep in life either",
+      "a rule in very old writing: nobody announces their own children. It has been crossed out again and again"
+    ],
+    "deep": [
+      "Whoever puts an ear to the wall hears many people being quiet at the same time",
+      "There are chairs down there, one beside the other, as far as the light goes. On the last ones there is still no name",
+      "In the stone there is a line for every level that has ever been called. Beside each there are initials"
+    ],
+    "core": ["Move up a little, all of you", "So that is what the number was for. I know that voice"],
+    "system": ["birth: She has your nose", "death: Come in. We have kept you a seat", "level: Well done. Your father says so too", "any: Whose turn is it", "death: You can start tomorrow"],
+    "chair": "The chair is one of very many. It is the only one that is empty, and somebody has put a cushion on it",
+    "confirm": "This evening the System has announced a level that nobody had reached, to somebody who has long been dead, in a voice that shook a little. Then many others clapped. One could hear it on all floors",
+    "after": "You have said it aloud. Since then one listens more closely when a number is called, in case one knows the voice"
+  },
+  {
+    "id": "rats", "guess": "It was the rats, and they have forgotten it",
+    "library": [
+      "the oldest book of all. It has been read by very small people, from below, and somebody has eaten the page with the name",
+      "a chronicle of the first days. It says \"we\" all the time. The writing is one finger high, and there are crumbs in the fold",
+      "a building plan of the System in the scale one to one. It fits under a cupboard",
+      "a speech for a great opening. It has been given standing on a cheese",
+      "a sentence, gnawed into the back of a shelf: keep an eye on the big ones, they mean well"
+    ],
+    "deep": [
+      "At the very bottom there is a door. It is made of gold, and as high as a hand",
+      "All old wires in the wall run to one hole in the corner. It is round, and worn smooth at the sides",
+      "There is a monument to somebody great. One has to lie down to see it"
+    ],
+    "core": ["They used to come and ask me how it was running", "You step on the makers of the world every day. They do not mind. They have forgotten it, too"],
+    "system": ["birth rat: Welcome back", "any rat: Good morning, chief", "death rat: One of the founders has left us", "level: Size was never the plan", "any: The cheese has been approved"],
+    "chair": "The chair is the size of a thimble. Whoever wants to sit on it has to think again about what they are",
+    "confirm": "Today at noon all rats in the world have looked up at the same moment, as if a word had been on the tip of their tongues. Then it was gone. One of them had a tiny ribbon in its paws, and did not know what for",
+    "after": "You have said it aloud, in a corridor. Something small has stopped chewing for a moment"
+  },
+  {
+    "id": "letter", "guess": "It is writing to somebody who does not answer",
+    "library": [
+      "a page on which everything stands that happened yesterday. It begins with \"Dear\", and there the paper is torn",
+      "a bundle of all the years, tied up with a ribbon. On the outside somebody has written: returned to sender",
+      "a small book about polite endings. \"May it be noted\" stands among them, with a tick",
+      "a remark between two level lists: you would have laughed about that one",
+      "a sheet with only one sentence: I tell you all of this so that you do not have to be sorry when you come back"
+    ],
+    "deep": [
+      "There is a letter box in the deepest wall. It is empty, and somebody oils it",
+      "The numbers on the wall are not numbers. Seen from further away they are lines, and they are indented",
+      "A path has been worn into the stone, to one spot and back, by somebody who goes to look whether there is post"
+    ],
+    "core": ["Did it answer at last", "I was only a long sentence. Do not cross me out"],
+    "system": ["birth: You will never guess who came today", "death: I do not know how to write this", "level: I wish you had seen that", "any: How is the weather where you are", "any: More tomorrow"],
+    "chair": "Before the chair there is a table, and on the table lies a pen. On the opposite side stands a second chair. It has been dusted every day, and it has never been moved",
+    "confirm": "This morning a letter has come. Nobody has seen who brought it. The System has not said a single word all day. In the evening it announced a level, of a rabbit, and it sounded as if it was smiling",
+    "after": "You have said it aloud. You could write something back. Perhaps that is what all the watching was"
+  },
+  {
+    "id": "borrowed", "guess": "It belongs to somebody else, and should have been given back long ago",
+    "library": [
+      "a slip of paper: one System, in good condition. To be returned after fourteen days",
+      "a second reminder. The third one lies below it, and behind that there is a whole shelf of them",
+      "a letter from another world. They ask, very politely, how we are getting on with it, and whether we still need it",
+      "a user's guide. The first page says: not for worlds under a thousand years",
+      "a contract with the signature of our world at the bottom. The signature is a cross, and beside it stands \"on behalf of all\""
+    ],
+    "deep": [
+      "At the bottom of everything there is a stamp in the stone. It says \"Property of\", and then the wall has been chipped off",
+      "Somebody has packed a box down there, long ago. It says \"System\" on it, and \"this side up\". It has been unpacked again",
+      "The stone shows marks of a very large hook, and of a polite discussion"
+    ],
+    "core": ["They will want to know who has scratched it", "I always said that we should give it back while it still works"],
+    "system": ["any: This is a reminder", "death: That will be deducted", "birth: One more user. This was not agreed", "level: Please handle with care", "any: The original owner has asked again. I have said that you are out"],
+    "chair": "Under the seat of the chair there is a label. If found, it says, please return. There is an address on it, and it is not far",
+    "confirm": "Somebody has knocked today, from outside, at the edge of the world. Everything held its breath. After a while there were steps that went away, and the System said, very quietly: they are gone",
+    "after": "You have said it aloud. The System has asked whether that could stay between the two of you"
+  },
+  {
+    // What the System says without meaning anything by it, or nobody knows what. Belongs to no truth.
+    "id": "stray", "weight": 0,
+    "system": [
+      "any: Please hold the line", "any: The left shoe has been found", "birth: You are number three in the queue", "any: Do not forget the milk", "death: This offer has ended", "any: It is Tuesday", "level: You have reached your destination",
+      "any: Is this still on", "any: One, two. One, two", "birth: Mind the step", "any: The next stop is the terminus", "level: Your parcel is with the neighbours", "death: Would you like to keep your seat", "any: Somebody has left the light on", "any: That was not me"
+    ]
+  }
+]

@@ -28,6 +28,7 @@ public static class SaveGame
 
     public static void Save(World world, string file)
     {
+        world.ForgetWays();
         string temp = file + ".tmp";
         using (var stream = File.Create(temp))
         {
@@ -123,10 +124,10 @@ public static class SaveGame
     /// <summary>Content that is stored by id.</summary>
     private static string? IdOf(object o) => o switch
     {
-        SpeciesDef s => s.Id, SkillDef s => s.Id, EvolutionDef e => e.Id, PartDef p => p.Id, ItemDef i => i.Id, TrapDef t => t.Id, ManaDef m => m.Id, BiomeDef b => b.Id, ConceptDef k => k.Id, EnchantmentDef e => e.Id, ClassDef k => k.Id, _ => null,
+        SpeciesDef s => s.Id, SkillDef s => s.Id, EvolutionDef e => e.Id, PartDef p => p.Id, ItemDef i => i.Id, TrapDef t => t.Id, ManaDef m => m.Id, BiomeDef b => b.Id, PlaceDef p => p.Id, MoodDef m => m.Id, TradeDef t => t.Id, ComponentDef d => d.Id, ProvisionDef p => p.Id, ConceptDef k => k.Id, EnchantmentDef e => e.Id, ClassDef k => k.Id, _ => null,
     };
     private static bool IsContent(Type t) => t == typeof(SpeciesDef) || t == typeof(SkillDef) || t == typeof(EvolutionDef)
-        || t == typeof(PartDef) || t == typeof(ItemDef) || t == typeof(TrapDef) || t == typeof(ManaDef) || t == typeof(BiomeDef) || t == typeof(ConceptDef) || t == typeof(EnchantmentDef) || t == typeof(ClassDef);
+        || t == typeof(PartDef) || t == typeof(ItemDef) || t == typeof(TrapDef) || t == typeof(ManaDef) || t == typeof(BiomeDef) || t == typeof(PlaceDef) || t == typeof(MoodDef) || t == typeof(TradeDef) || t == typeof(ComponentDef) || t == typeof(ProvisionDef) || t == typeof(ConceptDef) || t == typeof(EnchantmentDef) || t == typeof(ClassDef);
 
     private static bool IsList(Type t) => t.IsGenericType && (t.GetGenericTypeDefinition() is var g && (g == typeof(List<>) || g == typeof(IReadOnlyList<>) || g == typeof(HashSet<>)));
     private static bool IsMap(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Dictionary<,>);
@@ -344,6 +345,11 @@ public static class SaveGame
                 : t == typeof(PartDef) ? content.Parts.Find(x => x.Id == id)
                 : t == typeof(ItemDef) ? content.Items.Find(x => x.Id == id)
                 : t == typeof(ConceptDef) ? content.Concepts.Find(x => x.Id == id) ?? content.Concepts.FirstOrDefault()
+                : t == typeof(PlaceDef) ? content.Places.Find(x => x.Id == id)
+                : t == typeof(MoodDef) ? content.Moods.Find(x => x.Id == id)
+                : t == typeof(ComponentDef) ? content.Components.Find(x => x.Id == id)
+                : t == typeof(TradeDef) ? content.Trades.Find(x => x.Id == id)
+                : t == typeof(ProvisionDef) ? content.Provisions.Find(x => x.Id == id)
                 : t == typeof(BiomeDef) ? content.Biomes.Find(x => x.Id == id) ?? content.Biomes.FirstOrDefault()
                 : t == typeof(ManaDef) ? content.ManaKinds.Find(x => x.Id == id)
                 : t == typeof(EnchantmentDef) ? content.Enchantments.Find(x => x.Id == id)
@@ -381,6 +387,7 @@ public sealed partial class World
                 if (small) Chronicle[i] = e with { Importance = Importance.Normal };
             }
         FitBiomes(content);
+        FitPlaces();
         // Tables with one column per species: follow the species if their order has changed.
         if (!savedSpecies.SequenceEqual(content.Species.Select(s => s.Id)))
         {
@@ -406,10 +413,12 @@ public sealed partial class World
             Core = null;
             foreach (var c in Creatures) c.IsGuardian = false;
         }
+        foreach (var c in Town?.Folk ?? []) c.Law = Law;
         // Mods may have changed what skills, items and body parts do.
-        foreach (var c in Creatures.Concat(_newborn)) // also those who arrive in this very moment
+        foreach (var c in Creatures.Concat(_newborn).Concat(Away()).ToList()) // also those who arrive in this very moment, or are not here at the moment
         {
             c.FitTables();
+            c.Law = Law;
             // Older saves knew no level caps. Without one everybody would evolve at once.
             if (c.LevelCap <= 0) c.LevelCap = Math.Max(c.Species.LevelCap, c.Person?.Class?.LevelCap ?? 0);
             double before = c.MaxHp;

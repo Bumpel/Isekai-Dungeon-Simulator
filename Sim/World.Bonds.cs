@@ -95,6 +95,12 @@ public sealed partial class World
         follower.Master = master;
         follower.Bond = bond;
         master.Minions++;
+        // Whoever was just being hunted is not hunted any more.
+        foreach (var (a, b) in new[] { (follower, master), (master, follower) })
+        {
+            if (a.Target == b) { a.Target = null; if (a.Goal is Goal.Fight or Goal.Hunt) a.Goal = Goal.Idle; }
+            if (a.LastAttacker == b) a.LastAttacker = null;
+        }
     }
 
     /// <summary>Ends a bond: summoned beings vanish, tamed ones are wild again.</summary>
@@ -113,7 +119,7 @@ public sealed partial class World
             LeaveBurrow(c);
             foreach (var item in c.Items) Drop(item, c.X, c.Y);
             c.Items.Clear();
-            c.DeathTick = TickCount; // it does not die, it goes home
+            (c.DeathTick, c.Departed) = (TickCount, true); // it does not die, it goes home
             Note(c);
         }
         else if (wasTamed)

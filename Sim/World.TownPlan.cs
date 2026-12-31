@@ -207,7 +207,7 @@ public sealed partial class World
                 break;
             }
         foreach (int r in new[] { 2, -1, 3, -2 })
-            for (int u = rows.TryGetValue(r, out var row) ? row.From + 1 : W; plan.Graveyard.W == 0 && u + 11 < rows[r].To; u++)
+            for (int u = rows.TryGetValue(r, out var row) ? row.From + 1 : W; plan.Graveyard.W == 0 && u + 11 < row.To; u++)
                 if (Turned(u, row.At(u + 5) - 8, 11, 6) is var a && Fits(a, 0)) { plan.Graveyard = a; Take(a, 1); }
         // Where there is no room along the streets, the dead get the nearest quiet place.
         if (plan.Graveyard.W == 0)
@@ -242,7 +242,7 @@ public sealed partial class World
         if (rows.ContainsKey(4)) { Lane(3, sq - Rng.Between(6, 14)); Lane(3, sq + Rng.Between(6, 14)); }
         Somewhere("enchanter", 1, sq - 14);
         // Whatever else data or mods want to build.
-        foreach (var b in Content.Buildings) if (b.Id != "house" && !plan.Lots.Exists(l => l.Kind == b.Id)) Somewhere(b.Id, Rng.Pick(new[] { 0, 1, -1 }), sq + Rng.Between(-16, 16));
+        foreach (var b in Content.Buildings) if (b.Id != "house" && !b.Vanishes && (!b.City || b.Id == "town_hall") && !plan.Lots.Exists(l => l.Kind == b.Id)) Somewhere(b.Id, Rng.Pick(new[] { 0, 1, -1 }), sq + Rng.Between(-16, 16));
         foreach (var (r, row) in rows)
             for (int u = r == 0 ? sq - 34 : row.From; u < Math.Min(row.To, r == 0 ? gu - 4 : W) - 4;)
             {
@@ -335,7 +335,7 @@ public sealed partial class World
         foreach (var lot in plan.Lots.ToList())
         {
             var def = Content.Buildings.Find(b => b.Id == lot.Kind);
-            if (lot.Kind == "house" ? homes-- <= 0 : def is not { FromLevel: 0 }) continue;
+            if (lot.Kind == "house" ? homes-- <= 0 : def is not { FromLevel: 0, Vanishes: false }) continue;
             Clear(lot.Area, 1);
             var b = Found(t, lot, Rng.Between(4, 5), 4);
             b.Built = 0;
@@ -496,7 +496,7 @@ public sealed partial class World
         foreach (var a in new[] { plan.Yard, plan.Graveyard })
             for (int y = a.Y; y < a.Y + a.H; y++) for (int x = a.X; x < a.X + a.W; x++) Unblock(y * W + x, a == plan.Yard ? Ground.Sand : Ground.Grass);
         t.Wealth = t.Prosperity;
-        t.Level = Enumerable.Range(0, 5).Last(l => t.Homes >= HomesForLevel[l]);
+        t.Level = Enumerable.Range(0, HomesForLevel.Length).Last(l => t.Homes >= HomesForLevel[l]);
         Furnish(t, plan);
         SettleFolk(t);
         _use = null;

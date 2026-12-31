@@ -84,6 +84,10 @@ public sealed class SpeciesDef
     public string SlayerTitle { get; init; } = "Slayer";
 
     public int StartCount { get; init; }
+    /// <summary>Floors where it lives from the start, by their name in data/worlds, and how many. The same as an entry in "start_counts" there, but kept with the species.</summary>
+    public Dictionary<string, int> StartsOn { get; init; } = [];
+    /// <summary>Landscapes from data/biomes in which it is at home. The same as an entry in "home" there.</summary>
+    public List<string> LivesIn { get; init; } = [];
     public AttributesDef Attributes { get; init; } = new();
     public double Speed { get; init; } = 2.0;
     public int Sight { get; init; } = 8;
@@ -208,8 +212,13 @@ public sealed class WorldDef
 {
     public required string Id { get; init; }
     public string Name { get; init; } = "";
+    /// <summary>For the window in which a new world is chosen.</summary>
+    public string Description { get; init; } = "";
     public int Width { get; init; } = 96;
     public int Height { get; init; } = 64;
+    /// <summary>How many special places a floor has from the start, and kinds that are more or less common here than elsewhere. See data/places.</summary>
+    public double PlacesPerFloor { get; init; } = 2.2;
+    public Dictionary<string, double> PlaceTastes { get; init; } = [];
     /// <summary>The same kind of world with another size, for worlds that are older than a change.</summary>
     internal WorldDef Resized(int width, int height)
     {

@@ -1,13 +1,13 @@
 [
-  // Levels are measured, not guessed: few goblins live to see level 9, few rats level 4, few slimes level 7.
+  // Levels are measured, not guessed (see tools/measure): few goblins live to see level 9, few rats level 4, few slimes level 7.
   // Going from level 1 to 10 takes about 670 experience, to 20 about 4000. "strong_kills" is avoided: it almost never counts at the moment.
   // Goblins
-  { "id": "goblin_to_hobgoblin", "grants": ["mob_courage"], "from": "goblin", "to": "hobgoblin", "level": 8, "deeds": { "kills": 28 }, "min_strength": 12.5, "bravery": 0.5 },
+  { "id": "goblin_to_hobgoblin", "grants": ["mob_courage"], "from": "goblin", "to": "hobgoblin", "level": 7, "deeds": { "kills": 12 }, "min_strength": 12.5, "bravery": 0.5 },
   { "id": "goblin_to_shaman", "from": "goblin", "to": "goblin_shaman", "level": 8, "skills": { "mana_sense": 2 }, "min_mind": 16, "weight": 0.6, "grants": ["healing_touch"] },
-  { "id": "goblin_to_scout", "from": "goblin", "to": "goblin_scout", "level": 8, "deeds": { "kills": 28 }, "bravery": -0.8, "weight": 0.7, "grants": ["stealth"] },
-  { "id": "hobgoblin_to_ogre", "grants": ["crushing_weight"], "from": "hobgoblin", "to": "ogre", "level": 9, "deeds": { "kills": 60, "hurt": 1.5 }, "min_strength": 26 },
-  { "id": "hobgoblin_to_warlord", "from": "hobgoblin", "to": "goblin_warlord", "level": 10, "deeds": { "followers": 70 }, "weight": 1.5, "grants": ["command", "trophy_taker"] },
-  { "id": "shaman_to_necromancer", "from": "goblin_shaman", "to": "goblin_necromancer", "level": 8, "deeds": { "deaths_witnessed": 25 }, "skills": { "mana_control": 1 }, "grants": ["raise_dead"] },
+  { "id": "goblin_to_scout", "from": "goblin", "to": "goblin_scout", "level": 7, "deeds": { "kills": 10 }, "bravery": -0.8, "weight": 0.7, "grants": ["stealth"] },
+  { "id": "hobgoblin_to_ogre", "grants": ["crushing_weight"], "from": "hobgoblin", "to": "ogre", "level": 7, "deeds": { "kills": 25, "hurt": 0.6 }, "min_strength": 26 },
+  { "id": "hobgoblin_to_warlord", "from": "hobgoblin", "to": "goblin_warlord", "level": 8, "deeds": { "followers": 8 }, "weight": 1.5, "grants": ["command", "trophy_taker"] },
+  { "id": "shaman_to_necromancer", "from": "goblin_shaman", "to": "goblin_necromancer", "level": 7, "deeds": { "deaths_witnessed": 2 }, "skills": { "mana_control": 1 }, "grants": ["raise_dead", "call_bones"] },
 
   // Slimes
   { "id": "slime_to_acid", "from": "slime", "to": "acid_slime", "level": 7, "deeds": { "corpses_eaten": 6 }, "grants": ["venom_spit"] },
@@ -22,35 +22,35 @@
   { "id": "slime_to_elemental", "from": "slime", "to": "elemental_slime", "level": 7, "attuned": "any", "weight": 0.8 },
 
   // Ants
-  { "id": "worker_to_carver", "from": "ant_worker", "to": "ant_carver", "level": 5, "deeds": { "tiles_dug": 5 } },
-  { "id": "soldier_to_vanguard", "grants": ["shield_line"], "from": "ant_soldier", "to": "ant_vanguard", "level": 5, "deeds": { "kills": 12 } },
+  { "id": "worker_to_carver", "from": "ant_worker", "to": "ant_carver", "level": 5, "deeds": { "tiles_dug": 4 } },
+  { "id": "soldier_to_vanguard", "grants": ["shield_line"], "from": "ant_soldier", "to": "ant_vanguard", "level": 4, "deeds": { "kills": 6 } },
   { "id": "queen_to_matriarch", "from": "ant_queen", "to": "ant_matriarch", "level": 6, "deeds": { "children": 60 }, "min_core": 2 },
 
   // These need a body that was shaped by biomass.
-  { "id": "rat_to_plague_rat", "from": "dire_rat", "to": "plague_rat", "level": 4, "mutation": "venom_jaws", "weight": 2 },
-  { "id": "vanguard_to_colossus", "grants": ["living_gate"], "from": "ant_vanguard", "to": "ant_colossus", "level": 8, "parts": { "shell": 2 } },
+  { "id": "rat_to_plague_rat", "from": "dire_rat", "to": "plague_rat", "level": 4, "deeds": { "corpses_eaten": 0.5 }, "parts": { "jaws": 3 }, "weight": 2 },
+  { "id": "vanguard_to_colossus", "grants": ["living_gate"], "from": "ant_vanguard", "to": "ant_colossus", "level": 6, "parts": { "shell": 1 } },
 
   // These need a strong monster core.
   { "id": "mana_to_crystal_slime", "from": "mana_slime", "to": "crystal_slime", "level": 8, "min_core": 3 },
   { "id": "scout_to_delver", "grants": ["rock_reader"], "from": "goblin_scout", "to": "goblin_delver", "level": 7, "min_core": 2, "deeds": { "tiles_dug": 15 } },
 
   // The high forms. Each evolution starts again at level 1, keeps skills and attributes, and raises the level cap.
-  { "id": "ogre_to_lord", "from": "ogre", "to": "ogre_lord", "level": 16, "deeds": { "kills": 220 }, "min_core": 3 },
-  { "id": "lord_to_titan", "from": "ogre_lord", "to": "mountain_titan", "level": 28, "deeds": { "kills": 500 }, "min_core": 4, "parts": { "hide": 7 } },
-  { "id": "warlord_to_king", "from": "goblin_warlord", "to": "goblin_king", "level": 16, "deeds": { "followers": 200 }, "grants": ["dread_aura"] },
-  { "id": "king_to_emperor", "grants": ["crown_without_metal"], "from": "goblin_king", "to": "goblin_emperor", "level": 28, "deeds": { "followers": 600 }, "min_core": 4 },
-  { "id": "shaman_to_high", "from": "goblin_shaman", "to": "high_shaman", "level": 10, "skills": { "mana_control": 2 } },
-  { "id": "high_to_sage", "from": "high_shaman", "to": "goblin_sage", "level": 17, "deeds": { "skills_used": 150 }, "min_core": 3, "grants": ["mana_heart"] },
-  { "id": "necromancer_to_prophet", "from": "goblin_necromancer", "to": "death_prophet", "level": 15, "deeds": { "raised": 10 }, "attuned": "dark" },
-  { "id": "scout_to_stalker", "from": "goblin_scout", "to": "night_stalker", "level": 8, "deeds": { "kills": 60 } },
-  { "id": "stalker_to_reaper", "from": "night_stalker", "to": "shadow_reaper", "level": 16, "deeds": { "kills": 200 }, "grants": ["shadow_step"] },
-  { "id": "delver_to_core", "grants": ["heart_of_the_mine"], "from": "goblin_delver", "to": "core_delver", "level": 16, "deeds": { "tiles_dug": 60 }, "min_core": 4 },
+  { "id": "ogre_to_lord", "from": "ogre", "to": "ogre_lord", "level": 11, "deeds": { "kills": 60 }, "min_core": 3 },
+  { "id": "lord_to_titan", "from": "ogre_lord", "to": "mountain_titan", "level": 18, "deeds": { "kills": 110 }, "min_core": 4, "parts": { "hide": 5 } },
+  { "id": "warlord_to_king", "from": "goblin_warlord", "to": "goblin_king", "level": 9, "deeds": { "followers": 40 }, "grants": ["dread_aura"] },
+  { "id": "king_to_emperor", "grants": ["crown_without_metal"], "from": "goblin_king", "to": "goblin_emperor", "level": 18, "deeds": { "followers": 70 }, "min_core": 4 },
+  { "id": "shaman_to_high", "from": "goblin_shaman", "to": "high_shaman", "level": 8, "skills": { "mana_control": 2 } },
+  { "id": "high_to_sage", "from": "high_shaman", "to": "goblin_sage", "level": 7, "deeds": { "skills_used": 15 }, "min_core": 3, "grants": ["mana_heart"] },
+  { "id": "necromancer_to_prophet", "from": "goblin_necromancer", "to": "death_prophet", "level": 9, "deeds": { "raised": 3 } },
+  { "id": "scout_to_stalker", "from": "goblin_scout", "to": "night_stalker", "level": 7, "deeds": { "kills": 30 } },
+  { "id": "stalker_to_reaper", "from": "night_stalker", "to": "shadow_reaper", "level": 11, "deeds": { "kills": 40 }, "grants": ["shadow_step"] },
+  { "id": "delver_to_core", "grants": ["heart_of_the_mine"], "from": "goblin_delver", "to": "core_delver", "level": 10, "deeds": { "tiles_dug": 40 }, "min_core": 4 },
 
-  { "id": "dire_to_behemoth", "from": "dire_rat", "to": "behemoth_rat", "level": 6, "parts": { "hide": 3 } },
-  { "id": "behemoth_to_gnawer", "grants": ["walls_have_teeth"], "from": "behemoth_rat", "to": "world_gnawer", "level": 18, "parts": { "jaws": 7 }, "min_core": 4 },
+  { "id": "dire_to_behemoth", "from": "dire_rat", "to": "behemoth_rat", "level": 5, "parts": { "hide": 3 } },
+  { "id": "behemoth_to_gnawer", "grants": ["walls_have_teeth"], "from": "behemoth_rat", "to": "world_gnawer", "level": 8, "parts": { "jaws": 4 }, "min_core": 3 },
   { "id": "shade_to_phase", "grants": ["rat_that_was_not_there"], "from": "shade_rat", "to": "phase_rat", "level": 4, "deeds": { "mana_days": 22 } },
-  { "id": "phase_to_void", "from": "phase_rat", "to": "void_rat", "level": 12, "min_core": 3, "grants": ["shadow_step"] },
-  { "id": "plague_to_lord", "from": "plague_rat", "to": "plague_lord", "level": 15, "parts": { "jaws": 7 } },
+  { "id": "phase_to_void", "from": "phase_rat", "to": "void_rat", "level": 6, "min_core": 3, "grants": ["shadow_step"] },
+  { "id": "plague_to_lord", "from": "plague_rat", "to": "plague_lord", "level": 4, "parts": { "jaws": 5 } },
 
   { "id": "acid_to_ooze", "grants": ["living_solvent"], "from": "acid_slime", "to": "corrosive_ooze", "level": 9, "deeds": { "corpses_eaten": 30 } },
   { "id": "ooze_to_sea", "grants": ["tide_without_shore"], "from": "corrosive_ooze", "to": "devouring_sea", "level": 17, "deeds": { "corpses_eaten": 120 }, "min_core": 3 },
@@ -58,39 +58,39 @@
   { "id": "elemental_to_lord", "from": "elemental_slime", "to": "elemental_lord", "level": 8, "attuned": "any", "min_core": 3 },
   { "id": "elemental_lord_to_primordial", "from": "elemental_lord", "to": "primordial_slime", "level": 13, "attuned": "any", "min_core": 4 },
   { "id": "chimera_to_abomination", "grants": ["puddle_that_thinks"], "from": "chimera_slime", "to": "abomination", "level": 13, "deeds": { "skills_absorbed": 4 } },
-  { "id": "slimes_to_sovereign", "from_any": ["abomination", "primordial_slime", "prism_sovereign", "devouring_sea"], "to": "slime_sovereign", "level": 24, "min_core": 5, "min_mind": 60, "grants": ["born_sovereign"] },
+  { "id": "slimes_to_sovereign", "from_any": ["abomination", "primordial_slime", "prism_sovereign", "devouring_sea"], "to": "slime_sovereign", "level": 26, "min_core": 5, "min_mind": 60, "grants": ["born_sovereign"] },
 
   { "id": "worker_to_mage", "from": "ant_worker", "to": "ant_mage", "level": 5, "attuned": "any" },
   { "id": "mage_to_oracle", "from": "ant_mage", "to": "hive_oracle", "level": 5, "min_core": 2, "grants": ["healing_touch"] },
-  { "id": "carver_to_architect", "from": "ant_carver", "to": "tunnel_architect", "level": 6, "deeds": { "tiles_dug": 18 } },
-  { "id": "soldier_to_stinger", "from": "ant_soldier", "to": "ant_stinger", "level": 5, "mutation": "venom_jaws", "weight": 3, "grants": ["venom_fangs"] },
-  { "id": "stinger_to_lancer", "from": "ant_stinger", "to": "venom_lancer", "level": 8, "deeds": { "kills": 40 }, "grants": ["venom_spit"] },
-  { "id": "colossus_to_siege", "from": "ant_colossus", "to": "siege_ant", "level": 16, "parts": { "shell": 6 } },
+  { "id": "carver_to_architect", "from": "ant_carver", "to": "tunnel_architect", "level": 6, "deeds": { "tiles_dug": 12 } },
+  { "id": "soldier_to_stinger", "from": "ant_soldier", "to": "ant_stinger", "level": 4, "bravery": -0.3, "deeds": { "kills": 2 }, "parts": { "jaws": 2 }, "weight": 2, "grants": ["venom_fangs"] },
+  { "id": "stinger_to_lancer", "from": "ant_stinger", "to": "venom_lancer", "level": 5, "deeds": { "kills": 10 }, "grants": ["venom_spit"] },
+  { "id": "colossus_to_siege", "from": "ant_colossus", "to": "siege_ant", "level": 8, "parts": { "shell": 2 }, "grants": ["own_will"] },
   { "id": "matriarch_to_empress", "from": "ant_matriarch", "to": "hive_empress", "level": 14, "deeds": { "children": 250 }, "min_core": 4 },
 
   // Undead. "from" can be a pattern: every zombie or skeleton, whatever it was in life. "origin" limits what it was.
-  { "id": "bones_to_knight", "from": "skeleton", "origin": ["people", "goblin"], "to": "skeleton_knight", "level": 6, "deeds": { "kills": 15 } },
-  { "id": "dead_to_ghoul", "from": "zombie", "origin": ["people", "goblin"], "to": "ghoul", "level": 6, "deeds": { "kills": 12 } },
-  { "id": "ghoul_to_abhorrent", "from": "ghoul", "to": "abhorrent", "level": 12, "parts": { "dead_flesh": 4 } },
-  { "id": "dead_to_wraith", "from_any": ["skeleton", "zombie"], "origin": ["people", "goblin"], "to": "wraith", "level": 7, "attuned": "dark", "weight": 0.7, "grants": ["shadow_bolt"] },
-  { "id": "rats_to_king", "grants": ["plague_in_the_marrow"], "from_any": ["skeleton", "zombie"], "origin": ["rat"], "to": "rat_king", "level": 5, "deeds": { "kills": 8 } },
-  { "id": "king_to_swarm", "from": "rat_king", "to": "carrion_swarm", "level": 12, "deeds": { "kills": 60 } },
-  { "id": "swarm_to_pestilence", "from": "carrion_swarm", "to": "pestilence", "level": 20, "attuned": "dark", "deeds": { "kills": 200 }, "grants": ["venom_spit"] },
-  { "id": "ogre_bones_to_giant", "from_any": ["skeleton", "zombie"], "origin": ["ogre", "ogre_lord", "mountain_titan"], "to": "bone_giant", "level": 15 },
-  { "id": "giant_to_titan", "from_any": ["bone_giant", "abhorrent"], "to": "corpse_titan", "level": 32, "deeds": { "kills": 500 } },
-  { "id": "knight_to_death_knight", "from": "skeleton_knight", "to": "death_knight", "level": 12, "deeds": { "kills": 60 }, "attuned": "dark", "grants": ["command", "nothing_left_to_kill"] },
-  { "id": "death_knight_to_dread_lord", "from": "death_knight", "to": "dread_lord", "level": 22, "deeds": { "kills": 250 }, "grants": ["dread_aura"] },
-  { "id": "dread_lord_to_sovereign", "from": "dread_lord", "to": "crypt_sovereign", "level": 34, "deeds": { "kills": 600 } },
+  { "id": "bones_to_knight", "from": "skeleton", "origin": ["people", "goblin"], "to": "skeleton_knight", "level": 5, "deeds": { "kills": 8 } },
+  { "id": "dead_to_ghoul", "from": "zombie", "origin": ["people", "goblin"], "to": "ghoul", "level": 4, "deeds": { "corpses_eaten": 0.3 } },
+  { "id": "ghoul_to_abhorrent", "from": "ghoul", "to": "abhorrent", "level": 5, "parts": { "dead_flesh": 1 } },
+  { "id": "dead_to_wraith", "from_any": ["skeleton", "zombie"], "origin": ["people", "goblin"], "to": "wraith", "level": 5, "attuned": "dark", "weight": 0.7, "grants": ["shadow_bolt"] },
+  { "id": "rats_to_king", "grants": ["plague_in_the_marrow"], "from_any": ["skeleton", "zombie"], "origin": ["rat"], "to": "rat_king", "level": 3, "deeds": { "kills": 2 } },
+  { "id": "king_to_swarm", "from": "rat_king", "to": "carrion_swarm", "level": 5, "deeds": { "kills": 8 } },
+  { "id": "swarm_to_pestilence", "from": "carrion_swarm", "to": "pestilence", "level": 8, "attuned": "dark", "deeds": { "kills": 25 }, "grants": ["venom_spit"] },
+  { "id": "ogre_bones_to_giant", "from_any": ["skeleton", "zombie"], "origin": ["ogre", "ogre_lord", "mountain_titan", "boar_rider", "orc"], "to": "bone_giant", "level": 6 },
+  { "id": "giant_to_titan", "from_any": ["bone_giant", "abhorrent"], "to": "corpse_titan", "level": 14, "deeds": { "kills": 40 } },
+  { "id": "knight_to_death_knight", "from": "skeleton_knight", "to": "death_knight", "level": 9, "deeds": { "kills": 30 }, "attuned": "dark", "grants": ["command", "nothing_left_to_kill"] },
+  { "id": "death_knight_to_dread_lord", "from": "death_knight", "to": "dread_lord", "level": 14, "deeds": { "kills": 75 }, "grants": ["dread_aura"] },
+  { "id": "dread_lord_to_sovereign", "from": "dread_lord", "to": "crypt_sovereign", "level": 20, "deeds": { "kills": 130 } },
   // Only a mind that knew magic, or was clever enough to fear death, becomes a lich.
-  { "id": "wraith_to_lich", "from": "wraith", "origin": ["people", "goblin_shaman", "high_shaman", "goblin_sage", "goblin_necromancer", "death_prophet"], "to": "lich", "level": 22, "deeds": { "kills": 120 }, "min_mind": 14, "grants": ["raise_dead", "flame_lance"] },
-  { "id": "lich_to_arch_lich", "from": "lich", "to": "arch_lich", "level": 32, "deeds": { "raised": 40 }, "grants": ["mana_heart", "spell_memory"] },
+  { "id": "wraith_to_lich", "from": "wraith", "origin": ["people", "goblin_shaman", "high_shaman", "goblin_sage", "goblin_necromancer", "death_prophet"], "to": "lich", "level": 12, "deeds": { "kills": 12 }, "min_mind": 14, "grants": ["raise_dead", "flame_lance"] },
+  { "id": "lich_to_arch_lich", "from": "lich", "to": "arch_lich", "level": 17, "deeds": { "raised": 2 }, "grants": ["mana_heart", "spell_memory"] },
   // Dragons
   { "id": "wyrmling_to_drake", "grants": ["smouldering_blood"], "from": "wyrmling", "to": "drake", "level": 10, "bravery": 0.4 },
   { "id": "wyrmling_to_wyvern", "from": "wyrmling", "to": "wyvern", "level": 10, "bravery": -0.4, "parts": { "wings": 1 } },
-  { "id": "drake_to_dragon", "from": "drake", "to": "true_dragon", "level": 20, "attuned": "any", "min_core": 2, "grants": ["dragon_majesty", "searing_breath"] },
-  { "id": "wyvern_to_storm", "from": "wyvern", "to": "storm_wyvern", "level": 20, "parts": { "wings": 4 }, "grants": ["wind_blade"] },
-  { "id": "wyvern_to_dragon", "from": "wyvern", "to": "true_dragon", "level": 22, "attuned": "any", "min_core": 3, "grants": ["dragon_majesty"] },
-  { "id": "dragon_to_elder", "from_any": ["true_dragon", "storm_wyvern"], "to": "elder_dragon", "level": 35, "min_core": 4, "deeds": { "strong_kills": 10 }, "grants": ["mana_heart", "weight_of_centuries"] },
-  { "id": "elder_to_sovereign", "from": "elder_dragon", "to": "dragon_sovereign", "level": 55, "min_core": 5, "deeds": { "kills": 300 }, "grants": ["dread_aura", "first_fire"] },
-  { "id": "dead_dragon", "from_any": ["skeleton", "zombie"], "origin": ["dragon"], "to": "bone_dragon", "level": 12 }
+  { "id": "drake_to_dragon", "from": "drake", "to": "true_dragon", "level": 17, "attuned": "any", "min_core": 2, "grants": ["dragon_majesty", "searing_breath"] },
+  { "id": "wyvern_to_storm", "from": "wyvern", "to": "storm_wyvern", "level": 15, "parts": { "wings": 4 }, "grants": ["wind_blade"] },
+  { "id": "wyvern_to_dragon", "from": "wyvern", "to": "true_dragon", "level": 18, "attuned": "any", "min_core": 3, "grants": ["dragon_majesty"] },
+  { "id": "dragon_to_elder", "from_any": ["true_dragon", "storm_wyvern"], "to": "elder_dragon", "level": 25, "min_core": 4, "deeds": { "strong_kills": 1, "kills": 40 }, "grants": ["mana_heart", "weight_of_centuries"] },
+  { "id": "elder_to_sovereign", "from": "elder_dragon", "to": "dragon_sovereign", "level": 42, "min_core": 5, "deeds": { "kills": 150 }, "grants": ["dread_aura", "first_fire"] },
+  { "id": "dead_dragon", "from_any": ["skeleton", "zombie"], "origin": ["dragon"], "to": "bone_dragon", "level": 2 }
 ]

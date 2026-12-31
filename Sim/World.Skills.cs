@@ -11,7 +11,10 @@ public sealed partial class World
 
     public bool Give(Creature c, SkillDef def, SkillSource source, int level = 1)
     {
-        if (!def.Allowed[c.Species.Index]) return false;
+        if (!def.Allowed[c.Species.Index] && !_free) return false;
+        // A skill that breaks the rules belongs to one life. It cannot be taught or inherited, except by a class that is built on it, and except for a word.
+        if (def.Rule != SkillRule.None && source is SkillSource.Taught or SkillSource.Inherited or SkillSource.Remembered && def.Rule != SkillRule.SecretWord && !_free && c.Person?.Class?.Skills.Contains(def.Id) != true) return false;
+        if (Decrees.Count > 0 && Unlearnable(def, source)) return false;
         if (c.Find(def.Id) is { } known)
         {
             if (known.Level >= level) return false;
@@ -19,7 +22,7 @@ public sealed partial class World
             c.SkillsChanged();
             return true;
         }
-        if (def.Rarity == Rarity.Unique && !_uniqueTaken.Add(def.Id)) return false;
+        if (def.Rarity == Rarity.Unique && !_uniqueTaken.Add(def.Id) && !_free) return false;
         double hurt = Math.Max(0, c.MaxHp - c.Hp);
         c.Skills.Add(new Skill { Def = def, Source = source, Level = level, Mark = c.Deeds[(int)def.Training], Worth = SkillWorth.GetValueOrDefault(def.Id) });
         c.SkillsChanged();
@@ -30,11 +33,13 @@ public sealed partial class World
 
     private void Announce(Creature c, SkillDef def, string how)
     {
-        string text = $"{c.FullName} {how} {def.Name}";
-        if (def.Rarity >= Rarity.Epic) MakeNotable(c, $"{how} {def.Name}");
+        how = how.Contains("{0}") ? how.Replace("{0}", def.Name) : $"{how} {def.Name}";
+        // One event, one line: whoever is about to be reported on does not need an introduction as well.
+        if (def.Rarity >= Rarity.Epic) MakeNotable(c, how, quiet: true);
+        string text = $"{c.FullName} {how}"; // only now, because it may just have got a name
         if (def.Rarity >= Rarity.Legendary) Record(def.Rarity >= Rarity.Unique ? Importance.Major : News($"skill {def.Id}", 2), $"{text} ({def.Rarity.ToString().ToLowerInvariant()} skill)", c);
         else if (def.Rarity >= Rarity.Rare) Record(Importance.Normal, $"{text} ({def.Rarity.ToString().ToLowerInvariant()} skill)", c);
-        else c.Log(TickCount, $"{char.ToUpperInvariant(how[0])}{how[1..]} {def.Name}");
+        else c.Log(TickCount, $"{char.ToUpperInvariant(how[0])}{how[1..]}");
     }
 
     private void ForgetUnique(Creature c)
@@ -66,21 +71,32 @@ public sealed partial class World
         }
         if (changed) { c.SkillsChanged(); c.Hp = Math.Min(c.Hp, c.MaxHp); }
 
-        foreach (var def in Content.Learnable)
+        // Whoever has made room learns the next one faster, but not the one it has given away. See SkillRules.cs.
+        double eager = c.RuleState is { Eager: true } ? 2 : 1;
+        var given = c.RuleState is { Forgotten.Count: > 0 } empty ? empty.Forgotten : null;
+        // Most of this list is out of reach for most creatures, so the questions that cost nothing come first.
+        bool full = c.SlotsUsed >= c.Slots;
+        int rules = RulesLearned(c);
+        double most = 3 * eager, mind = c.Mind; // nobody has more talent than that
+        double[] deeds = c.Deeds;
+        bool gifted = c.Affinity.Count > 0;
+        foreach (var def in Content.LearnableFor(c.Species))
         {
             var learn = def.Learn!;
-            double had = c.Deeds[(int)learn.Deed];
-            if (had <= 0 || !def.Allowed[c.Species.Index]) continue;
-            double talent = 1 + 2 * c.Affinity.GetValueOrDefault(def.Id);
-            if (had * talent < learn.Amount || c.Mind < learn.MinMind || !FromLife(c, def)) continue;
+            double had = deeds[(int)learn.Deed];
+            if (had * most < learn.Amount || mind < learn.MinMind || had <= 0) continue;
+            if (def.Rule == SkillRule.None ? full : rules >= MostRules || def.Rule == SkillRule.MakeRoom && !full) continue; // a rule needs no slot, see SkillRules.cs
+            double talent = gifted ? eager * (1 + 2 * c.Affinity.GetValueOrDefault(def.Id)) : eager;
+            if (had * talent < learn.Amount || HardToLearn.Count > 0 && had * talent < learn.Amount * DeedNeeded(def.Id) || !FromLife(c, def)) continue;
+            if (learn.Also.Count > 0 && !HasDone(c, learn.Also, talent) || given != null && given.Contains(def.Id)) continue;
             if (learn.Wields != "" && c.Equipped(ItemSlot.Weapon)?.Def.Kind != learn.Wields) continue;
-            if (c.SlotsUsed >= c.Slots || KnowsOrOutgrew(c, def) || !KnowsAll(c, learn.Requires)) continue;
-            if (Give(c, def, SkillSource.Learned)) Announce(c, def, "learned");
+            if (KnowsOrOutgrew(c, def) || !KnowsAll(c, learn.Requires)) continue;
+            if (Give(c, def, SkillSource.Learned)) { Announce(c, def, "learned"); (full, rules, mind) = (c.SlotsUsed >= c.Slots, RulesLearned(c), c.Mind); if (eager > 1) (eager, c.RuleState!.Eager) = (1, false); }
         }
 
-        foreach (var def in Content.Merges)
+        foreach (var def in Content.MergesFor(c.Species))
         {
-            if (!def.Allowed[c.Species.Index] || c.Knows(def.Id) || !FromLife(c, def) || !KnowsAll(c, def.MergedFrom)) continue;
+            if (c.Knows(def.Id) || !FromLife(c, def) || !KnowsAll(c, def.MergedFrom)) continue;
             // What cost no slot before does not cost one afterwards.
             bool free = c.Skills.Where(s => def.MergedFrom.ContainsKey(s.Def.Id)).All(s => s.Source is not (SkillSource.Learned or SkillSource.Absorbed or SkillSource.Remembered or SkillSource.Merged));
             c.Skills.RemoveAll(s => def.MergedFrom.ContainsKey(s.Def.Id));
@@ -123,6 +139,7 @@ public sealed partial class World
         foreach (var def in c.Species.SkillDefs) Give(c, def, SkillSource.Species);
         if (mother != null) { Inherit(c, mother, father ?? mother); InheritParts(c, mother, father ?? mother); InheritMana(c, mother, father ?? mother); }
 
+        LuckyBirth(c, mother, father);
         if (!Rng.Chance(Def.GiftChance) || Content.Gifts.Count == 0) return;
         double roll = Rng.NextDouble();
         var rarity = roll < 0.002 ? Rarity.Unique : roll < 0.02 ? Rarity.Legendary : roll < 0.08 ? Rarity.Epic : roll < 0.30 ? Rarity.Rare : Rarity.Uncommon;
@@ -152,14 +169,15 @@ public sealed partial class World
         }
         foreach (var (id, generations) in c.Streak.OrderBy(s => s.Key, StringComparer.Ordinal))
         {
-            if (generations < Def.GenerationsToInherit || !Rng.Chance(0.5)) continue;
+            if (generations < Def.GenerationsToInherit * DeedNeeded(id) || !Rng.Chance(0.5)) continue;
             var def = Content.Skills.Find(s => s.Id == id)!;
             if (!Give(c, def, SkillSource.Inherited)) continue;
             c.Log(TickCount, $"Born with {def.Name}, mastered by {generations} generations before");
             if (_inheritedBefore.Add((c.Species.Lineage, id)))
-                Record(Importance.Major, $"{def.Name} has entered the blood of the {c.Species.Name.ToLowerInvariant()}s: {c.FullName} was born with it", c);
+                Record(News("in the blood", 3), $"{def.Name} has entered the blood of the {Many(c.Species)}: {c.FullName} was born with it", c);
         }
         InheritBlood(c, mother, father);
+        Heirlooms(c, mother, father);
     }
     private readonly HashSet<(string, string)> _inheritedBefore = [];
 
@@ -193,13 +211,13 @@ public sealed partial class World
                 // A great gift passed on to a child begins a new family.
                 p.Blood = new Bloodline
                 {
-                    Name = $"Line of {p.Name}", Description = $"Descendants of {p.FullName}, who was born with {gift.Def.Name}.",
+                    Name = $"the Line of {p.Name}", Description = $"Descendants of {p.FullName}, who was born with {gift.Def.Name}.",
                     Stages = [new BloodStageDef { Skill = gift.Def.Id, Deed = Deed.Hurt, Amount = 1.5, Def = gift.Def }],
                 };
                 p.BloodStrength = 1;
                 p.BloodStage = 1;
                 Bloodlines.Add(p.Blood);
-                Record(gift.Def.Rarity == Rarity.Legendary ? Importance.Major : Importance.Normal, $"A new bloodline begins: the {p.Blood.Name}, carriers of {gift.Def.Name}", p);
+                Record(gift.Def.Rarity == Rarity.Legendary ? Importance.Major : Importance.Normal, $"A new bloodline begins: {p.Blood.Name}, carriers of {gift.Def.Name}", p);
             }
 
         var (a, b) = (mother.Blood, father.Blood);

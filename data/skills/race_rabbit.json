@@ -1,7 +1,7 @@
 [
   // Skills of the rabbits. Most of them are different words for "not here any more".
   { "id": "danger_thump", "name": "Danger Thump", "description": "One beat on the ground, and forty ears go up.", "rarity": "common", "effects": { "sight": 0.15, "dodge": 0.006 }, "only_for": ["rabbit"], "trained_by": "escaped", "train_amount": 12 },
-  { "id": "crooked_run", "name": "Crooked Run", "description": "The shortest way home has eleven corners.", "rarity": "common", "effects": { "dodge": 0.01, "speed": 0.008 }, "only_for": ["rabbit"], "learn": { "deed": "escaped", "amount": 20 }, "advances_to": "never_where_it_was" },
+  { "id": "crooked_run", "name": "Crooked Run", "description": "The shortest way home has eleven corners.", "rarity": "common", "effects": { "dodge": 0.01, "speed": 0.008 }, "only_for": ["rabbit"], "learn": { "deed": "escaped", "amount": 20 }, "train_amount": 3, "advances_to": "never_where_it_was" },
   { "id": "never_where_it_was", "name": "Never Where It Was", "description": "Jaws close on the place, the smell, and a little dust.", "rarity": "rare", "effects": { "dodge": 0.018, "speed": 0.014, "stealth": 0.008 }, "only_for": ["rabbit"], "trained_by": "dodged", "train_amount": 15 },
   { "id": "hind_kick", "name": "Hind Kick", "description": "Says goodbye with both feet at once.", "rarity": "uncommon", "effects": { "damage": 0.04 }, "only_for": ["rabbit"], "learn": { "deed": "hits", "amount": 10 } },
   { "id": "horn_at_bay", "name": "Horn at Bay", "description": "There was a way out behind it. Now it is behind you.", "rarity": "uncommon", "effects": { "damage": 0.035, "strength": 0.02 }, "only_for": ["horned_rabbit", "war_hare", "burrow_king"], "trained_by": "hurt", "train_amount": 0.8 },

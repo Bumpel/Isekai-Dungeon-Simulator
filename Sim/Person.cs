@@ -76,9 +76,19 @@ public sealed class PersonInfo
     internal int CoinBeetles;
     /// <summary>How often this person has eaten which monster.</summary>
     public Dictionary<string, int> Meals { get; } = [];
+    /// <summary>Gold that lies at the temple for the day on which it is needed.</summary>
+    public double PaidAhead { get; internal set; }
+    /// <summary>Which of two rival houses it goes to, or "".</summary>
+    public string Side { get; internal set; } = "";
     /// <summary>How many of the dead they have carried home.</summary>
     public int Carried { get; internal set; }
     internal long BusyUntil;
+    /// <summary>Was left for dead and is on the way home.</summary>
+    public bool Wounded { get; internal set; }
+    /// <summary>When it last lost a fight and lived, 0 for never.</summary>
+    public long BeatenAt { get; internal set; }
+    /// <summary>Until then no quest: the wounds have to heal.</summary>
+    public long RestUntil { get; internal set; }
     internal int PostX = -1, PostY = -1;
 
     // ---- Life in town, see World.Townsfolk.cs ----
@@ -113,6 +123,24 @@ public sealed class Party
     public int Kills { get; internal set; }
     public int Deepest { get; internal set; }
     internal Dictionary<string, int> Seen { get; } = [];
+    /// <summary>Strong monsters they have walked around so far, and the last one of them.</summary>
+    public int Scares { get; internal set; }
+    internal int LastScare { get; set; }
+    /// <summary>They have already stayed a day longer than planned.</summary>
+    public bool Longer { get; internal set; }
+    /// <summary>The child they have gone down for, or 0.</summary>
+    public int Seeks { get; internal set; }
+    /// <summary>What they go by, and how far they have got with it: 0 not looked at yet, 1 on the way to a place on it, 2 done.</summary>
+    public MapSheet? Map { get; internal set; }
+    /// <summary>The number of the bet on their return, or 0.</summary>
+    internal int Bet;
+    /// <summary>Companions who have fallen and whom they want to take with them, and those they carry.</summary>
+    internal List<Creature> LeftBehind { get; } = [];
+    public List<Bearing> Carries { get; } = [];
+    /// <summary>They are on the way to a fight that has been agreed: its number, or 0.</summary>
+    public int Fixed { get; internal set; }
+    internal int MapStep, MapGoal, MapTries;
+    internal bool MapGood, MapThanks;
 }
 
 public enum QuestKind { Hunt, Gather, Bounty, Explore, Conquest, Rescue, Recover }
@@ -126,12 +154,25 @@ public sealed class Quest
     public Creature? Wanted { get; internal set; }
     public int Needed { get; init; }
     public int Done { get; internal set; }
-    public int Floor { get; init; }
+    public int Floor { get; internal set; }
     public int Rank { get; init; }
-    public double Reward { get; init; }
+    public double Reward { get; internal set; }
     public Party? TakenBy { get; internal set; }
     public long Expires { get; init; }
     public bool Complete => Done >= Needed;
+}
+
+/// <summary>A board across the stairs, and the reason for it.</summary>
+public sealed class ClosedFloor
+{
+    public required Creature Who { get; init; }
+    /// <summary>Where it lived when the board was put up.</summary>
+    public int Floor { get; internal set; }
+    public long Until { get; internal set; }
+    /// <summary>How often the floor had to be closed because of it. Every time it stays closed longer.</summary>
+    public int Times { get; internal set; }
+    /// <summary>The board has been taken down again, although nothing has changed.</summary>
+    public bool Open { get; internal set; }
 }
 
 /// <summary>What the guild has learned about one kind of monster. Only survivors can report.</summary>
@@ -165,14 +206,25 @@ public sealed class Town
     /// <summary>Heroes who deserve to be remembered in public.</summary>
     internal List<Grave> Legends { get; } = [];
     public Gathering? Gathering { get; internal set; }
-    /// <summary>0 hamlet, 1 village, 2 market town, 3 town, 4 city.</summary>
+    /// <summary>0 hamlet, 1 village, 2 market town, 3 town, 4 city, 5 great city, 6 capital.</summary>
     public int Level { get; internal set; }
-    public string LevelName => Level switch { 0 => "hamlet", 1 => "village", 2 => "market town", 3 => "town", _ => "city" };
+    public string LevelName => Level switch { 0 => "hamlet", 1 => "village", 2 => "market town", 3 => "town", 4 => "city", 5 => "great city", _ => "capital" };
+    // ---- How it is governed, see World.City.cs ----
+    public Mayor? Mayor { get; internal set; }
+    /// <summary>What the mayor can spend. The gold of the traders is another matter.</summary>
+    public double Chest { get; internal set; } = 120;
+    /// <summary>Those before.</summary>
+    public List<Mayor> Mayors { get; } = [];
+    public long NextElection { get; internal set; }
+    public List<Candidate> LastVote { get; } = [];
+    public List<TownLaw> Laws { get; } = [];
+    /// <summary>By office: who sits there.</summary>
+    public Dictionary<string, int> Council { get; } = [];
     /// <summary>Prosperity over many weeks. People build houses and leave them because of this, not because of one bad day.</summary>
     public double Wealth { get; internal set; } = 0.6;
     /// <summary>How many homes the town could feed at the moment.</summary>
     public int HomesWanted { get; internal set; }
-    public int Homes => Buildings.Count(b => b.Kind == "house" && b.State == BuildingState.Standing);
+    public int Homes => Buildings.Sum(b => b.Kind == "house" && b.State == BuildingState.Standing ? b.Storeys : 0);
     /// <summary>0 nothing, 1 palisade, 2 city wall. While it is being built it is already that number.</summary>
     public int Wall { get; internal set; }
     /// <summary>Rises whenever something about the place has changed. For the display.</summary>
@@ -185,6 +237,8 @@ public sealed class Town
     public double Prosperity { get; internal set; } = 1;
     public Dictionary<string, int> Stock { get; } = [];
     public List<Item> Shop { get; } = [];
+    /// <summary>Potions, meals and slips of paper that can be bought.</summary>
+    public List<Provision> Provisions { get; } = [];
     /// <summary>Above 0: too much of it on the market. Below 0: it is missed.</summary>
     public Dictionary<string, double> Glut { get; } = [];
     public List<Quest> Quests { get; } = [];
@@ -192,6 +246,10 @@ public sealed class Town
     public Dictionary<string, Knowledge> Known { get; } = [];
     /// <summary>Lineages that may not be hunted for now, and until when.</summary>
     public Dictionary<string, long> Protected { get; } = [];
+    /// <summary>Floors where the guild sends nobody for a while, because of somebody who lives there.</summary>
+    public List<ClosedFloor> Closed { get; } = [];
+    /// <summary>By creature: how many members it has cost the guild lately.</summary>
+    internal Dictionary<int, double> Tolls { get; } = [];
     /// <summary>Recent losses per floor. The guild sends only the strong where many have died.</summary>
     public Dictionary<int, double> Danger { get; } = [];
     public double SmithXp { get; internal set; }
@@ -206,6 +264,8 @@ public sealed class Town
     public int Retired { get; internal set; }
     public int QuestsDone { get; internal set; }
     public int TripsHome { get; internal set; }
+    /// <summary>Why parties have come home early or late, and how often.</summary>
+    public Dictionary<string, int> Turned { get; } = [];
     public double Traded { get; internal set; }
     /// <summary>One entry per day: adventurers, and gold earned that day.</summary>
     public List<int[]> Days { get; } = [];

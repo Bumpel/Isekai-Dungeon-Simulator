@@ -206,7 +206,7 @@
   },
   {
     "id": "wolf_at_the_door", "copy_from": "moon_devourer", "name": "Wolf at the Door", "tier": 4, "level_cap": 75,
-    "description": "You were warned about it all your life. It is very polite. It knocks.",
+    "description": "You were warned about it all your life. Nobody mentioned how patient it is.",
     "symbol": "A", "slayer_title": "Who Opened", "skills": ["pack_sense", "swallowed_moon", "it_knocks"], "drops": { "wolf_pelt": 14, "bone": 10, "moon_fang": 3 },
     "attributes": { "strength": 104, "endurance": 98, "agility": 76, "magic": 58, "mind": 66, "spirit": 76 },
     "speed": 5.2, "sight": 20, "max_energy": 560, "hunger_per_day": 50, "body_energy": 480, "lifespan_days": 40000
@@ -257,7 +257,7 @@
   },
   {
     "id": "tomorrow_weaver", "copy_from": "arachne", "name": "Weaver of Tomorrow", "tier": 4, "level_cap": 75,
-    "description": "Your thread is the short one on the left. No, the other left.",
+    "description": "Your thread is the short one on the left. She has been meaning to mention it.",
     "symbol": "Z", "slayer_title": "Who Cut the Pattern", "skills": ["needle_bite", "thousand_small_hands", "loom_of_fates", "the_short_one_on_the_left"], "drops": { "spider_silk": 24, "venom_gland": 5, "mana_crystal": 10 },
     "attributes": { "strength": 72, "endurance": 88, "agility": 72, "magic": 104, "mind": 126, "spirit": 96 },
     "speed": 4.4, "sight": 20, "max_energy": 440, "hunger_per_day": 38, "body_energy": 260, "lifespan_days": 90000

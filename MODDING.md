@@ -79,6 +79,14 @@ More fields for unusual species:
   - `ward` protects whoever is being attacked, and swallows damage for a while. `blast` is a bolt that also hits everyone within `radius` tiles.
 - `learn.wields` asks for a kind of weapon in the hand, and `origin` (for the undead) for what somebody was in life.
 - `first_to` gives the skill to the first who ever does something in a world. `Sim/World.Legends.cs` lists the deeds.
+- `learn.also` asks for more deeds at the same time: `"also": { "near_death": 2 }`.
+- `rule` lets the skill do something that no number can express: `"rule": "shed_skin"`. It can be combined with effects, and any number of skills can share a rule. A higher level means that it can be used again sooner. Such a skill takes no slot, but nobody learns more than two of them. Rules belong to one life: they are not inherited or taught, except by a class that lists the skill. There are:
+  - in a fight: `rear_guard`, `scar_lesson`, `breakblade`, `unfinished_duel`, `buy_my_life`, `not_me`, `shed_skin`, `soul_swap`, `borrowed_levels`, `close_the_door`, `makers_mark`
+  - calling: `mothers_call`, `wrong_number`, `younger_self`, `living_pocket`
+  - beside the dead: `eulogy`, `last_memory`, `name_eater`, `martyr`
+  - magic: `echo_of_the_place`, `dead_air`, `secret_word` (only together with a bolt in `active`)
+  - everything else: `long_sleep`, `every_stone`, `last_of_the_line`, `grandmothers_look`, `wrong_appraisal`, `shared_life`, `reverse_leash`, `join_two_legends`, `make_room`, `side_character`
+  - `World.RuleText` in `Sim/SkillRules.cs` says in plain words what each of them does.
 
 `Sim/SkillDefinitions.cs` lists every effect and every deed. `data/skills/` has examples of each type.
 
@@ -110,8 +118,56 @@ Landscapes lie in `data/biomes`. A floor names the ones it may have in `"biomes"
 ```
 
 - `effects` count for everyone who does not belong there. `home` lists lineages, families or species that do: they settle there first and have young more often.
-- `rock` makes it narrower (above 0) or wider (below 0). `"shape": "halls"` builds rooms with doors.
-- Pictures are optional: `biome_<id>_floor_0` to `_2`, `_wall_`, `_rock_`, `biome_<id>_moss_1` to `_3`, and `biome_<id>_pool` for the share of ground given in `pools`.
+- `rock` makes it narrower (above 0) or wider (below 0). `shape` is `caves`, `halls` (rooms with doors), `honeycomb`, `tunnels`, `pillars`, `canyon` or `shelves`.
+- Pictures are optional: `biome_<id>_floor_0` to `_2`, `_wall_`, `_rock_`, `biome_<id>_moss_1` to `_3` (thin to thick; with `_b` and `_c` behind it for more variants of the same step), and `biome_<id>_pool` for the share of ground given in `pools`.
+
+## Add a special place
+
+Places lie in `data/places`. Every floor starts with a few of them, adventurers find them, creatures look for them, and a rich dungeon core builds more.
+
+```json
+{ "id": "bell_room", "name": "Bell Room", "description": "It rings when somebody lies.", "names": ["the Bell Room", "the Honest Room"], "found": "Nobody said a word in there",
+  "shape": "round", "width": 11, "height": 9, "from_floor": 2, "biomes": ["ruins"], "rule": "library", "effects": { "mind": 0.1 }, "floor": "flagstone", "decor": ["pillar"], "cost": 600 }
+```
+
+- `shape`: `hall`, `pillars`, `round`, `cross`, `temple`, `vault` (one door), `maze`, or `open` for a wide spot without walls. `biomes` makes it more common there, `most` limits it, and `weight` says how common it is.
+- `rule` says what happens inside: `spring` (heals), `truce` (nobody hunts), `library` (the clever learn skills), `arena` (games), `mirror`, `well`, `altar` (with `calls`), `graves`, `cocoon`, `forge`, `names`, `ring`, `hoard` (treasure), `throne` (for the keeper of the floor) or `door`. Without a rule only the `effects` count.
+- `mana`, `mana_kind` and `moss_growth` change the ground, `chests`, `traps` and `guards` fill it. `cost` is what a core pays, 0 means that it cannot build one.
+- Pictures: `place_<id>` (48 x 48, and `place_<id>_1` if it moves), and `placefloor_<floor>_0` to `_2` for the ground.
+
+In a world, `places_per_floor` sets how many there are, and `place_tastes` makes kinds more or less common, for example `{ "bone_chapel": 5, "lamp_garden": 0 }`.
+
+## Add a mood
+
+A mood from `data/moods` comes over a whole floor for some days. `begins` and `ends` are the sentences for the chronicle, with `{0}` for the name of the floor. `effects` count for everyone there, except those in `liked_by`, for whom `liked_effects` count. `rule` can be `quake`, `truce`, `bloom`, `riches`, `restless`, `flight` or `change`. The small sign in the list of floors is `mood_<id>`.
+
+## Add a law
+
+Every new world gets one entry from `data/laws`: one thing that is different from the first day to the last. `effects` count for everybody. The numbers `lifespan`, `breeding`, `undead`, `grudges`, `guests`, `chests`, `moss`, `moods`, `souls` and `hearts` multiply what is usual, so 2 means twice as much.
+
+## Add a belief
+
+`data/lore` holds what people in this world believe: `id`, `name` and `text`. An entry with the id of a lineage also stands on the page of that lineage in the book.
+
+## Creeds: how the temple explains the player
+
+`data/creeds` holds the schools of the temple. `readings` lists what a school says about each kind of deed (`blow`, `gift`, `hurt_us`, `help_us`, `touch`, `making`, `return`, `land`, `disaster`, `bounty`, `word`, `omen`). `verdicts` says what follows for the kind that was touched: 1 it is spared, -1 the temple pays for hunting it. `teachings` puts that into a rule. In the texts `{who}` becomes "goblins", `{Who}` "Goblins", `{one}` "a goblin", `{town}` and `{head}` the town and the founder. `against` names the school that disagrees; both must name each other. `likes` decides what wins people over: `same`, `change`, `kind`, `hard`, `sign` or `silence`. A school with `"quiet": true` is only founded when nothing has happened for years.
+
+## Truths: who built the System
+
+Every world chooses one entry from `data/truths` by its number, and never says which. `library`, `deep`, `core` and `system` are clues for the four places where it shows through. A line of `system` begins with the occasion: `birth: `, `death: `, `level: ` or `any: `, and `birth rat: ` if only rats are meant. `chair` is what stands on the empty chair, `confirm` the small sign at the end, `guess` the answer the reader can choose. Give at least twelve clues. More lines for the entry `stray` are things the System says that mean nothing.
+
+## Decrees: what can be changed from the empty chair
+
+`data/decrees` lists the rules that somebody on the empty chair can change for ever. They use the numbers of a law, and also `no_element` (skills of this element can no longer be learned), `heirlooms`, `waves` and `balance`. A later one of the same `group` takes the place of the one before. `reasons` says who would want it (`grieving`, `undead`, `person`, `monster`, `burnt`, `parent`, `hated`, `learned`, `wounded`, `hungry`, `born_elsewhere`, `old`, `any`) and why. Anything that can upset a world gets `"risky": true`: then it is only possible if the player has allowed it. Try a new one over many years beside the same worlds without it:
+
+```powershell
+dotnet run --project SimRunner -c Release -- chair --only none,quiet_graves --seeds 1-3 --years 12
+```
+
+## Cards for a god
+
+`data/cards` holds challenges. `rule` is what the player reads. `allows` lists the only possible deeds, `most_a_year` how many of them in a year, and `"house": true` keeps every blessing in one family. `goal` is `town_years`, `kinds_after`, `named_tier`, `lineage_tier` (with `lineage`) or `generations`, `amount` how much of it, and `years` how long. `won` and `lost` are the last sentence.
 
 ## Add a concept for spirits
 
@@ -153,6 +209,21 @@ A dungeon gets a town when its first floor has `"town": true`.
 ```
 
 Family names come from the name list `family`.
+
+**Feasts** belong to the building that holds them, because a town without a temple has no Night of Lamps. The four of the game are in `data/buildings/feasts.json`. A mod adds one by naming the building and the new feast; everything else stays as it is:
+
+```json
+{ "id": "bakery", "feasts": { "bun_day": {
+    "name": "Bun Day", "when": "on Bun Day", "day": 24, "from": 10, "until": 14, "place": "square", "feeds": true, "reason": "is eating buns",
+    "begins": ["Bun Day in {town}. {people} people, and one bun too few"], "twists": { "hungry": "Bun Day in {town}. The bun was very good" },
+    "lives": ["Found a coin in a bun, and half a tooth beside it"] } } }
+```
+
+- `day` counts from 1 to 40, `from` and `until` are hours, `place` is one of the places above.
+- `rests`: no party leaves on this day. `feeds`: members of the guild in town get their strength back. `settles_prices` (0 to 1): how far strange prices return to normal. `lamps`: everybody who comes carries a light.
+- `begins` holds one text for each year, for the chronicle. `twists` are told instead when the world is like that, each at most every five years: `none_fallen`, `many_fallen`, `came_up`, `impostor`, `monster_member`, `party_below`, `dish`, `hungry`, `ruins`, `wave`, `dead_walk`, `goblin_guest` and `stampede`.
+- `lives` goes into the life logs of some who were there, `soon` and `after` into the paper.
+- In all texts `{town}`, `{people}`, `{year}`, `{fallen}`, `{lamps}`, `{stones}`, `{dish}`, `{inn}`, `{guest}`, `{came_up}`, `{below}`, `{names}`, `{chickens}`, `{dogs}` and `{cats}` are filled in.
 
 ## Add graphics
 
@@ -222,6 +293,8 @@ Digging needs a skill with the effect `dig`, or a pickaxe, which comes from the 
 
 A world can list `floors` from top to bottom, and `deeper_floors` that the dungeon core may add later. Each floor can have its own `name`, `base_mana`, `rock_share`, `ley_lines`, `moss_growth`, `burrows` and `start_counts`. The entry `core` gives the dungeon a living core and sets what its actions cost. See `data/worlds/dungeon.json`.
 
+A species can also name the floors it begins on by itself, with `"starts_on": { "Moss Caves": 6 }`, and the landscapes it is at home in, with `"lives_in": ["frost"]`. That way a new species needs no changes in other files.
+
 A species that no floor mentions appears on random floors, as often as its own `start_count` says. So a species from a mod works in every world without extra steps.
 
 In a world, `undead` sets how corpses rise: `natural_chance`, `natural_min_mana`, `dungeon_will` and `dungeon_limit`. See `data/worlds/crypt.json`.
@@ -233,3 +306,24 @@ A new species can upset the whole food chain. This simulates eight worlds for te
 ```powershell
 dotnet run --project SimRunner -c Release -- run --seeds 1-8 --years 10
 ```
+
+A form nobody ever becomes, or a skill nobody ever learns, does not show up there. For that there is a second program. It watches worlds of all kinds for fifteen years, asks everybody twice a day how far they are, and shows which condition stops them:
+
+```powershell
+dotnet run --project tools/measure -c Release -- --seeds 1-3 --years 15                      # forms that hardly ever appear
+dotnet run --project tools/measure -c Release -- --seeds 1-3 --years 15 --only frost_rat     # only this one
+dotnet run --project tools/measure -c Release -- --seeds 1-3 --years 15 --skills moon_howl   # and this skill
+```
+
+```
+dire_wolf/shadow_wolf [wolves_to_alpha] 142 were on the way, 1 made it
+   level 8: 19, half 5, tenth 8, best 20 | followers 70: 1, half 13.1, tenth 30.4, best 73.8
+   stopped only by: followers 18 (best 53.5 of 70)
+```
+
+Of 142 wolves 19 reached level 8, but only one of them ever had enough followers. "half", "tenth" and "best" are what half of them, the best tenth and the best of all got to. A good condition lies near "tenth" for a common creature, and near "half" for a rare one: of ten bears, no tenth of a tenth will be left. At the end stands how many of each tier are alive, so you can see whether a change floods the world with giants. `Sim` stays as it is; the program only looks.
+
+Two things that are easy to overlook:
+
+- A skill that `advances_to` another one must first reach level 10, and that takes 45 times its `train_amount` (or the learning amount, if there is none).
+- Skill slots are often full before a form can learn what belongs to it. What a form should certainly have goes into the `grants` of its evolution.

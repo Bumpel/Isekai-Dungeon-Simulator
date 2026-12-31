@@ -1,37 +1,70 @@
-WHAT IS IN ALPHA 0.2
+WHAT IS IN ALPHA 0.3
 
-NEW SINCE 0.1
-- Dungeons can grow to 20 floors instead of 12, and new worlds have larger
-  floors. Choose normal, large or huge.
-- 15 landscapes, from the Moss Garden to the Quiet. Each has its own look,
-  its own rules, and creatures that are at home there.
-- The deeper, the denser the mana. Strong monsters need it and move down.
-  Waves of mana rise from the depths like a tide and bring them up again.
-  Most turn after a few floors. The strongest reach the town.
-- Waystones on every fifth floor that adventurers can step through.
-- 42 new forms, and changes to another form without a higher tier.
-- Spirits and elementals are different beings now. Spirits are parts of
-  concepts such as time, fire or luck, and there is only one of each.
-- Spirits make contracts with creatures and adventurers. They lend their
-  power and take a price.
-- 27 new classes for adventurers, among them monks, bards, alchemists and
-  spearmen, each with an outfit of its own.
-- Creatures that died out come back in groups and mostly stay.
-- The chronicle only calls something great when it is.
-- Fixed: people on the deep floors did not find the way home, stood still
-  and starved. Strong heroes now also hunt alone.
+NEW SINCE 0.2
+
+Stories
+- The world tells its own stories. Whoever does or suffers enough gets a
+  page in the chronicle, with a beginning, turns and an end.
+- The dead keep their page: life, family, how it ended, what they left.
+  Gravestones in town lead to it.
+- "Show me somebody": the game picks somebody worth following, and says why.
+- A star on the card, key K: you hear of everything that happens to them.
+- Key V: the view looks for stories by itself.
+- After a fast run: what has happened meanwhile. Every five years get a name.
+- A list of rare things. Until you have seen one, there is only a hint.
+- Far fewer repeated messages.
+
+The dungeon
+- 26 special places: a library, an arena, a mirror hall, a wishing well,
+  doors to other floors and more. Creatures look for them, adventurers find
+  them, and the dungeon builds new ones.
+- 16 moods that come over whole floors for some days.
+- 5 new landscapes with shapes of their own, such as the Wax City and the
+  Endless Shelves.
+- 7 new kinds of dungeon, and one law for each new world that is different
+  there from the first day to the last.
+- The dungeon core wants things. Sometimes it gets them.
+- Rivals who fight for years and let each other live.
+- Expeditions: half the town at the gate, and their way line by line.
+- One promise a year, for those who only want to watch: card, tab Future.
+
+Creatures
+- 10 new lineages: serpents, frogs, turtles, drifters, crows, kobolds,
+  gargoyles, basilisks, fae and shadows.
+- New skills, body parts, items, traps and bloodlines, and ways to reach
+  forms and skills that nobody had ever seen.
+- Many creatures have been drawn again. Fire, water, earth and wind each
+  have a body of their own now.
+- Famous weapons go from hand to hand, and people count their owners.
+
+God mode
+- No limits: every creature anywhere, up to 100 at once, any level, any
+  skill, borrowed body parts, chosen concepts. A switch brings the limits
+  back.
+- "And if I had done nothing?" runs the same world again without you and
+  tells you what would be different.
+- New tools: landscapes, special places, moods, mana waves, and taking
+  creatures out of the world.
+- Fixed: ant queens found their colony wherever you put them.
+
+Sound
+- Quiet sounds for every place, bells for great events, and music that the
+  game composes itself. Can be turned down or off in the menu.
+
+Finding things
+- Find, key J: creatures alive and dead, places, and the whole book.
+- Every name in every text is a link.
+- Every creature has a short portrait and a page about its family.
+- Seen from far away, the ground steps back and life stands out.
+- The clock shows the real speed.
 
 ALL IN ALL
-- Three worlds: the Deep Dungeon with a town, the Living Cave, and the
-  Forgotten Crypt.
-- 39 lineages with more than 280 forms. Every new dungeon
-  starts with its own mix, and others arrive later.
-- More than 560 skills that are learned, inherited, merged and taught.
+- Ten worlds to choose from, and 49 lineages with more than 350 forms.
+- More than 800 skills that are learned, inherited, merged and taught.
 - 80 classes in five tiers, a guild, quests and parties.
-- A town that grows over the years, with families, trades and seasons.
+- A town that grows over the years, with families, trades, feasts, seasons
+  and a newspaper.
 - A dungeon core with a temperament, guardians, keepers, chests and traps.
 - Memory: grudges, revenge, feuds, and friendships between species.
-- Special stories, such as rumours that come true, a book on legs, a cat
-  with nine lives, and somebody who keeps count.
 - God mode and a workshop for your own beings.
 - Rules you can choose for each world. Mods as plain text files.

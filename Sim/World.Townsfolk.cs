@@ -8,7 +8,7 @@ namespace IsekaiSim;
 public sealed partial class World
 {
     private const int MorningHour = 6;
-    private static int MostFolk(Town t) => Math.Min(78, 10 + t.Homes * 12 / 5);
+    private static int MostFolk(Town t) => Math.Min(240, 10 + t.Homes * 12 / 5);
     private const double OldAge = 0.78; // share of a life after which one stops working
 
     /// <summary>0 to 24. A new day of the calendar begins at six in the morning.</summary>
@@ -24,17 +24,20 @@ public sealed partial class World
     private JobDef? JobOf(PersonInfo p) => Content.Jobs.Find(j => j.Id == p.Job);
 
     /// <summary>Ticks for one step of a citizen.</summary>
-    public static int PaceOf(Creature c) => c.Person!.Follows != null ? 2 : c.Person.Job == "elder" ? 5 : 3;
+    public static int PaceOf(Creature c) => c.Person!.Follows != null || c.Person.Place == "class" ? 2 : c.Person.Job == "elder" ? 5 : 3;
 
     private void TownTick()
     {
         if (Town is not { Plan: not null } t) return;
+        TripTick(t);
         foreach (var c in t.Folk)
         {
+            if (AwayWithClass(c)) continue;
             long at = TickCount + c.Id;
             if (at % 20 == 0) FolkThink(t, c);
             if (at % PaceOf(c) == 0) FolkMove(t, c);
         }
+        RestingGuild(t);
         for (int i = 0; i < t.Animals.Count; i++) if ((TickCount + i * 3) % 4 == 0) AnimalMove(t, t.Animals[i]);
         if (TickCount % Math.Max(1, Def.TicksPerDay / 24) != 0) return;
         foreach (var c in t.Folk.Where(c => !c.Alive).ToList()) { LetGo(c); t.Folk.Remove(c); } // those who have left on the road
@@ -50,8 +53,11 @@ public sealed partial class World
         if (StampedeNow) return "home";
         if (p.Follows is { Alive: true } hero && TickCount < p.FollowsUntil && InTown(hero)) return "hero";
         p.Follows = null;
+        if (Trip != null && OnTrip(c)) return "class";
         bool watch = p.Job is "guard" or "night_guard";
         if (t.Gathering is { } g && TickCount >= g.From && TickCount < g.Until && !watch && (c.Id * 7 + g.From) % 10 < 7) return g.Place;
+        // The evening belongs to whoever has not come up.
+        if (Hour is >= 17 and < 20 && !watch && _lives.TryGetValue(c.Id, out var life) && life.WaitsFor != "") return "gate";
         if (JobOf(p) is not { } job) return "square";
         // Not everyone gets up at the same minute.
         string place = job.Hours[(int)((Hour + (c.Id % 11 - 5) * 0.18 + 24) % 24)];
@@ -97,8 +103,8 @@ public sealed partial class World
         if (here == p.Spot)
         {
             if (p.StayUntil >= 0) return;
-            if (p.Leaves) { c.DeathTick = TickCount; return; } // gone, but not dead
-            p.StayUntil = TickCount + p.Place switch { "home" => Night ? Rng.Between(80, 200) : Rng.Between(30, 80), "hero" => 8, "play" => Rng.Between(4, 30), "patrol" or "stroll" => Rng.Between(10, 40), "temple" or "graveyard" => Rng.Between(50, 120), _ => Rng.Between(25, 90) };
+            if (p.Leaves) { (c.DeathTick, c.Departed) = (TickCount, true); return; } // gone, but not dead
+            p.StayUntil = TickCount + p.Place switch { "home" => Night ? Rng.Between(80, 200) : Rng.Between(30, 80), "hero" => 8, "play" => Rng.Between(4, 30), "patrol" or "stroll" => Rng.Between(10, 40), "temple" or "graveyard" => Rng.Between(50, 120), var spot when Feast is { Begun: true } && t.Gathering is { } g && g.Place == spot && TickCount < g.Until => Rng.Between(60, 160), _ => Rng.Between(25, 90) };
             c.Goal = p.Place == "home" && Night ? Goal.Rest : JobOf(p) is { } j && (j.Works == p.Place || p.Place == "building") ? Goal.Work : Goal.Idle;
             return;
         }
@@ -136,6 +142,8 @@ public sealed partial class World
     /// <summary>For the places people walk to: how far every tile of the town is from there. Made when it is needed, thrown away when the town changes.</summary>
     [NotSaved] private Dictionary<int, ushort[]>? _ways;
     [NotSaved] private List<int>[]? _rings;
+    /// <summary>Called before saving. A loaded world has to look for its ways again, so this one does it too. Otherwise somebody who still knows an old way would take another step.</summary>
+    internal void ForgetWays() => _ways?.Clear();
 
     /// <summary>Costs of a step. People prefer streets, even if they are a little longer.</summary>
     private static int StepCost(int ground) => ground switch { Ground.Path or Ground.Cobble or Ground.Bridge or Ground.Wood => 2, Ground.Sand => 4, Ground.Field or Ground.Garden => 8, _ => 5 };
@@ -281,8 +289,9 @@ public sealed partial class World
                 var (rx, ry) = rim.Count > 0 ? Rng.Pick(rim) : (site.DoorX, site.DoorY + 1);
                 // Along the front most of the time, where one can see them.
                 return (Nearest(DoorStep(t, site, W)), Rng.Chance(0.6) ? Nearest(DoorStep(t, site, W) + Rng.Between(-2, 2)) : ry * W + rx);
-            case "gate":
+            case "gate": case "class":
                 int front = GateFront(t);
+                if (p.Job is not ("guard" or "night_guard")) return Around(Nearest(front), t.Gathering?.Place == "gate" ? 6 : 3); // those who wait, and those who come with a lamp
                 return (Nearest(front), Nearest(front + (c.Id % 2 == 0 ? -W : 2 * W) + Rng.Between(-1, 1)));
             case "patrol": case "stroll": { int k = SomeStreet(); return (k, k); }
             case "water":
@@ -330,13 +339,17 @@ public sealed partial class World
         {
             "home" => "home", "road" => "somewhere else, for good", "hero" => p.Follows?.Name ?? "a hero", "site" => "the building site", "building" => "work", "fields" => "the fields", "stall" => "the market stall",
             "gate" => "the gate of the dungeon", "water" => "the water", "grove" => "the edge of the forest", "yard" => "the training yard", "board" => "the notice board", "play" => "the other children", "stroll" or "patrol" => "the streets", "" => "town",
+            var other when Town.Buildings.Find(b => b.Kind == other) is { } house => NameOf(house) is var called && called.StartsWith("The ") ? $"the {called[4..]}" : $"the {called}",
             var other => $"the {other}",
         };
+        bool watch = p.Job is "guard" or "night_guard";
+        if (p.StayUntil >= 0 && !watch && p.Place != "home" && Town.Gathering is { } crowd && crowd.Place == p.Place && TickCount >= crowd.From && TickCount < crowd.Until) return crowd.Reason.Capital();
+        if (p.Place == "gate" && !watch) return p.StayUntil < 0 ? "On the way to the stairs" : _lives.TryGetValue(c.Id, out var life) && life.WaitsFor != "" ? $"Waiting for {life.WaitsFor.Split(' ')[0]} at the stairs" : "Standing at the stairs";
         if (p.StayUntil < 0) return p.Place switch { "hero" => $"Running after {place}", "patrol" => "On patrol", "stroll" => "Taking a walk", "road" => $"Moving {place}", "home" => "On the way home", _ => $"On the way to {place}" };
         return p.Place switch
         {
             "home" => Night ? "Asleep at home" : "At home", "patrol" => "On patrol", "stroll" => "Taking a walk", "play" => "Playing", "hero" => $"Admiring {place}", "site" => "Building", "fields" => "Working in the fields", "grove" => "Cutting wood", "stall" => "Selling at the market stall",
-            "gate" => "Guarding the gate of the dungeon", "building" => "At work", "graveyard" => Town.Gathering is { Place: "graveyard" } g && TickCount < g.Until ? $"{g.Reason.Capital()}" : "Visiting the graves", "inn" => "Eating at the inn", "temple" => "Praying at the temple", _ => $"At {place}",
+            "gate" => "Guarding the gate of the dungeon", "building" => "At work", "graveyard" => "Visiting the graves", "inn" => "Eating at the inn", "temple" => "Praying at the temple", _ => $"At {place}",
         };
     }
 
@@ -349,7 +362,10 @@ public sealed partial class World
         if (c.Goal == Goal.Travel && c.Path is { Count: > 0 }) return;
         if (TickCount < p.StayUntil) { if (c.Goal != Goal.Rest) SetGoal(c, Goal.Rest); return; }
         double roll = Rng.NextDouble(), evening = Hour is > 17 or < 6 ? 0.3 : 0;
-        p.Place = Night ? "inn" : roll < 0.25 ? "guild" : roll < 0.4 ? "board" : roll < 0.65 - evening ? "yard" : roll < 0.75 ? "square" : roll < 0.95 ? "inn" : "smithy";
+        // Whoever has a family here sleeps at home.
+        // Everybody has a place where the others are of the same kind.
+        var hall = Night || !Rng.Chance(0.35) ? null : t.Buildings.Find(b => b is { State: BuildingState.Standing, Stage: > 0 } && DefOf(b) is { } d && BelongsTo(d, c));
+        p.Place = hall != null ? hall.Kind : Night ? p.Home is { State: BuildingState.Standing } h && t.Buildings.Contains(h) ? "home" : "inn" : roll < 0.25 ? "guild" : roll < 0.4 ? "board" : roll < 0.65 - evening ? "yard" : roll < 0.75 ? "square" : roll < 0.95 ? "inn" : "smithy";
         var (anchor, spot) = SpotFor(t, c, p.Place);
         WalkTo(c, anchor, spot);
         p.StayUntil = TickCount + (c.Path?.Count ?? 0) * 3 + Rng.Between(60, 160);
@@ -359,8 +375,9 @@ public sealed partial class World
     private void GreetHero(Creature hero, bool triumph)
     {
         if (Town is not { Plan: not null } t) return;
+        ComesUpAtFeast(hero);
         foreach (var c in t.Folk)
-            if (c.Person!.Job == "child" && c.Person.Follows == null && !Night && Dist(c, hero) < 45 && Rng.Chance(0.6)) (c.Person.Follows, c.Person.FollowsUntil, c.Person.StayUntil) = (hero, TickCount + 260, 0);
+            if (c.Person!.Job == "child" && c.Person.Follows == null && !Night && Dist(c, hero) < 45 && Rng.Chance(0.6)) { (c.Person.Follows, c.Person.FollowsUntil, c.Person.StayUntil) = (hero, TickCount + 260, 0); RanAfter(c, hero); }
         if (triumph && (t.Gathering == null || t.Gathering.Until < TickCount)) t.Gathering = new Gathering { Place = "square", Reason = $"celebrates {hero.Name}", From = TickCount, Until = TickCount + Def.TicksPerDay / 6 };
     }
 
@@ -414,7 +431,7 @@ public sealed partial class World
     private void MoveIn(Town t, Building b, bool atOnce = false)
     {
         (b.State, b.Changed) = (BuildingState.Standing, TickCount);
-        bool OwnRoof(Creature c) => c.Person!.Home is { Kind: "house" } h && !Residents(t, h).Any(o => o != c && o != c.Person.Spouse && o.Adult && o.BirthTick < c.BirthTick);
+        bool OwnRoof(Creature c) => c.Person!.Home is { Kind: "house" } h && !Residents(t, h).Any(o => o != c && o != c.Person.Spouse && o.Adult && o.BirthTick < c.BirthTick && o.Person!.Family == c.Person.Family);
         var first = atOnce ? null : t.Folk.Find(c => c.Adult && !c.Person!.Leaves && c.Person.Job != "elder" && (c.Person.Home == null || c.Person.Spouse is { Person.Resident: true } && !OwnRoof(c)));
         if (first != null)
         {
@@ -422,6 +439,7 @@ public sealed partial class World
             foreach (var c in with) c.Person!.Home = b;
             b.Family = first.Person!.Family;
             b.Story.Add((TickCount, $"{first.Name} moves in"));
+            MovedHouse(t, with, b);
             TownChanged();
             return;
         }
@@ -438,7 +456,9 @@ public sealed partial class World
             Wed(she, he);
             for (int kids = Rng.Between(0, t.Folk.Count > 45 ? 1 : 2); kids > 0 && room > 2; kids--, room--) Child(NewCitizen(t, race, at, Rng.Range(0.15, 0.9), Rng.Chance(0.5), family, b, "child"), she, he);
         }
+        else she.Female = Rng.Chance(0.5); // whoever comes alone can be a man too, otherwise half of the lonely never find anybody
         if (room > 3 && Rng.Chance(0.3)) NewCitizen(t, race, at, race.LifespanDays * Rng.Range(0.8, 0.88) / race.MaturityDays, Rng.Chance(0.5), family, b, "elder");
+        if (!atOnce) foreach (var c in t.Folk.Where(c => c.Person!.Home == b).ToList()) Arrived(t, c, c.Person!.Spouse, t.Folk.Count(o => o.MotherId == she.Id));
         b.Story.Add((TickCount, $"The {family} family moves in"));
         if (!atOnce) Record(Importance.Minor, $"The {family} family has come to {t.Name} and moves into {(b.Built == TickCount ? "a new house" : "an empty house")}", she);
         TownChanged();
@@ -447,6 +467,7 @@ public sealed partial class World
     private void MoveOut(Town t, Building b)
     {
         foreach (var c in Residents(t, b).ToList()) { c.Person!.Leaves = true; c.Person.Home = null; c.Log(TickCount, $"Left {t.Name} to look for a better life"); }
+        foreach (var c in Creatures) if (c.Person is { Job: "" } p && p.Home == b) p.Home = null; // their child in the guild sleeps at the inn from now on
         (b.State, b.Changed) = (BuildingState.Empty, TickCount);
         b.Story.Add((TickCount, $"The {b.Family} family has left. The windows are boarded up"));
         Record(Importance.Normal, $"The {b.Family} family has left {t.Name}. Their windows are boarded up");
@@ -458,6 +479,7 @@ public sealed partial class World
         if (!c.Alive) return;
         c.DeathTick = TickCount;
         t.Folk.Remove(c);
+        if (c.Art != null) PupilFell(c);
         int years = (int)((TickCount - c.BirthTick) / Def.TicksPerDay / Def.DaysPerYear);
         Engrave(c, $"{c.Person!.Job.Replace('_', ' ')}, {years} years old", fallen: false, great: false);
         Record(cause == "old age" ? Importance.Minor : Importance.Normal, $"{c.FullName}, {c.Person.Job.Replace('_', ' ')} in {t.Name}, died of {cause}{(cause == "old age" ? $" at the age of {years}" : "")}", c);
@@ -484,13 +506,13 @@ public sealed partial class World
             double life = (TickCount - c.BirthTick) / (double)c.LifespanTicks;
             if (life >= 1) { FolkDies(t, c, "old age"); continue; }
             if (p.Job == "child" && c.Adult) GrowUp(t, c);
-            else if (life > OldAge && p.Job != "elder" && c.Adult) { p.Job = "elder"; c.Log(TickCount, "Too old for the work of the day"); }
+            else if (life > OldAge && p.Job != "elder" && c.Adult) GrowsOld(t, c);
         }
         var officials = Creatures.Where(c => c.Person is { Job: not "" } && c.Alive).ToList();
         var all = t.Folk.Concat(officials).Where(c => !c.Person!.Leaves).ToList();
         // Children without parents are taken in by somebody else.
         foreach (var c in t.Folk.Where(c => !c.Adult && !c.Person!.Leaves && !all.Exists(o => o.Adult && o.Person!.Home == c.Person.Home && o.Person.Home != null)).ToList())
-            if (t.Folk.Where(o => o.Adult && o.Person!.Home is { Kind: "house" }).ToList() is { Count: > 0 } homes) { c.Person!.Home = Rng.Pick(homes).Person!.Home; c.Log(TickCount, $"Found a new home with the {c.Person.Home!.Family} family"); }
+            if (t.Folk.Where(o => o.Adult && o.Person!.Home is { Kind: "house" }).ToList() is { Count: > 0 } homes) { c.Person!.Home = Rng.Pick(homes).Person!.Home; Live(c, ["Has been taken in by the {0} family. They have moved closer together at the table", "Lives with the {0} family now. Has been given the good blanket"], c.Person.Home!.Family); }
         foreach (var b in t.Buildings)
             if (b is { Kind: "house", State: BuildingState.Standing, Work: BuildingWork.None } && !Residents(t, b).Any())
             {
@@ -499,29 +521,15 @@ public sealed partial class World
                 TownChanged();
             }
 
-        // Weddings.
-        var single = all.Where(c => c.Adult && c.Person!.Spouse == null && (TickCount - c.BirthTick) / (double)c.LifespanTicks < 0.6).ToList();
-        if (single.Count > 1 && Rng.Chance(0.05))
+        // Courtship, and weddings some weeks later.
+        WeddingDay(t);
+        var single = all.Where(Free).ToList();
+        if (single.Count > 1 && Rng.Chance(0.055))
         {
             var a = Rng.Pick(single);
             if (single.Where(o => o.Female != a.Female && o.Person!.Family != a.Person!.Family && Relation(o, a) == "").ToList() is { Count: > 0 } others)
             {
-                var b = Rng.Pick(others);
-                // They live where one of them already has a house, or wait for one of their own.
-                var (stays, comes) = a.Person!.Home is { Kind: not "house" } || a.Person.Home?.Family == a.Person.Family && a.BirthTick < b.BirthTick ? (a, b) : (b, a);
-                Wed(a, b);
-                if (comes.Person!.Resident)
-                {
-                    var old = comes.Person.Home;
-                    foreach (var kid in t.Folk.Where(k => !k.Adult && k.Person!.Home == old && (k.MotherId == comes.Id || k.FatherId == comes.Id))) kid.Person!.Home = stays.Person!.Home;
-                    comes.Person.Home = stays.Person!.Home ?? comes.Person.Home;
-                    comes.Name = $"{comes.Name.Split(' ')[0]} {stays.Person.Family}";
-                    comes.Person.Family = stays.Person.Family;
-                }
-                a.Log(TickCount, $"Married {b.Name}");
-                b.Log(TickCount, $"Married {a.Name}");
-                Record(Importance.Minor, $"{a.Name} and {b.Name} have married in {t.Name}", a);
-                if (t.Gathering == null || t.Gathering.Until < TickCount) t.Gathering = new Gathering { Place = "temple", Reason = $"celebrates the wedding of {a.Name} and {b.Name}", From = TickCount + 4 * Def.TicksPerDay / 24, Until = TickCount + 7 * Def.TicksPerDay / 24 };
+                FallInLove(a, Rng.Pick(others), false);
             }
         }
         // Births.
@@ -529,14 +537,12 @@ public sealed partial class World
         {
             if (!m.Female || m.Person!.Spouse is not { Alive: true, Female: false } f || t.Folk.Count >= MostFolk(t) || (TickCount - m.BirthTick) / (double)m.LifespanTicks > 0.5) continue;
             int young = t.Folk.Count(c => !c.Adult && c.MotherId == m.Id);
-            if (young >= 3 || !Rng.Chance(0.009 * Math.Min(1.2, t.Wealth) / (1 + young))) continue;
+            if (young >= 3 || !Rng.Chance(0.009 * LawFactor("births") * Math.Min(1.2, t.Wealth) / (1 + young))) continue;
             var home = m.Person.Home ?? f.Person!.Home;
+            if (!f.Person!.Resident && f.Person.Job == "" && !InTown(f)) continue; // he is down there
             var child = NewCitizen(t, m.Species, home is { Usable: true } ? (home.DoorY - 1) * W + home.DoorX : m.Y * W + m.X, 0, Rng.Chance(0.5), m.Person.Family, home, "child");
             Child(child, m, f);
-            child.Log(TickCount, $"Born to {m.Name} and {f.Name}");
-            m.Log(TickCount, $"{child.Name.Split(' ')[0]} was born");
-            f.Log(TickCount, $"{child.Name.Split(' ')[0]} was born");
-            Record(Importance.Minor, $"{child.Name} was born in {t.Name}", child);
+            WelcomeChild(t, child, m, f);
         }
         JobDay(t);
         AnimalDay(t);
@@ -546,12 +552,10 @@ public sealed partial class World
     private void GrowUp(Town t, Creature c)
     {
         c.Person!.Job = "villager";
-        if (Content.Classes.Count > 0 && Rng.Chance(0.15 + 0.35 * c.Personality.Bravery))
-        {
-            t.Hopeful.Add(c);
-            c.Log(TickCount, "Grown up, and dreams of the guild");
-        }
-        else c.Log(TickCount, "Grown up");
+        // Whoever has wanted it since they were small hardly ever changes their mind.
+        bool guild = Content.Classes.Count > 0 && Rng.Chance(NotesOf(c).Dreams ? 0.9 : 0.1 + 0.3 * c.Personality.Bravery);
+        if (guild) t.Hopeful.Add(c);
+        ComesOfAge(c, guild);
     }
 
     private void JobDay(Town t)
@@ -570,7 +574,7 @@ public sealed partial class World
             if (free.Count == 0) continue;
             var heir = free.Find(c => c.MotherId == last || c.FatherId == last) ?? Rng.Pick(free);
             heir.Person!.Job = job.Id;
-            heir.Log(TickCount, $"Works as {job.Name.ToLowerInvariant()} from now on");
+            BeginsWork(t, heir, job, last);
         }
     }
 
@@ -592,10 +596,10 @@ public sealed partial class World
     private Creature? LocalHero()
     {
         if (Town is not { Hopeful.Count: > 0 } t || !Rng.Chance(0.5)) return null;
-        var c = t.Hopeful[0];
+        var c = t.Hopeful.Find(o => NotesOf(o).Dreams) ?? t.Hopeful[0];
         LeaveFolk(t, c, "");
-        c.Person!.Home = null;
-        Record(Importance.Normal, $"{c.Name}{(c.MotherName != "" ? $", child of {c.MotherName}," : "")} has grown up in {t.Name} and joins the guild", c);
+        if (c.Person!.Home?.Family != c.Person.Family) c.Person.Home = null; // otherwise the bed at home stays theirs
+        SignsUp(t, c);
         return c;
     }
 
@@ -614,9 +618,9 @@ public sealed partial class World
     }
 
     /// <summary>A rich adventurer who has had enough stays in town as a citizen. False if there is no place.</summary>
-    private bool SettleDown(Creature c)
+    private bool SettleDown(Creature c, bool findHouse = true)
     {
-        if (Town is not { Plan: not null } t || t.Folk.Count >= 78 || !InTown(c)) return false;
+        if (Town is not { Plan: not null } t || t.Folk.Count >= Math.Max(78, MostFolk(t)) || !InTown(c)) return false;
         Creatures.Remove(c);
         var p = c.Person!;
         if (p.Family == "") p.Family = FamilyName();
@@ -625,7 +629,9 @@ public sealed partial class World
         c.Target = c.LastAttacker = null;
         SetGoal(c, Goal.Idle);
         t.Folk.Add(c);
-        if (t.Buildings.Find(b => b is { Kind: "house", State: BuildingState.Empty }) is { } house) MoveIn(t, house);
+        if (!findHouse) return true;
+        if (p.Spouse?.Person?.Home is { } with) p.Home = with;
+        else if (t.Buildings.Find(b => b is { Kind: "house", State: BuildingState.Empty }) is { } house) MoveIn(t, house);
         return true;
     }
 
@@ -646,10 +652,14 @@ public sealed partial class World
         }
         foreach (var b in t.Buildings.Where(b => b.Kind == "house")) MoveIn(t, b, atOnce: true);
         for (int i = 0; i < 12; i++) JobDay(t);
+        SettledFirst(t);
         for (int i = 0; i < 10; i++) AnimalDay(t, atOnce: true);
     }
 
     // ---- Animals ----
+
+    private static readonly string[] CatNames = ["Moss", "Smoke", "Button", "Pepper", "Shadow", "Crumb", "Thistle", "Mouse", "Aunt Grey", "Soup", "Velvet", "Monday"];
+    private static readonly string[] DogNames = ["Biscuit", "Bandit", "Turnip", "Sir Barks", "Mustard", "Barrel", "Clover", "Potato", "Sergeant", "Puddle", "Bramble", "Maybe"];
 
     private void AnimalDay(Town t, bool atOnce = false)
     {
@@ -662,7 +672,7 @@ public sealed partial class World
             // Chickens live together at one or two farms.
             var home = kind == "chicken" ? houses[(t.Animals.Count(a => a.Kind == kind) / 5) % houses.Count] : Rng.Pick(houses);
             int at = Nearest(DoorStep(t, home, W));
-            string name = kind == "chicken" ? "" : Rng.Pick(new[] { "Moss", "Biscuit", "Bandit", "Smoke", "Button", "Pepper", "Turnip", "Shadow", "Crumb", "Sir Barks", "Thistle", "Mouse" });
+            string name = kind == "chicken" ? "" : Rng.Pick(kind == "cat" ? CatNames : DogNames);
             t.Animals.Add(new TownAnimal { Kind = kind, Name = name, X = at % W, Y = at / W, PrevX = at % W, PrevY = at / W, Home = home, GoalX = at % W, GoalY = at / W });
         }
     }

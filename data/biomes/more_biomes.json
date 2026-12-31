@@ -1,0 +1,13 @@
+[
+  // Landscapes that somebody has made, or that would like you to think so. More shapes: "honeycomb", "tunnels", "pillars", "canyon" and "shelves".
+  { "id": "hive", "name": "Wax City", "color": "#8a6a34", "description": "Every room has six walls and a purpose. Yours has not been decided yet.", "shape": "honeycomb", "moss_growth": 0.95, "from_floor": 3,
+    "effects": { "speed": -0.03, "stealth": -0.05 }, "home": ["wasp", "ant", "moth", "beetle"], "decor": ["honeycomb", "wax", "honeycomb"] },
+  { "id": "works", "name": "Silent Works", "color": "#5a5550", "description": "Wheels as high as houses. They stopped in the middle of something.", "shape": "tunnels", "moss_growth": 0.7, "from_floor": 5, "mana": 0.05,
+    "effects": { "armor": 0.5, "hunger": 0.05 }, "home": ["construct", "mimic", "kobold", "goblin"], "decor": ["cogwheel", "pipe", "rubble"] },
+  { "id": "gardens", "name": "Hanging Gardens", "color": "#5a6b48", "description": "Somebody waters it. The can is always where nobody has left it.", "shape": "pillars", "moss_growth": 1.4, "from_floor": 3, "pools": 0.04, "rock": -0.04,
+    "effects": { "regeneration": 0.1, "spirit": 0.05 }, "home": ["fae", "deer", "rabbit", "moth", "spirit", "plant"], "decor": ["flower", "statue", "fern"] },
+  { "id": "shelves", "name": "Endless Shelves", "color": "#6b4a36", "description": "Alphabetical order, in an alphabet that is still being written.", "shape": "shelves", "moss_growth": 0.75, "from_floor": 6, "mana": 0.06,
+    "effects": { "mind": 0.08, "sight": -1 }, "home": ["mimic", "moth", "shadow", "spirit", "rat"], "decor": ["books", "candle", "books"] },
+  { "id": "cloudsea", "name": "Sky Below", "color": "#8c9cb4", "description": "It is best not to ask what the ground is standing on. It has never asked itself.", "shape": "canyon", "moss_growth": 0.8, "from_floor": 8, "pools": 0.1, "rock": -0.05,
+    "effects": { "speed": 0.05, "armor": -0.5 }, "home": ["crow", "drifter", "bat", "angel", "elemental", "dragon"], "decor": ["cloud", "feather", "cloud"] }
+]

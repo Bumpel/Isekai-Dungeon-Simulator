@@ -1,0 +1,101 @@
+[
+  // What can be changed from the empty chair below the last floor, for ever. The factors are those of data/laws, 1 means: as usual. See "Decrees" in MODDING.md.
+  // "text" is what was said, and what stands on the wall afterwards. "group": a later one of the same group takes its place. "risky": only if the player has allowed it.
+  // "reasons": who would want that (grieving, undead, person, monster, burnt, parent, hated, learned, wounded, hungry, born_elsewhere, old, any), and what is told about it.
+  {
+    "id": "quiet_graves", "name": "Quiet Graves", "text": "The dead do not rise", "group": "graves", "undead": 0,
+    "note": "Nothing gets up by itself any more. Only those who know how can still raise the dead.",
+    "reasons": { "grieving": "There had been a friend who got up again, and it had to be done a second time", "person": "Too many had been carried home and had then knocked from the inside", "any": "It was about sleep, and that everybody has a right to it" }
+  },
+  {
+    "id": "restless_graves", "name": "Restless Graves", "text": "Nobody has to stay down", "group": "graves", "undead": 5,
+    "note": "The dead get up far more often, wherever there is enough mana.",
+    "reasons": { "undead": "Whoever has come back once does not see why others should not", "grieving": "There was one name that was not said aloud. It was meant for that one, and now it is true for all" }
+  },
+  {
+    "id": "no_fire", "name": "No More Fire", "text": "Nobody learns fire", "group": "fire", "no_element": "fire",
+    "note": "Those who know a skill of fire keep it. Nobody learns or inherits one any more.",
+    "reasons": { "burnt": "The scars had never stopped hurting when the weather changed", "any": "There had once been a nest, or a house. It was not said which" }
+  },
+  {
+    "id": "more_time", "name": "A Little More Time", "text": "Everybody has a little more time", "group": "time", "lifespan": 1.35, "breeding": 1.2,
+    "note": "Lives are a third longer. Children come a little more slowly.",
+    "reasons": { "old": "It was said by somebody who had just begun to understand things, and was already old", "parent": "The children had been grown up so quickly", "any": "There would have been one more thing to do" }
+  },
+  {
+    "id": "old_wounds", "name": "It Is Over Sooner", "text": "What was done is over sooner", "group": "hate", "grudges": 0.5,
+    "note": "Hate goes half as deep. There are fewer feuds.",
+    "reasons": { "hated": "There was a list of names, and it was too heavy for the last stairs", "any": "Nobody could have said any more how it had begun" }
+  },
+  {
+    "id": "enough_moss", "name": "Enough for Everybody", "text": "There is enough moss", "group": "moss", "moss": 1.25,
+    "note": "Moss grows back a quarter faster.",
+    "reasons": { "hungry": "Whoever has once been really hungry does not wish for anything else", "monster": "It was the only wish on which the whole family would have agreed", "any": "Moss, it was said, and then for a long time nothing, and then once more: moss" }
+  },
+  {
+    "id": "open_hands", "name": "The Stone Gives", "text": "The stone gives more than it takes", "group": "chests", "chests": 1.8,
+    "note": "The dungeon puts out far more chests.",
+    "reasons": { "person": "They had come down for a treasure when they were young. It would have been nice if there had been one", "any": "It was meant as a kindness, and mimics are known to like it too" }
+  },
+  {
+    "id": "closed_walls", "name": "Closed Walls", "text": "Nobody comes through the walls any more", "group": "walls", "guests": 0, "souls": 0,
+    "note": "No beings and no souls from elsewhere come here any more.",
+    "reasons": { "hated": "Something had once come through the wall, and it had never been said what", "any": "It should be quiet here at least once, with only those who are here already" }
+  },
+  {
+    "id": "open_walls", "name": "Open Walls", "text": "Whoever knocks is let in", "group": "walls", "guests": 3, "souls": 4,
+    "note": "Beings and souls from elsewhere find their way in far more often.",
+    "reasons": { "born_elsewhere": "Somebody had once opened for them. It had been a warm evening", "any": "It is lonely to be the strongest. Somebody else should come" }
+  },
+  {
+    "id": "still_tide", "name": "Still Water", "text": "The mana stays where it is", "group": "tide", "waves": "off",
+    "note": "No wave of mana rises through the floors any more.",
+    "reasons": { "person": "They had been standing on the stairs when the last one came", "any": "It was about getting one night's sleep, down there where the waves begin" }
+  },
+  {
+    "id": "no_corrections", "name": "No Corrections", "text": "Nobody corrects anybody", "group": "balance", "balance": 0,
+    "note": "The System no longer makes common skills weaker and forgotten ones stronger.",
+    "reasons": { "learned": "It had taken forty years to learn that one thing, and then it was worth less overnight", "any": "The System was silent for a moment, as one is when it was meant personally" }
+  },
+  {
+    "id": "quick_learning", "name": "Said Once", "text": "Nobody has to hear it three times", "group": "learning", "effects": { "xp": 0.25 },
+    "note": "Everybody learns a quarter faster from what they do.",
+    "reasons": { "learned": "So much time had gone by with practising what was already understood", "parent": "The youngest was said to be a slow learner, and the kindest of them all", "any": "It was meant for the small ones. The large ones have it too now" }
+  },
+  {
+    "id": "soft_wounds", "name": "It Heals", "text": "It stops hurting after a while", "group": "wounds", "effects": { "regeneration": 0.4 },
+    "note": "Wounds close faster, for everybody.",
+    "reasons": { "wounded": "It was said with a hand on an old wound", "any": "It was said very simply, like something that everybody should have thought of" }
+  },
+  {
+    "id": "calm_floors", "name": "Calm Floors", "text": "The floors keep their feelings to themselves", "group": "moods", "moods": 0,
+    "note": "No moods come over the floors any more.",
+    "reasons": { "person": "One would like to know in the morning which coat to take", "any": "It has cried enough, was said about the dungeon, and it was not meant unkindly" }
+  },
+  {
+    "id": "moody_floors", "name": "Floors With Feelings", "text": "The floors may feel what they like", "group": "moods", "moods": 2.5,
+    "note": "Moods come over the floors far more often.",
+    "reasons": { "monster": "Whoever has lived down there for so long knows that it has a heart, and that nobody asks it", "any": "Somebody has to cry about all of this" }
+  },
+  // These go deep. They are only possible if the player has allowed them.
+  {
+    "id": "heirlooms", "name": "Heirlooms", "text": "Children keep everything that their parents have learned", "group": "children", "risky": true, "heirlooms": true,
+    "note": "Every child is born with the learned skills of its parents, as far as there is room. Kinds grow stronger with every generation.",
+    "reasons": { "parent": "It was about one child. It is about all of them now", "learned": "It should not have been for nothing" }
+  },
+  {
+    "id": "nobody_ages", "name": "Nobody Grows Old", "text": "Nobody grows old", "group": "time", "risky": true, "lifespan": 25,
+    "note": "Only hunger, wounds and other people kill. The town fills up, and the great stay great.",
+    "reasons": { "old": "It was the last day on which it could have been said", "undead": "They could not see why the living put up with it" }
+  },
+  {
+    "id": "nobody_hungers", "name": "Nobody Goes Hungry", "text": "Nobody goes hungry", "group": "hunger", "risky": true, "effects": { "hunger": -0.6 },
+    "note": "Everybody needs less than half as much food. Hunters hunt less, and it gets crowded.",
+    "reasons": { "hungry": "There had been a winter. More was not said", "any": "It seemed so little to ask for" }
+  },
+  {
+    "id": "many_hearts", "name": "A Heart for Everybody", "text": "Whoever is strong enough has a heart of their own", "group": "hearts", "risky": true, "hearts": 6,
+    "note": "Second hearts awaken far more often, and with them wars between the floors.",
+    "reasons": { "monster": "Nobody should have to listen to the heartbeat of somebody else for a whole life" }
+  }
+]

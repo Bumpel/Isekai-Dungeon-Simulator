@@ -1,0 +1,51 @@
+[
+  // Body parts of the kobolds, gargoyles, basilisks, fae and shadows.
+  { "id": "clever_claws", "name": "Clever Claws", "families": ["goblinoid"], "only_for": ["kobold"], "grows_with": "tiles_dug", "effects": { "craft": 0.01, "trap_sense": 0.02, "agility": 0.004 },
+    "mutations": [
+      { "id": "sixth_finger", "name": "Sixth Finger", "at": 5, "bravery": -0.3, "effects": { "craft": 0.12, "mind": 0.08 } },
+      { "id": "shovel_claws", "name": "Shovel Claws", "at": 5, "effects": { "dig": 0.4, "strength": 0.04 } },
+      { "id": "claws_that_finish_things", "name": "Claws That Finish Things", "at": 10, "effects": { "craft": 0.2, "damage": 0.12 } } ] },
+  { "id": "hopeful_horns", "name": "Hopeful Horns", "families": ["goblinoid"], "only_for": ["kobold"], "grows_with": "levels", "effects": { "spirit": 0.015, "fire_resistance": 0.02 },
+    "mutations": [
+      { "id": "painted_horns", "name": "Painted Horns", "at": 5, "bravery": -0.3, "effects": { "fear": 0.16 } },
+      { "id": "one_real_horn", "name": "One Real Horn", "at": 5, "bravery": 0.4, "effects": { "damage": 0.14 } },
+      { "id": "both_horns", "name": "Both Horns", "at": 10, "effects": { "damage": 0.12, "fear": 0.2, "fire_resistance": 0.3 } } ] },
+  { "id": "stone_wings", "name": "Stone Wings", "families": ["construct"], "only_for": ["gargoyle"], "grows_with": "mana_days", "effects": { "speed": 0.008, "armor": 0.06 },
+    "mutations": [
+      { "id": "folded_wings", "name": "Folded Wings", "at": 5, "bravery": -0.4, "effects": { "armor": 0.9, "stealth": 0.05 } },
+      { "id": "falling_wings", "name": "Wings for Falling", "at": 5, "bravery": 0.4, "effects": { "damage": 0.15 } },
+      { "id": "buttress_wings", "name": "Flying Buttresses", "at": 10, "effects": { "armor": 1.8, "max_hp": 0.12 } } ] },
+  { "id": "heavy_eyes", "name": "Heavy Eyes", "families": ["beast"], "only_for": ["basilisk"], "grows_with": "kills", "effects": { "sight": 0.1, "fear": 0.012 },
+    "mutations": [
+      { "id": "second_eyelid", "name": "Second Eyelid", "at": 5, "bravery": -0.4, "effects": { "dodge": 0.05, "armor": 0.4 } },
+      { "id": "unfriendly_eyes", "name": "Unfriendly Eyes", "at": 5, "bravery": 0.3, "effects": { "fear": 0.18, "damage": 0.04 } },
+      { "id": "grey_eyes", "name": "Eyes Like Two Grey Stones", "at": 10, "effects": { "fear": 0.3, "magic": 0.2 } } ] },
+  { "id": "spare_tail", "name": "Spare Tail", "families": ["beast"], "only_for": ["basilisk"], "max_level": 8, "grows_with": "hurt", "effects": { "regeneration": 0.03, "max_hp": 0.01 },
+    "mutations": [
+      { "id": "tail_to_give_away", "name": "Tail to Give Away", "at": 5, "bravery": -0.4, "effects": { "dodge": 0.06, "regeneration": 0.3 } },
+      { "id": "club_tail", "name": "Club Tail", "at": 5, "bravery": 0.4, "effects": { "damage": 0.15 } } ] },
+  { "id": "petal_wings", "name": "Petal Wings", "families": ["fae"], "grows_with": "fled", "effects": { "speed": 0.01, "dodge": 0.004 },
+    "mutations": [
+      { "id": "moth_eaten_wings", "name": "Moth-Eaten Wings", "at": 5, "bravery": -0.4, "effects": { "stealth": 0.16 } },
+      { "id": "wasp_paper_wings", "name": "Wasp-Paper Wings", "at": 5, "bravery": 0.4, "effects": { "damage": 0.12, "speed": 0.04 } },
+      { "id": "wings_of_june", "name": "Wings of June", "at": 10, "effects": { "speed": 0.12, "dodge": 0.08 } } ] },
+  { "id": "good_manners", "name": "Good Manners", "families": ["fae"], "grows_with": "moss_eaten", "effects": { "magic": 0.018, "mind": 0.01 },
+    "mutations": [
+      { "id": "company_smile", "name": "Company Smile", "at": 5, "effects": { "mind": 0.15, "leadership": 0.03 } },
+      { "id": "company_smile_teeth", "name": "Company Smile, with Teeth", "at": 5, "bravery": 0.4, "effects": { "fear": 0.14, "venom": 0.3 } },
+      { "id": "perfect_curtsy", "name": "Perfect Curtsy", "at": 10, "effects": { "magic": 0.3, "max_mana": 0.3 } } ] },
+  { "id": "small_teeth", "name": "Many Small Teeth", "families": ["fae"], "max_level": 8, "grows_with": "hits", "effects": { "damage": 0.018, "venom": 0.03 },
+    "mutations": [
+      { "id": "second_row", "name": "Second Row", "at": 5, "effects": { "damage": 0.14 } },
+      { "id": "borrowed_molar", "name": "Borrowed Molar", "at": 5, "weight": 0.6, "effects": { "corpse_food": 0.3, "strength": 0.08 } } ] },
+  { "id": "outline", "name": "Outline", "families": ["shadow"], "grows_with": "dodged", "effects": { "dodge": 0.005, "stealth": 0.01 },
+    "mutations": [
+      { "id": "blurred_outline", "name": "Blurred Outline", "at": 5, "bravery": -0.4, "effects": { "dodge": 0.06, "stealth": 0.08 } },
+      { "id": "sharp_outline", "name": "Sharp Outline", "at": 5, "bravery": 0.4, "effects": { "damage": 0.14 } },
+      { "id": "wrong_outline", "name": "Somebody Else's Outline", "at": 10, "effects": { "fear": 0.25, "dodge": 0.06 } } ] },
+  { "id": "shadow_depth", "name": "Depth", "families": ["shadow"], "grows_with": "mana_drunk", "effects": { "magic": 0.02, "mana_food": 0.015 },
+    "mutations": [
+      { "id": "deep_end", "name": "Deep End", "at": 5, "effects": { "max_hp": 0.12, "max_mana": 0.15 } },
+      { "id": "false_bottom", "name": "False Bottom", "at": 5, "bravery": -0.3, "effects": { "armor": 0.8 } },
+      { "id": "no_bottom", "name": "No Bottom", "at": 10, "effects": { "magic": 0.3, "regeneration": 0.6 } } ] }
+]

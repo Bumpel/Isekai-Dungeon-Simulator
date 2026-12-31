@@ -1,0 +1,81 @@
+[
+  {
+    // Turtles. Slow, old, and in no way in your way. Whatever falls on their backs has time to grow there.
+    "id": "pebble_turtle", "name": "Pebble Turtle", "lineage": "turtle", "family": "turtle",
+    "description": "You have put your foot on one. It was very polite about it.",
+    "symbol": "u", "color": "#8a9a6a", "name_list": "turtle", "slayer_title": "In a Hurry", "skills": ["nobody_home"],
+    "attributes": { "strength": 4, "endurance": 17, "agility": 2, "magic": 2, "mind": 5, "spirit": 7 },
+    "speed": 1.2, "sight": 7, "max_energy": 90, "hunger_per_day": 6, "body_energy": 42, "camouflage": 0.7, "social": 0.2,
+    "drops": { "turtle_shell": 0.6 }, "maturity_days": 14, "lifespan_days": 1000,
+    "starts_on": { "Moss Caves": 5, "Ant Warrens": 6, "Goblin Halls": 4, "Drowned Grotto": 5, "Crystal Depths": 7, "Fungal Forest": 5, "Winter Below": 10, "Iron Barrows": 8, "Sea without a Shore": 10, "Hollow Sky": 8, "The Root of Everything": 10 },
+    "lives_in": ["crystal", "cave"],
+    "diet": { "moss": 0.9, "prey": { "drifter": 0.5 } },
+    "hunted_by": { "goblin": 0.12, "orc": 0.3, "people": 0.15, "bear": 0.45, "crow": 0.2, "dragon": 0.5, "wolf": 0.12, "undead": 0.3, "demon": 0.4, "tunnel_centipede": 0.3, "strangler_vine": 0.4, "ant_soldier": 0.2, "siege_ant": 0.4, "mantis": 0.15, "world_gnawer": 0.5, "behemoth_rat": 0.3 },
+    "reproduction": { "mode": "birth", "litter_min": 1, "litter_max": 2, "gestation_days": 5, "cooldown_days": 40, "min_energy": 0.7, "crowd_limit": 3, "crowd_radius": 28 }
+  },
+  {
+    "id": "mossback", "reproduction": { "cooldown_days": 60 }, "copy_from": "pebble_turtle", "name": "Mossback", "tier": 1, "offspring": "pebble_turtle", "level_cap": 20,
+    "description": "Is being grazed on, and finds it rather pleasant.",
+    "symbol": "m", "slayer_title": "Who Sat Down on It", "skills": ["nobody_home", "roof_garden"], "drops": { "turtle_shell": 1.2 },
+    "attributes": { "strength": 8, "endurance": 28, "agility": 3, "magic": 6, "mind": 11, "spirit": 15 },
+    "speed": 1.2, "sight": 8, "max_energy": 140, "hunger_per_day": 7, "body_energy": 75, "camouflage": 0.95, "lifespan_days": 3000
+  },
+  {
+    "id": "grumbling_snapper", "reproduction": { "cooldown_days": 60 }, "copy_from": "pebble_turtle", "name": "Grumbling Snapper", "tier": 1, "offspring": "pebble_turtle", "level_cap": 20, "reach": 2,
+    "description": "Something annoyed it once. It is still working out who.",
+    "symbol": "g", "slayer_title": "Who Kept All Fingers", "skills": ["nobody_home", "reply_by_post"], "drops": { "turtle_shell": 1.2, "bone": 1 },
+    "attributes": { "strength": 17, "endurance": 24, "agility": 7, "magic": 1, "mind": 7, "spirit": 9 },
+    "speed": 1.7, "sight": 8, "max_energy": 170, "hunger_per_day": 10, "body_energy": 85, "camouflage": 0.6, "lifespan_days": 2000,
+    "diet": { "moss": 0.6, "corpses": 0.8, "prey": { "drifter": 0.9, "frog": 0.9, "rat": 0.7, "slime": 0.3, "serpent": 0.4, "insect": 0.4 } }
+  },
+  {
+    // Seeds fall where it walks.
+    "id": "orchard_tortoise", "copy_from": "mossback", "name": "Orchard Tortoise", "tier": 2, "level_cap": 35, "greens": true,
+    "description": "Three apple trees. It has been meaning to lie down since they were seeds.",
+    "symbol": "o", "slayer_title": "Applethief", "skills": ["nobody_home", "roof_garden", "help_yourself"], "drops": { "turtle_shell": 3, "heartwood": 0.5 },
+    "attributes": { "strength": 18, "endurance": 52, "agility": 4, "magic": 20, "mind": 21, "spirit": 32 },
+    "speed": 1.3, "sight": 9, "max_energy": 240, "hunger_per_day": 10, "body_energy": 160, "camouflage": 0.8, "lifespan_days": 9000,
+    "starts_on": { "Fungal Forest": 1, "Lightless Jungle": 2, "Winter Below": 1 }
+  },
+  {
+    "id": "geode_tortoise", "copy_from": "mossback", "name": "Geode Tortoise", "tier": 2, "level_cap": 35,
+    "description": "Grey as a stone on the outside. It has never mentioned the inside.",
+    "symbol": "e", "slayer_title": "Who Looked Inside", "skills": ["nobody_home", "something_bright_inside"], "drops": { "turtle_shell": 3, "mana_crystal": 2.5 }, "mana_affinity": 2,
+    "attributes": { "strength": 16, "endurance": 56, "agility": 4, "magic": 28, "mind": 19, "spirit": 26 },
+    "speed": 1.2, "sight": 9, "max_energy": 220, "hunger_per_day": 9, "body_energy": 130, "camouflage": 0.6, "lifespan_days": 12000, "diet": { "mana": 8 },
+    "starts_on": { "Winter Below": 1, "Hollow Sky": 2 }
+  },
+  {
+    "id": "old_grudge", "copy_from": "grumbling_snapper", "name": "Old Grudge", "tier": 2, "level_cap": 35, "reach": 2,
+    "description": "Five swords are stuck in its shell. It could tell you all five names, and it does.",
+    "symbol": "G", "slayer_title": "Sixth Sword", "skills": ["nobody_home", "reply_by_post", "remembers_all_five"], "drops": { "turtle_shell": 4, "iron_ore": 4, "bone": 2 },
+    "attributes": { "strength": 34, "endurance": 50, "agility": 9, "magic": 4, "mind": 20, "spirit": 20 },
+    "speed": 1.8, "sight": 10, "max_energy": 280, "hunger_per_day": 14, "body_energy": 190, "camouflage": 0.3, "lifespan_days": 8000,
+    "diet": { "prey": { "goblin": 0.4, "orc": 0.4, "people": 0.4, "wolf": 0.4 } },
+    "starts_on": { "Sea without a Shore": 1, "Iron Barrows": 1 }
+  },
+  {
+    "id": "temple_tortoise", "copy_from": "orchard_tortoise", "name": "Temple Tortoise", "tier": 3, "level_cap": 50,
+    "description": "Somebody once built a temple on its back. It has been to every service since.",
+    "symbol": "T", "slayer_title": "Who Left before the End", "skills": ["nobody_home", "roof_garden", "help_yourself", "open_all_day"], "drops": { "turtle_shell": 8, "mana_crystal": 3, "spirit_essence": 2 },
+    "attributes": { "strength": 36, "endurance": 104, "agility": 6, "magic": 52, "mind": 54, "spirit": 76 },
+    "speed": 1.3, "sight": 12, "max_energy": 420, "hunger_per_day": 14, "body_energy": 380, "camouflage": 0.4, "mana_affinity": 1.5, "lifespan_days": 60000, "diet": { "mana": 10 },
+    "starts_on": { "Sunken Sanctum": 1 }
+  },
+  {
+    "id": "cave_in_the_east_wall", "copy_from": "old_grudge", "name": "Cave in the East Wall", "tier": 3, "level_cap": 50, "reach": 3,
+    "description": "A small cave, warm and dry. It was not there yesterday.",
+    "symbol": "E", "slayer_title": "Who Slept Outside", "skills": ["nobody_home", "reply_by_post", "remembers_all_five", "warm_and_dry"], "drops": { "turtle_shell": 9, "iron_ore": 6, "bone": 8 },
+    "attributes": { "strength": 62, "endurance": 112, "agility": 9, "magic": 12, "mind": 34, "spirit": 42 },
+    "speed": 1.5, "sight": 11, "max_energy": 560, "hunger_per_day": 22, "body_energy": 520, "camouflage": 0.95, "lifespan_days": 40000,
+    "starts_on": { "Winter Below": 1 }
+  },
+  {
+    "id": "wandering_valley", "only_one": true, "copy_from": "temple_tortoise", "name": "Wandering Valley", "tier": 4, "level_cap": 75, "reach": 2,
+    "description": "Two meadows, a river and some weather. It is looking for a nice place to settle.",
+    "symbol": "V", "slayer_title": "Who Moved the Mountain Back", "skills": ["nobody_home", "roof_garden", "help_yourself", "open_all_day", "weather_of_its_own"], "drops": { "turtle_shell": 24, "mana_crystal": 8, "heartwood": 4 },
+    "attributes": { "strength": 84, "endurance": 210, "agility": 7, "magic": 92, "mind": 96, "spirit": 136 },
+    "speed": 1.3, "sight": 16, "max_energy": 1100, "hunger_per_day": 24, "body_energy": 1500, "lifespan_days": 900000, "diet": { "mana": 20 },
+    "starts_on": { "The Root of Everything": 1 }
+  }
+]

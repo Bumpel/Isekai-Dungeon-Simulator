@@ -44,7 +44,7 @@ public sealed partial class World
                 "grace" => Math.Clamp(Creatures.Where(c => c.Species.Undead || c.Species.Lineage == "demon").Sum(c => 1.0 + c.Species.Tier) / 15, 0.02, 5),
                 _ => 1,
             };
-            if (f.How == "built" && (Core == null || Core.Mana < f.Cost * 1.5) || !Rng.Chance(chance) || FormingPlace(f) is not { } place) continue;
+            if (f.How == "built" && (Core == null || Core.Mana < f.Cost * 1.5) || !Rng.Chance(chance * (f.How == "built" ? 1 : Law.Guests)) || FormingPlace(f) is not { } place) continue;
             if (f.How == "built") { Spend(f.Cost); Did("constructs built"); }
             int count = Rng.Between(f.CountMin, f.CountMax);
             Creature? first = null;
@@ -66,9 +66,9 @@ public sealed partial class World
             {
                 GatesOpened++;
                 foreach (var c in _newborn.Skip(_newborn.Count - count)) (c.Attunement, c.AttunementStrength) = (first!.Attunement, 1);
-                Record(News($"gate {first!.Attunement?.Id}", 1), $"For a moment there was a gate on {floor}, and behind it nothing but {first.Attunement?.Name.ToLowerInvariant()}. {count} {(count == 1 ? "piece" : "pieces")} of that plane came through before it closed", first);
+                Record(News($"gate {first!.Attunement?.Id}", 1), $"For a moment there was a gate on {floor}, and behind it nothing but {first.Attunement?.Name.ToLowerInvariant()}. {Number(count).Capital()} {(count == 1 ? "piece" : "pieces")} of that plane came through before it closed", first);
             }
-            else if (f.How == "rift") Record(alive == 0 ? Importance.Major : Importance.Normal, $"A rift has opened on {floor}. {(count > 1 ? $"{count} {s.Name.ToLowerInvariant()}s" : A(s.Name.ToLowerInvariant()).Capital())} stepped through", first);
+            else if (f.How == "rift") Record(alive == 0 ? Importance.Major : Importance.Normal, $"A rift has opened on {floor}. {(count > 1 ? $"{count} {Many(s)}" : A(s.Name.ToLowerInvariant()).Capital())} stepped through", first);
             else if (f.How == "grace") Record(alive == 0 ? Importance.Major : Importance.Normal, $"Light falls where no light should be: {A(s.Name.ToLowerInvariant())} has descended to {floor}", first);
             else if (f.How == "stairs") Record(Importance.Major, $"The stone beside the stairs on {floor} has stood up and sat down again. {first!.FullName} holds out a hand", first);
             else first!.Log(TickCount, $"Appeared on {floor}");

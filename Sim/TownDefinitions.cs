@@ -28,6 +28,7 @@ public sealed class BuildingDef
 {
     public required string Id { get; init; }
     public string Name { get; init; } = "";
+    public string Description { get; init; } = "";
     /// <summary>The job of those who work inside.</summary>
     public string Job { get; init; } = "";
     /// <summary>Size of the town from which on it is built: 0 hamlet, 1 village, 2 market town, 3 town, 4 city.</summary>
@@ -37,13 +38,30 @@ public sealed class BuildingDef
     public List<List<int>> Sizes { get; init; } = [[5, 4]];
     /// <summary>What it may be called, for example the names of an inn.</summary>
     public List<string> Names { get; init; } = [];
+    /// <summary>The feasts it holds, by id. See World.Feasts.cs.</summary>
+    public Dictionary<string, FeastDef> Feasts { get; init; } = [];
+
+    // ---- For buildings that rise with their people, see World.Halls.cs ----
+    public List<string> Classes { get; init; } = [];
+    public string Trade { get; init; } = "";
+    public List<HallStage> Stages { get; init; } = [];
+    /// <summary>Only there while somebody of its classes is.</summary>
+    public bool Vanishes { get; init; }
+    /// <summary>"spells", "brews", "drill", "hunt", "market", "songs", "stillness", "beasts" or "blessing".</summary>
+    public string Gives { get; init; } = "";
+    public List<string> Teaches { get; init; } = [];
+    public string Color { get; init; } = "#d8cfc0";
+    /// <summary>A house of a larger town: built from FromLevel on, on any free plot.</summary>
+    public bool City { get; init; }
+    /// <summary>The house it was built against. See World.RivalHouses.cs.</summary>
+    public string RivalOf { get; init; } = "";
 
     public (int W, int H) SizeAt(int level) { var s = Sizes[Math.Clamp(level, 0, Sizes.Count - 1)]; return (s[0], s[1]); }
 }
 
 public enum BuildingState { Standing, Site, Empty, Ruin }
 /// <summary>What the carpenters are doing to a building.</summary>
-public enum BuildingWork { None, Build, Enlarge, Renew, Repair }
+public enum BuildingWork { None, Build, Enlarge, Renew, Repair, Rise, Storey }
 
 public sealed class Building
 {
@@ -76,6 +94,14 @@ public sealed class Building
     public bool Burnt { get; internal set; }
     public List<(long Tick, string Text)> Story { get; } = [];
     internal int Lot = -1;
+    /// <summary>How far it has risen, 0 for how it began. See BuildingDef.Stages.</summary>
+    public int Stage { get; internal set; }
+    /// <summary>Extra floors of a home. Every one of them has room for another family.</summary>
+    internal int MoreFloors;
+    public int Storeys => Math.Max(1, 1 + MoreFloors);
+    /// <summary>For whom it was built or has been rebuilt.</summary>
+    public string Patron { get; internal set; } = "";
+    public int PatronId { get; internal set; }
     public bool Usable => State != BuildingState.Site && !(State == BuildingState.Ruin && Kind == "house");
     public bool Inside(int x, int y) => x > X && x < X + W - 1 && y > Y && y < Y + H - 1;
     public bool Covers(int x, int y) => x >= X && x < X + W && y >= Y && y < Y + H;
@@ -157,6 +183,8 @@ public sealed class Grave
     /// <summary>Somebody from the guild who has fallen, not a citizen who died in bed.</summary>
     public bool Fallen { get; init; }
     public bool Great { get; init; }
+    /// <summary>Id of the one who lies here. 0 in towns from older saves.</summary>
+    internal int Who { get; init; }
     public int X { get; internal set; } = -1;
     public int Y { get; internal set; } = -1;
 }

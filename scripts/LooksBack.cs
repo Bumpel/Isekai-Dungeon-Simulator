@@ -22,7 +22,7 @@ public static class LooksBack
     /// <summary>Its own words instead of the plain entry.</summary>
     public static string Tell(Creature c, long tick, string text)
     {
-        string low = text.Length > 1 ? char.ToLowerInvariant(text[0]) + text[1..] : text;
+        string low = text.Length > 1 && !text.StartsWith(c.Name.Split(' ')[0]) ? char.ToLowerInvariant(text[0]) + text[1..] : text;
         var ways = new List<string>
         {
             $"You saw it: {low}.", $"{text}. You did nothing.", $"{text}. Did you like that?", $"I still think of it. {text}.", $"{text}. That was me, in case you were looking elsewhere.",

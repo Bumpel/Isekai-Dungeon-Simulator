@@ -2,7 +2,7 @@
   {
     // Undead do not eat. Mana keeps them moving, and away from the ley lines they slowly fall apart.
     "id": "skeleton", "name": "Skeleton", "lineage": "undead", "family": "undead", "undead": true, "uses_items": true,
-    "description": "Bones held together by mana. Attacks everything that lives. Slimes are its natural enemy.",
+    "description": "Bones that mana holds together, out of habit. It cannot stand anyone who still has a choice.",
     "pattern": { "name": "{0} Skeleton", "strength": 1.0, "endurance": 0.9, "agility": 0.85, "magic": 1.0, "mind": 0.5, "spirit": 0.8, "speed": 0.85, "keeps_items": true },
     "symbol": "k", "color": "#e24d8b", "name_list": "goblin", "slayer_title": "Gravekeeper", "skills": ["undying"],
     "attributes": { "strength": 8, "endurance": 7, "agility": 6, "magic": 3, "mind": 2, "spirit": 2 },

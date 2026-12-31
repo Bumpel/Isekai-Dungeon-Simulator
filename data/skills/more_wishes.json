@@ -13,12 +13,12 @@
   { "id": "felling_stroke", "name": "Felling Stroke", "description": "Trees, trolls, it makes no difference to the axe.", "rarity": "rare", "effects": { "damage": 0.09, "speed": -0.004 }, "learn": { "deed": "kills", "amount": 80, "min_mind": 13, "wields": "axe" }, "trained_by": "kills", "train_amount": 30 },
 
   // 2: what the dead were
-  { "id": "nest_under_the_ribs", "name": "Nest Under the Ribs", "description": "Something small still lives in there, and it is loyal.", "rarity": "rare", "effects": { "dodge": 0.012, "corpse_food": 0.05, "fear": 0.03 }, "only_for": ["undead"], "origin": ["rat"], "learn": { "deed": "hurt", "amount": 2 }, "train_amount": 1.5 },
-  { "id": "last_march_of_the_colony", "name": "Last March of the Colony", "description": "The queen is silent, and still they walk in step.", "rarity": "rare", "effects": { "leadership": 0.04, "armor": 0.12 }, "only_for": ["undead"], "origin": ["ant"], "learn": { "deed": "hits", "amount": 10 }, "train_amount": 12 },
+  { "id": "nest_under_the_ribs", "name": "Nest Under the Ribs", "description": "Something small still lives in there, and it is loyal.", "rarity": "rare", "effects": { "dodge": 0.012, "corpse_food": 0.05, "fear": 0.03 }, "only_for": ["undead"], "origin": ["rat"], "learn": { "deed": "hurt", "amount": 0.6 }, "train_amount": 1.5 },
+  { "id": "last_march_of_the_colony", "name": "Last March of the Colony", "description": "The queen is silent, and still they walk in step.", "rarity": "rare", "effects": { "leadership": 0.04, "armor": 0.12 }, "only_for": ["undead"], "origin": ["ant"], "learn": { "deed": "hits", "amount": 4 }, "train_amount": 12 },
 
   // 3: work of the hands
   { "id": "steady_hammer", "name": "Steady Hammer", "description": "Every blow lands on the shoulder of the last one.", "rarity": "uncommon", "effects": { "craft": 0.015, "strength": 0.005 }, "learn": { "deed": "items_crafted", "amount": 5, "min_mind": 13, "requires": { "smithing": 1 } }, "train_amount": 3 },
-  { "id": "soul_of_the_steel", "name": "Soul of the Steel", "description": "Asks the metal what it would like to become, and is sometimes surprised.", "rarity": "epic", "effects": { "craft": 0.04, "magic": 0.03 }, "merged_from": { "steady_hammer": 4, "rune_scribe": 3 }, "trained_by": "items_crafted", "train_amount": 5 },
+  { "id": "soul_of_the_steel", "name": "Soul of the Steel", "description": "Asks the metal what it would like to become, and is sometimes surprised.", "rarity": "epic", "effects": { "craft": 0.04, "magic": 0.03 }, "merged_from": { "steady_hammer": 1, "rune_scribe": 2 }, "trained_by": "items_crafted", "train_amount": 5 },
 
   // 4: stronger spells
   { "id": "clear_pronunciation", "name": "Clear Pronunciation", "description": "Most fireballs are lost to mumbling.", "rarity": "uncommon", "effects": { "spell_power": 0.03 }, "learn": { "deed": "skills_used", "amount": 45, "min_mind": 15 }, "train_amount": 25 },

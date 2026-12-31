@@ -325,11 +325,12 @@ public sealed partial class World
         if (c.Goal != Goal.Rest) SetGoal(c, Goal.Rest);
         var def = c.Species.Colony!;
         if (!c.Adult || TickCount < c.NextBreed || colony.Food < def.EggCost) return;
-        c.NextBreed = TickCount + (long)(def.EggDays * Def.TicksPerDay);
+        double crowding = Crowding(c.Species, c.Floor);
+        c.NextBreed = TickCount + (long)(def.EggDays * crowding * Def.TicksPerDay);
         CountColony(colony);
         if (colony.Members >= def.MaxSize) return;
         string kind = def.Worker;
-        bool princess = colony.Members >= def.PrincessAt && Colonies.Count(o => !o.Ended) < Roomy(Def.MaxColonies) && Rng.Chance(def.PrincessChance)
+        bool princess = colony.Members >= def.PrincessAt && crowding < 2 && Colonies.Count(o => !o.Ended) < Roomy(Def.MaxColonies) && Rng.Chance(def.PrincessChance)
             && !Creatures.Exists(o => o.Colony == colony && o != c && o.Species.Caste == "queen");
         if (princess) kind = Content.Species.First(s => s.Lineage == c.Species.Lineage && s.Caste == "queen" && s.Tier == 0).Id;
         else if (colony.Soldiers < colony.Members * (0.18 + 0.3 * colony.Threat)) kind = def.Soldier;
@@ -343,6 +344,7 @@ public sealed partial class World
 
     private bool StartNestDig(Creature c, Colony colony)
     {
+        if (colony.NestTiles.Count == 0) return false; // squeezed in between others
         // Take a random part of the nest wall. Narrow spots are better, which makes tunnels and small chambers.
         int best = -1, from = -1;
         double bestScore = double.MinValue;

@@ -300,6 +300,28 @@ public partial class Encyclopedia
             var lands = Group(list, "Landscapes");
             foreach (var b in C.Biomes) Row(list, lands, $"biome:{b.Id}", "#d8cfc0", b.Name, OrNothing(Words.Upper(Words.Effects(b.Effects))), $"Home of {HomeText(b)}");
         }
+        if (C.Lore.Count > 0)
+        {
+            var tales = Group(list, "Beliefs");
+            Row(list, tales, RiddlePage, "#d8cfc0", "Who Built the System", "What this world has given away so far", "");
+            Row(list, tales, ChairPage, "#d8cfc0", "The Empty Chair", "Who has sat on it, and what is different since", "");
+            foreach (var l in C.Lore) Row(list, tales, $"lore:{l.Id}", "#d8cfc0", l.Name, l.Text.Length > 70 ? l.Text[..l.Text.LastIndexOf(' ', 68)] + "…" : l.Text, "");
+        }
+        if (C.Places.Count > 0)
+        {
+            var sites = Group(list, "Places");
+            foreach (var p in C.Places) Row(list, sites, $"place:{p.Id}", p.Color, p.Name, OrNothing(Words.Upper(Words.Effects(p.Effects))), Inspector.RuleText(p.Rule));
+        }
+        if (C.Moods.Count > 0)
+        {
+            var moods = Group(list, "Moods");
+            foreach (var m in C.Moods) Row(list, moods, $"mood:{m.Id}", m.Color, m.Name, OrNothing(Words.Upper(Words.Effects(m.Effects))), m.Description);
+        }
+        if (C.Concepts.Count > 0)
+        {
+            var ideas = Group(list, "Concepts");
+            foreach (var k in C.Concepts) Row(list, ideas, $"concept:{k.Id}", k.Color, k.Name, OrNothing(Words.Upper(Words.Effects(k.Effects))), k.Price?.Text ?? "");
+        }
         return list;
     }
 
@@ -316,6 +338,15 @@ public partial class Encyclopedia
         }
         if (C.Enchantments.Count > 0)
         {
+            if (C.Trades.Count > 0)
+            {
+                var trades = Group(list, "Trades");
+                foreach (var t in C.Trades) Row(list, trades, $"trade:{t.Id}", t.Color, t.Name, $"{t.Ranks.Count} ranks, from {t.Ranks[0].Name.ToLowerInvariant()} to {t.Ranks[^1].Name.ToLowerInvariant()}", t.Description);
+                var hearts = Group(list, "Hearts and grips");
+                foreach (var d in C.Components.Where(d => d.Slot != "body")) Row(list, hearts, $"component:{d.Id}", d.Color, d.Slot == "grip" ? $"Grip of {d.Name}" : d.Name, OrNothing(Words.Upper(Words.Effects(d.Effects))), d.Description);
+                var bag = Group(list, "Potions, meals and runes");
+                foreach (var p in C.Provisions) Row(list, bag, $"provision:{p.Id}", p.Color, p.Name, Words.Upper(WhatItDoes(p)), p.Description);
+            }
             var head = Group(list, "Enchantments");
             foreach (var e in C.Enchantments.OrderBy(e => e.Rarity))
                 Row(list, head, $"enchantment:{e.Id}", Rar(e.Rarity), Words.Upper(e.Name), Words.Upper(EnchantmentEffect(e)), $"On {(e.Slots.Count == 0 ? "anything" : Words.List(e.Slots.Select(Words.Slot), "or"))}");

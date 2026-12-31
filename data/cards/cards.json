@@ -1,0 +1,15 @@
+[
+  // Cards for a god who likes to make it hard for themselves. See "Cards" in MODDING.md.
+  { "id": "one_finger", "name": "One Finger", "rule": "One deed a year, not more. And the town must live for twenty-five years.", "hint": "Choose the day well. The next one is a long time away.",
+    "most_a_year": 1, "goal": "town_years", "amount": 25, "won": "It was enough. It was almost too much", "lost": "One finger was not enough to hold it" },
+  { "id": "hands_in_pockets", "name": "Hands in Your Pockets", "rule": "Do nothing at all for ten years. Then at least ten peoples must still be living in the dungeon.", "hint": "It is harder than it sounds, because one can see everything.",
+    "most_a_year": 0, "goal": "kinds_after", "amount": 10, "years": 10, "won": "Nobody has helped them, and they did not need it", "lost": "It was very quiet at the end" },
+  { "id": "only_names", "name": "Only Names", "rule": "You may only give names. One of those you have named must reach tier 4.", "hint": "A name makes somebody a little stronger. And they are called by it when something happens.",
+    "allows": ["name"], "goal": "named_tier", "amount": 4, "won": "It was only a word, and somebody has lived up to it", "lost": "The names are still there" },
+  { "id": "one_rat", "name": "One Rat", "rule": "Bring one rat to tier 5. You may heal, feed, equip and carry. The rest it has to do itself.", "hint": "There have been kings who began in a worse corner.",
+    "allows": ["heal", "biomass", "give_item", "repair", "carry", "name"], "goal": "lineage_tier", "lineage": "rat", "amount": 5, "won": "It does not know that anybody helped. It has its suspicions", "lost": "There are no rats left. That has never happened to anybody before" },
+  { "id": "gardener", "name": "The Gardener", "rule": "You may only touch moss, mana and stone. In ten years at least fourteen peoples must live in the dungeon.", "hint": "Whoever feeds the small ones feeds everybody.",
+    "allows": ["moss", "mana", "open_rock", "close_rock"], "goal": "kinds_after", "amount": 14, "years": 10, "won": "Nobody ever thanks the gardener. They only stay", "lost": "It was a beautiful garden, with a lot of room in it" },
+  { "id": "patron", "name": "Patron of a House", "rule": "Choose one creature. From now on only its family can receive your blessings. It must reach the tenth generation.", "hint": "A family of rats is quick about it, a family from the town needs a century. One cannot choose the children.",
+    "house": true, "goal": "generations", "amount": 10, "won": "They are all alike around the eyes, and none of them knows why things have always gone well", "lost": "The last of them had the same ears as the first" }
+]

@@ -1,0 +1,62 @@
+[
+  // Buildings that belong to a class or a trade. "stages": what the best member must have reached, and what the house is then. "vanishes": it is only there while somebody of the class is.
+  {"id": "wizard_tower", "name": "Wizard Tower", "description": "The stairs go round and round. Some of them also go down.", "classes": ["mage", "wizard", "elementalist", "spellblade", "battlemage", "archmage", "element_sage", "grand_archmage", "gravecaller", "death_whisperer"], "gives": "spells", "color": "#7f8fe0", "teaches": ["fire_bolt", "mana_control", "wind_blade", "water_lance", "light_lance", "far_sight"], "sign": "wizard_tower", "vanishes": true, "from_level": 0, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      {"name": "Mage's Study", "description": "One room, one window, and a candle that is never lit by hand.", "tier": 1, "level": 9},
+      {"name": "Wizard Tower", "description": "It is taller on the inside. The mage says that this is normal.", "tier": 2},
+      {"name": "Tower of Nine Windows", "description": "From eight of them one sees the town. Nobody is allowed near the ninth.", "tier": 3},
+      {"name": "Tower above the Weather", "description": "It rains below the fourth floor. Letters are thrown down, and usually arrive.", "tier": 4},
+      {"name": "Tower That Thinks", "description": "It has not been built any further. It has decided to grow.", "tier": 5} ] },
+  {"id": "warriors_hall", "name": "Warriors' Hall", "description": "It smells of leather, oil and good advice.", "classes": ["warrior", "knight", "berserk", "swordmaster", "spearman", "lancer", "gatekeeper", "iron_bulwark", "warbringer", "blood_reaver", "blade_saint", "sword_dancer", "castellan", "living_fortress", "calamity", "heavenly_blade", "last_gate", "worldpillar", "rune_knight", "runelord", "comet_lancer"], "gives": "drill", "color": "#b8564a", "teaches": ["weapon_drill", "tough_hide", "pain_tolerance", "sword_art", "axe_art", "spear_art", "iron_body"], "sign": "warriors_hall", "vanishes": true, "from_level": 0, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      {"name": "Drill Shed", "description": "Four posts, one roof, and a straw man who has seen everything.", "tier": 1, "level": 10},
+      {"name": "Warriors' Hall", "description": "The table has notches. Everybody claims to know whose they are.", "tier": 2},
+      {"name": "Hall of a Hundred Blades", "description": "Ninety-nine hang on the wall. The other one is out.", "tier": 3},
+      {"name": "Keep of the Champion", "description": "The door is always open. That is the frightening part.", "tier": 4},
+      {"name": "Seat of the Unbeaten", "description": "Nobody has ever knocked twice.", "tier": 5} ] },
+  {"id": "hunters_lodge", "name": "Hunting Lodge", "description": "Boots off, stories on.", "classes": ["ranger", "sharpshooter", "warden", "deadeye", "storm_archer", "starfall_archer", "horizon_lancer", "beast_lord"], "gives": "hunt", "color": "#6f9a54", "teaches": ["hunters_eye", "bow_art", "fleet_foot", "far_sight", "trap_sense", "patient_arrow"], "sign": "hunters_lodge", "vanishes": true, "from_level": 0, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      {"name": "Hunter's Hut", "description": "Three walls. The fourth one is a view.", "tier": 1, "level": 9},
+      {"name": "Hunting Lodge", "description": "Every antler on the wall has a story, and two of them are true.", "tier": 2},
+      {"name": "Lodge of the Long View", "description": "They have moved the chairs closer to the horizon.", "tier": 3},
+      {"name": "Lodge under the Falling Star", "description": "There is a hole in the roof. It is there on purpose, and it is still warm.", "tier": 4} ] },
+  {"id": "quiet_house", "name": "Quiet House", "description": "Nobody lives here. Nobody is very friendly.", "classes": ["rogue", "shadow", "assassin", "treasure_hunter", "nightblade", "phantom", "relic_seeker", "faceless"], "gives": "market", "color": "#6d6483", "teaches": ["quick_dodge", "dagger_art", "trap_sense", "lid_lifter", "shadow_step", "appraisal"], "sign": "quiet_house", "vanishes": true, "from_level": 0, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      {"name": "House without a Sign", "description": "The guard has never noticed it. The guard has a new belt.", "tier": 1, "level": 9},
+      {"name": "Quiet House", "description": "Knock three times, wait, and check your purse.", "tier": 2},
+      {"name": "House with Two Back Doors", "description": "It has no front door. This took the postman a year.", "tier": 3},
+      {"name": "House That Was Never Built", "description": "It is on no plan. It pays its taxes in advance, and in somebody else's name.", "tier": 4} ] },
+  {"id": "music_hall", "name": "Music Hall", "description": "The neighbours have moved. The new neighbours came because of it.", "classes": ["bard", "skald", "standard_bearer", "conductor", "choir_of_one", "first_song"], "gives": "songs", "color": "#d6a04a", "teaches": ["marching_song", "wrong_note", "someone_to_come_back_for", "mending_song", "raised_banner"], "sign": "music_hall", "vanishes": true, "from_level": 0, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      {"name": "Loud Barn", "description": "The cows have been asked, and have no objections.", "tier": 1, "level": 8},
+      {"name": "Music Hall", "description": "The last row is the best one. It is closest to the door.", "tier": 2},
+      {"name": "House of the Raised Stick", "description": "When the stick goes up, even the rain waits.", "tier": 3},
+      {"name": "House of All Voices", "description": "One singer. Nobody has been able to prove it.", "tier": 4},
+      {"name": "House of the First Song", "description": "It was playing before the house was there.", "tier": 5} ] },
+  {"id": "cloister", "name": "Cloister", "description": "They are not silent. They are listening.", "classes": ["monk", "ironfist", "hermit", "bellbreaker", "pilgrim", "unmoved_master"], "gives": "stillness", "color": "#c9b98a", "teaches": ["empty_hand", "quick_dodge", "pain_tolerance", "regeneration", "iron_body"], "sign": "cloister", "vanishes": true, "from_level": 0, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      {"name": "Swept Courtyard", "description": "It is swept every morning. There has never been any dust.", "tier": 1, "level": 9},
+      {"name": "Cloister", "description": "Forty steps around. Some have been walking them for years, and are nearly there.", "tier": 2},
+      {"name": "House of the Cracked Bell", "description": "It was cracked with a bare hand, during an argument about silence.", "tier": 3},
+      {"name": "Mountain in the Town", "description": "It is a house. It has been told so. It goes on being a mountain.", "tier": 4} ] },
+  {"id": "menagerie", "name": "Menagerie", "description": "Please do not feed them. They are being polite.", "classes": ["tamer", "summoner", "beast_king", "grand_summoner", "worldcaller", "beast_lord"], "gives": "beasts", "color": "#8ab07a", "teaches": ["tame_beast", "monster_lore", "hunters_eye", "call_slime"], "sign": "menagerie", "vanishes": true, "from_level": 0, "sizes": [[5, 4], [5, 4], [5, 5], [7, 5]], "stages": [
+      {"name": "Kennel", "description": "Three dogs, and something that says that it is a dog.", "tier": 1, "level": 8},
+      {"name": "Menagerie", "description": "The cages are for the visitors.", "tier": 2},
+      {"name": "House of Many Paws", "description": "At feeding time the whole street is on time.", "tier": 3},
+      {"name": "Gate of Names", "description": "Whoever is called here comes. It is wise to know whom one is calling.", "tier": 4} ] },
+  {"id": "temple", "classes": ["priest", "high_priest", "exorcist", "pilgrim", "paladin", "saint", "inquisitor", "living_saint", "holy_champion", "hero"], "gives": "blessing", "color": "#e8dcb0", "teaches": ["healing_touch", "light_lance", "calm_hands", "first_aid", "mending_song"], "stages": [
+      {"name": "Abbey", "description": "There are beds now, and somebody who says that it will only hurt a little. Behind the altar there is a second door.", "tier": 2, "returns": 0.35},
+      {"name": "Minster", "description": "The windows tell a story. The last one is still empty.", "tier": 3, "returns": 0.52},
+      {"name": "Cathedral", "description": "It took the light eleven years to find the way in. Now it does not want to leave.", "tier": 4, "returns": 0.7},
+      {"name": "House of the Open Eye", "description": "Everybody whispers here. It is not out of respect. It is because of the feeling of being heard.", "tier": 5, "returns": 0.88} ] },
+  {"id": "apothecary", "classes": ["alchemist", "bombardier", "plague_doctor", "siege_engineer", "mutagenist", "goldmaker", "sunmaker"], "gives": "brews", "color": "#7ec07a", "teaches": ["thrown_flask", "first_aid", "blight_spray", "popping_embers"], "stages": [
+      {"name": "Laboratory", "description": "The roof is new. The one before it was new as well.", "tier": 2},
+      {"name": "House of Glass", "description": "Everything in it boils, except for the owner, who is very calm.", "tier": 3},
+      {"name": "Golden Laboratory", "description": "It is only the door handle. But it used to be lead.", "tier": 4} ] },
+  {"id": "smithy", "trade": "smith", "gives": "", "color": "#d08a4a", "teaches": [], "stages": [
+      {"name": "Forge", "description": "Two fires, and an apprentice for each eyebrow.", "trade_rank": 2},
+      {"name": "Great Forge", "description": "The hammer has a name, and the name has a waiting list.", "trade_rank": 3},
+      {"name": "Forge of the Speaking Iron", "description": "Knock before you enter. The iron is in the middle of a sentence.", "trade_rank": 4} ] },
+  {"id": "enchanter", "trade": "runemaker", "gives": "", "color": "#8a9be0", "teaches": [], "stages": [
+      {"name": "Library of Runes", "description": "The books are chained. It is not because of thieves.", "trade_rank": 2},
+      {"name": "House of Bound Words", "description": "Speak clearly in here. Things take you at your word.", "trade_rank": 3},
+      {"name": "House of the First Word", "description": "The first word is kept in the cellar. It is fed twice a day.", "trade_rank": 4} ] },
+  {"id": "inn", "trade": "cook", "gives": "", "color": "#d6b45c", "teaches": [], "stages": [
+      {"name": "Inn with a Real Kitchen", "description": "The soup is not always the same any more. There have been complaints.", "trade_rank": 2},
+      {"name": "Inn People Travel to", "description": "They come from three towns away, and pretend that it is because of the dungeon.", "trade_rank": 3},
+      {"name": "Table at the End of the World", "description": "Booked until the end of it. After that there may be something free.", "trade_rank": 4} ] }
+]

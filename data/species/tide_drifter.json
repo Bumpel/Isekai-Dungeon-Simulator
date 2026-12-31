@@ -1,0 +1,83 @@
+[
+  {
+    // Jellyfish that have never seen a sea. They hang in the air where mana is dense, and are mostly made of not being there.
+    "id": "drift_bell", "name": "Drift Bell", "lineage": "drifter", "family": "drifter",
+    "description": "Mostly water, partly light, and in no hurry about either.",
+    "symbol": "d", "color": "#8fc8e0", "name_list": "drifter", "slayer_title": "Popper", "skills": ["please_do_not_touch"],
+    "attributes": { "strength": 2, "endurance": 6, "agility": 6, "magic": 6, "mind": 2, "spirit": 6 },
+    "speed": 1.7, "sight": 7, "max_energy": 46, "hunger_per_day": 8, "body_energy": 14, "camouflage": 0.3, "bloodless": true, "can_rise": false, "social": 0.5, "mana_affinity": 2,
+    "drops": { "drift_glass": 0.4 }, "maturity_days": 5, "lifespan_days": 150,
+    "starts_on": { "Drowned Grotto": 8, "Crystal Depths": 14, "Storm Rift": 14, "Throne of Shadows": 12, "Silk Cathedral": 8, "Sea without a Shore": 14, "Hollow Sky": 18, "The Quiet": 18, "The Root of Everything": 12 },
+    "lives_in": ["storm", "void"],
+    "forms": { "how": "mana", "min_mana": 0.85, "per_day": 0.35, "most": 16, "count_min": 2, "count_max": 4, "from_floor": 3 },
+    "diet": { "moss": 0.3, "mana": 13 },
+    "hunted_by": { "dragon": 0.4, "goblin": 0.2, "orc": 0.15, "people": 0.15, "spider": 0.35, "crow": 0.25, "bear": 0.25, "wolf": 0, "fox": 0.15, "slime": 0.25, "centipede": 0.3, "mantis": 0.35, "demon": 0.4, "undead": 0.2, "wasp_soldier": 0.4, "ant_soldier": 0.35, "blood_bat": 0.3, "echo_bat": 0.4 },
+    "reproduction": { "mode": "split", "cooldown_days": 17, "min_energy": 0.75, "crowd_limit": 3, "crowd_radius": 22 }
+  },
+  {
+    "id": "nettle_veil", "reproduction": { "cooldown_days": 32 }, "copy_from": "drift_bell", "forms": null, "name": "Nettle Veil", "tier": 1, "offspring": "drift_bell", "level_cap": 20, "reach": 2,
+    "description": "It did not touch you. You touched it. This makes a difference to the guild insurance.",
+    "symbol": "n", "slayer_title": "Who Wore Gloves", "skills": ["please_do_not_touch", "trailing_threads"], "drops": { "drift_glass": 1, "venom_gland": 0.4 },
+    "attributes": { "strength": 9, "endurance": 14, "agility": 10, "magic": 8, "mind": 4, "spirit": 9 },
+    "speed": 2.0, "sight": 8, "max_energy": 80, "hunger_per_day": 11, "body_energy": 26, "social": 0.2, "lifespan_days": 300,
+    "diet": { "corpses": 0.4, "prey": { "insect": 0.8, "frog": 0.8, "bat": 0.8, "rat": 0.7, "spirit": 0.5 } }
+  },
+  {
+    "id": "reading_lamp", "reproduction": { "cooldown_days": 32 }, "copy_from": "drift_bell", "forms": null, "name": "Reading Lamp", "tier": 1, "offspring": "drift_bell", "level_cap": 20,
+    "description": "Bright enough to read by. It hovers a little closer when the story gets good.",
+    "symbol": "r", "slayer_title": "Who Turned It Off", "skills": ["please_do_not_touch", "somebody_is_still_up"], "drops": { "drift_glass": 1, "mana_crystal": 0.3 },
+    "attributes": { "strength": 4, "endurance": 11, "agility": 11, "magic": 15, "mind": 14, "spirit": 13 },
+    "speed": 2.0, "sight": 11, "max_energy": 70, "hunger_per_day": 9, "body_energy": 22, "camouflage": 0, "lifespan_days": 340, "diet": { "mana": 16 }
+  },
+  {
+    "id": "bridal_drifter", "copy_from": "nettle_veil", "name": "Bridal Drifter", "tier": 2, "level_cap": 35, "reach": 3,
+    "description": "The train is eleven steps long. Nobody at the wedding came closer than twelve.",
+    "symbol": "b", "slayer_title": "Who Objected", "skills": ["please_do_not_touch", "trailing_threads", "eleven_steps"], "drops": { "drift_glass": 2.5, "venom_gland": 1 },
+    "attributes": { "strength": 24, "endurance": 29, "agility": 17, "magic": 21, "mind": 12, "spirit": 21 },
+    "speed": 2.2, "sight": 11, "max_energy": 140, "hunger_per_day": 15, "body_energy": 50, "lifespan_days": 800,
+    "diet": { "prey": { "goblin": 0.4, "people": 0.4, "wolf": 0.4, "fox": 0.5, "spider": 0.5, "deer": 0.3 } },
+    "starts_on": { "Storm Rift": 1, "Silk Cathedral": 1, "The Quiet": 1 }
+  },
+  {
+    "id": "low_moon", "copy_from": "reading_lamp", "name": "Low Moon", "tier": 2, "level_cap": 35,
+    "description": "Rises every evening, as far as the ceiling allows.",
+    "symbol": "m", "slayer_title": "New Moon", "skills": ["please_do_not_touch", "somebody_is_still_up", "low_tide"], "drops": { "drift_glass": 2, "mana_crystal": 1.5 },
+    "attributes": { "strength": 9, "endurance": 25, "agility": 18, "magic": 36, "mind": 24, "spirit": 32 },
+    "speed": 2.2, "sight": 13, "max_energy": 120, "hunger_per_day": 11, "body_energy": 36, "lifespan_days": 700, "diet": { "mana": 24 },
+    "starts_on": { "Sunken Sanctum": 1, "Hollow Sky": 2 }
+  },
+  {
+    // Many small ones that have agreed to be a large one.
+    "id": "crowd_of_one", "reproduction": { "cooldown_days": 40 }, "copy_from": "drift_bell", "forms": null, "name": "Crowd of One", "tier": 2, "offspring": "drift_bell", "level_cap": 35, "reach": 2,
+    "description": "Forty drift bells in a row. They vote on where to go, and it is always \"along\".",
+    "symbol": "w", "slayer_title": "Who Counted as One", "skills": ["please_do_not_touch", "carried_unanimously"], "drops": { "drift_glass": 4 },
+    "attributes": { "strength": 17, "endurance": 38, "agility": 12, "magic": 24, "mind": 27, "spirit": 26 },
+    "speed": 1.9, "sight": 12, "max_energy": 170, "hunger_per_day": 14, "body_energy": 60, "social": 0.9, "lifespan_days": 1500,
+    "diet": { "mana": 20, "corpses": 0.3, "prey": { "insect": 0.6, "rat": 0.4, "frog": 0.5 } },
+    "starts_on": { "Throne of Shadows": 1, "Sea without a Shore": 1 }
+  },
+  {
+    "id": "chandelier", "copy_from": "low_moon", "name": "Chandelier", "tier": 3, "level_cap": 50, "reach": 2,
+    "description": "It hangs in the great hall. There is no chain, and there was no order for one.",
+    "symbol": "H", "slayer_title": "Who Stood Underneath", "skills": ["please_do_not_touch", "somebody_is_still_up", "low_tide", "dinner_is_served"], "drops": { "drift_glass": 7, "mana_crystal": 5 },
+    "attributes": { "strength": 22, "endurance": 54, "agility": 26, "magic": 74, "mind": 50, "spirit": 64 },
+    "speed": 2.3, "sight": 17, "max_energy": 230, "hunger_per_day": 15, "body_energy": 80, "lifespan_days": 20000, "diet": { "mana": 34 },
+    "starts_on": { "Throne of Shadows": 1 }
+  },
+  {
+    "id": "last_curtain", "copy_from": "bridal_drifter", "name": "Last Curtain", "tier": 3, "level_cap": 50, "reach": 4,
+    "description": "Comes down slowly, over the whole width of the cave. Nobody has ever clapped.",
+    "symbol": "L", "slayer_title": "Who Asked for an Encore", "skills": ["please_do_not_touch", "trailing_threads", "eleven_steps", "end_of_the_play"], "drops": { "drift_glass": 8, "venom_gland": 3, "mana_crystal": 2 },
+    "attributes": { "strength": 48, "endurance": 66, "agility": 24, "magic": 44, "mind": 28, "spirit": 46 },
+    "speed": 2.3, "sight": 14, "max_energy": 280, "hunger_per_day": 24, "body_energy": 120, "lifespan_days": 14000,
+    "starts_on": { "The Quiet": 1 }
+  },
+  {
+    "id": "borrowed_sky", "only_one": true, "copy_from": "chandelier", "name": "Borrowed Sky", "tier": 4, "level_cap": 75, "reach": 5,
+    "description": "On this floor there are stars. Do not wish on them. They come down to ask what it was.",
+    "symbol": "Y", "slayer_title": "Who Gave It Back", "skills": ["please_do_not_touch", "trailing_threads", "somebody_is_still_up", "low_tide", "dinner_is_served", "the_stars_come_down"], "drops": { "drift_glass": 20, "mana_crystal": 12 },
+    "attributes": { "strength": 62, "endurance": 112, "agility": 38, "magic": 136, "mind": 96, "spirit": 124 },
+    "speed": 2.4, "sight": 22, "max_energy": 460, "hunger_per_day": 20, "body_energy": 160, "lifespan_days": 200000, "diet": { "mana": 50 },
+    "starts_on": { "The Root of Everything": 1 }
+  }
+]

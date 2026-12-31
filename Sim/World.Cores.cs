@@ -38,6 +38,8 @@ public sealed class DungeonCore
     public long LastGrown;
     /// <summary>Mana set aside for chests and traps.</summary>
     public double Furnishing;
+    /// <summary>Mana set aside for the next floor, so that a core with many wishes still grows.</summary>
+    public double Digging;
 }
 
 public sealed partial class World
@@ -211,6 +213,9 @@ public sealed partial class World
         foreach (var c in Creatures) _knownLineages.Add(c.Species.Lineage);
 
         Core.Hp = Math.Min(Core.MaxHp, Core.Hp + Core.MaxHp * 0.05);
+        bool grows = Core.FloorsGrown < Def.DeeperFloors.Count;
+        double aside = grows ? Math.Clamp(Core.EarnedYesterday * d.GrowthShare, 0, Math.Max(0, Core.Mana)) : -Core.Digging;
+        (Core.Mana, Core.Digging) = (Core.Mana - aside, Core.Digging + aside);
         FurnishDungeon(d);
         FollowTemper();
 
@@ -219,7 +224,7 @@ public sealed partial class World
         {
             if (members[0].Undead || id == "people" || members.Exists(m => m.Forms != null) || !IsNative(members[0]) || !_knownLineages.Contains(id) || members.Any(m => Population[m.Index] > 0) || !ReadyToReturn(id)) continue;
             Core.Plan = $"Saving mana to bring back the {members[0].Name.ToLowerInvariant()}";
-            if (Core.Mana < d.RestoreCost) return;
+            if (!CanSpare(d.RestoreCost)) return;
             Spend(d.RestoreCost);
             Did("species restored");
             Restore(id, members[0]);
@@ -233,7 +238,7 @@ public sealed partial class World
             if (forms.Count > 0)
             {
                 Core.Plan = "Saving mana for a guardian";
-                if (Core.Mana < d.GuardianCost) return;
+                if (!CanSpare(d.GuardianCost)) return;
                 Spend(d.GuardianCost);
                 Did("guardians");
                 var g = Spawn(Rng.Pick(forms), Core.Y * W + Core.X, special: true);
@@ -241,7 +246,7 @@ public sealed partial class World
                 g.CoreSize = 4;
                 TakePost(g, -1);
                 MakeNotable(g, "was made guardian of the dungeon");
-                Record(Importance.Major, $"The dungeon has created a guardian: {g.FullName}, {A(g.Species.Name)}", g);
+                Record(Importance.Major, $"The dungeon has created a guardian: {g.Name}, {A(g.Species.Name.ToLowerInvariant())}", g);
                 return;
             }
         }
@@ -250,11 +255,15 @@ public sealed partial class World
         int extra = Core.FloorsGrown;
         if (extra < Def.DeeperFloors.Count)
         {
-            double cost = d.FloorCost * FloorNumber(Floors.Count - 1) * (Core.Temper == Temper.Builder ? 0.8 : 1);
-            Core.Plan = $"Growing towards floor {FloorNumber(Floors.Count)}: {Core.Mana:0} of {cost:0} mana";
-            bool settled = Core.LastGrown == 0 || TickCount - Core.LastGrown >= (4L + FloorNumber(Floors.Count - 1)) * Def.TicksPerDay;
-            if (Core.Mana >= cost && settled)
+            double cost = NextFloorCost(d);
+            bool settled = Core.LastGrown == 0 || TickCount - Core.LastGrown >= (long)SettlingDays(FloorNumber(Floors.Count - 1)) * Def.TicksPerDay;
+            double saved = Core.Mana + Core.Digging;
+            Core.Plan = saved >= cost && !settled ? $"Waiting until floor {FloorNumber(Floors.Count - 1)} has settled, then digging on" : $"Growing towards floor {FloorNumber(Floors.Count)}: {saved:0} of {cost:0} mana";
+            if (saved >= cost && settled)
             {
+                // First what was set aside, then the rest.
+                double own = Math.Min(cost, Core.Digging);
+                (Core.Mana, Core.Digging) = (Core.Mana + own, Core.Digging - own);
                 Spend(cost);
                 Did("floors grown");
                 Core.FloorsGrown++;
@@ -262,16 +271,7 @@ public sealed partial class World
                 var f = Def.DeeperFloors[extra];
                 AddFloor(f);
                 PlaceCore();
-                foreach (var (id, count) in f.StartCounts)
-                    if (Content.Species.Find(s => s.Id == id) is { } s && (s.Undead || _knownLineages.Contains(s.Lineage) || Settled.Contains(s.Lineage)))
-                        for (int i = s.Tier == 0 || count > 1 ? Roomy(count) : count; i > 0; i--)
-                        {
-                            var c = Spawn(s, RandomHome(Floors.Count - 1, s), false, i % 2 == 0);
-                            c.Level = Math.Min(c.LevelCap, Rng.Between(1, Math.Max(1, f.MonsterLevel)));
-                            c.Refresh();
-                            c.Hp = c.MaxHp;
-                            if (s.Colony != null) FoundFirstColony(c);
-                        }
+                PeopleNewFloor(f);
                 if (Core.Guardian is { Alive: true } g) (g.X, g.Y, g.PrevX, g.PrevY, g.Path) = (Core.X, Core.Y, Core.X, Core.Y, null);
                 Record(Importance.Historic, $"The dungeon has grown. Floor {FloorNumber(Floors.Count - 1)}, {Floors[^1].Name}, opens below, and the core sinks into it");
                 return;
@@ -288,6 +288,7 @@ public sealed partial class World
             var kinds = Content.Species.Where(s => s.Tier == 0 && !s.Undead && IsNative(s) && s.Caste == "" && s.Reproduction.Mode is "birth" or "split" or "spores" && _knownLineages.Contains(s.Lineage)).ToList();
             // First somebody who can be eaten, then somebody who eats.
             if (Barren && kinds.Where(s => s.Grazes).ToList() is { Count: > 0 } food) kinds = food;
+            else if (kinds.Where(s => Content.Lineages[s.LineageIndex].Members.Sum(m => Population[m.Index]) < Creatures.Count * FairShare).ToList() is { Count: > 0 } rare) kinds = rare;
             if (kinds.Count > 0)
             {
                 var s = Rng.Pick(kinds);
@@ -307,6 +308,50 @@ public sealed partial class World
         var home = Creatures.Where(c => c.Species == kind).ToList();
         var near = Rng.Pick(home);
         Spawn(kind, near.Y * W + near.X, special: true);
+    }
+
+    /// <summary>For the most urgent matters the core also takes what it has set aside for the next floor.</summary>
+    private bool CanSpare(double mana)
+    {
+        double missing = mana - Core!.Mana;
+        if (missing <= 0) return true;
+        if (Core.Digging < missing) return false;
+        (Core.Mana, Core.Digging) = (Core.Mana + missing, Core.Digging - missing);
+        return true;
+    }
+
+    /// <summary>A floor is an age, not a month: each costs clearly more than the one before.</summary>
+    private double NextFloorCost(DungeonCoreDef d)
+    {
+        int deep = FloorNumber(Floors.Count - 1);
+        return d.FloorCost * deep * Math.Pow(d.FloorGrowth, Math.Max(0, deep - 5)) * (Core!.Temper == Temper.Builder ? 0.8 : 1);
+    }
+
+    /// <summary>However rich the core is, the deepest floor has to come to rest before it digs on: more than a year at first, three and four years far below.</summary>
+    private static int SettlingDays(int deepest) => Math.Max(38 + 3 * deepest, 9 * deepest - 5);
+
+    /// <summary>A new floor begins young: those who feed the others, a few hunters, and one or two who have been waiting down there. Everything else has to grow.</summary>
+    private void PeopleNewFloor(FloorDef f)
+    {
+        var kinds = f.StartCounts.Select(k => (Kind: Content.Species.Find(s => s.Id == k.Key)!, Count: k.Value)).Where(k => k.Kind is { } s && (s.Undead || _knownLineages.Contains(s.Lineage) || Settled.Contains(s.Lineage))).ToList();
+        var waiting = kinds.Where(k => k.Kind.Tier >= 2).Select(k => k.Kind).ToList();
+        for (int n = Rng.Between(1, 2); n > 0 && waiting.Count > 0; n--)
+        {
+            var s = Rng.Pick(waiting);
+            waiting.Remove(s);
+            Bring(s, n % 2 == 0, f.MonsterLevel);
+        }
+        foreach (var (s, count) in kinds)
+            for (int i = s.Tier >= 2 ? 0 : s.Tier == 0 || count > 1 ? Roomy(count) : count; i > 0; i--) Bring(s, i % 2 == 0, s.Tier == 0 ? f.MonsterLevel / 2 : f.MonsterLevel);
+
+        void Bring(SpeciesDef s, bool female, int level)
+        {
+            var c = Spawn(s, RandomHome(Floors.Count - 1, s), false, female);
+            c.Level = Math.Min(c.LevelCap, Rng.Between(1, Math.Max(1, level)));
+            c.Refresh();
+            c.Hp = c.MaxHp;
+            if (s.Colony != null) FoundFirstColony(c);
+        }
     }
 
     /// <summary>A guardian needs no food, never flees and always returns to the core.</summary>

@@ -1,0 +1,11 @@
+[
+  { "id": "every_stone", "name": "Knows Every Stone", "description": "It has names for most of them. Everywhere else they are just stones.", "rarity": "epic", "rule": "every_stone", "effects": { "stealth": 0.01 }, "learn": { "deed": "days_at_home", "amount": 120, "min_mind": 5 } },
+  { "id": "make_room", "name": "Make Room", "description": "It knows that it once knew something. That is enough.", "rarity": "epic", "rule": "make_room", "effects": { "mind": 0.02, "xp": 0.01 }, "learn": { "deed": "levels", "amount": 30, "min_mind": 22 } },
+  { "id": "last_memory", "name": "Last Memory", "description": "The dead still have one thing to show, and it is always the same thing.", "rarity": "epic", "rule": "last_memory", "effects": { "spirit": 0.02 }, "learn": { "deed": "deaths_witnessed", "amount": 18, "min_mind": 10 } },
+  { "id": "eulogy", "name": "Eulogy", "description": "It finds something nice to say about everybody, afterwards.", "rarity": "epic", "rule": "eulogy", "effects": { "leadership": 0.01, "mind": 0.02 }, "learn": { "deed": "deaths_witnessed", "amount": 10, "min_mind": 26 } },
+  { "id": "martyr", "name": "Martyr", "description": "Alive, it is only the one who walks in front.", "rarity": "epic", "rule": "martyr", "effects": { "spirit": 0.03, "leadership": 0.01 }, "learn": { "deed": "followers", "amount": 350, "min_mind": 16 } },
+  { "id": "wrong_appraisal", "name": "Wrong Appraisal", "description": "Reads the strength of others at a glance. The glance is wrong.", "rarity": "rare", "gift": true, "rule": "wrong_appraisal", "effects": { "xp": 0.05 } },
+  { "id": "side_character", "name": "Side Character", "description": "Has been introduced to you before.", "rarity": "legendary", "rule": "side_character", "effects": { "stealth": 0.02 }, "learn": { "deed": "sole_survivor", "amount": 2 } },
+  { "id": "name_eater", "name": "Name Eater", "description": "It leaves the bones.", "rarity": "legendary", "rule": "name_eater", "effects": { "spirit": 0.02 }, "learn": { "deed": "names_eaten", "amount": 9 } },
+  { "id": "borrowed_levels", "name": "Borrowed Levels", "description": "The terms were read out very quickly.", "rarity": "legendary", "rule": "borrowed_levels" }
+]

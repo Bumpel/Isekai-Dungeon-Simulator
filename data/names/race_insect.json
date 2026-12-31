@@ -6,7 +6,7 @@
   },
   {
     "id": "beetle",
-    "start": ["Bol", "Brum", "Clod", "Dor", "Dunk", "Grum", "Hob", "Knob", "Mull", "Pell", "Rook", "Stag", "Tor", "Trund"],
+    "start": ["Bol", "Brum", "Clod", "Dor", "Dunk", "Grum", "Hob", "Knob", "Mull", "Pell", "Rook", "Stag", "Tum", "Trund"],
     "end": ["bert", "bo", "der", "dle", "dor", "kin", "lum", "mer", "mund", "nock", "rick", "ster", "wick"]
   },
   {
@@ -16,7 +16,7 @@
   },
   {
     "id": "moth",
-    "start": ["Ae", "Cin", "Dim", "Fen", "Hush", "Lo", "Lune", "Mel", "Nim", "Pal", "Sel", "Ves", "Wen", "Wis"],
+    "start": ["Au", "Cin", "Dim", "Fen", "Hush", "Lo", "Lune", "Mel", "Nim", "Pal", "Sel", "Ves", "Wen", "Wis"],
     "end": ["bell", "dew", "dia", "dust", "fay", "la", "lume", "mora", "na", "phia", "pyra", "rin", "song", "vane"]
   },
   {

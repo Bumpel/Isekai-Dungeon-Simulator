@@ -64,6 +64,8 @@ public sealed partial class World
 
     private void TakeConcept(Creature c, ConceptDef k)
     {
+        // What it knew as a part of something else does not belong to it any more.
+        if (c.Concept is { } was && was != k) c.Skills.RemoveAll(s => s.Source == SkillSource.Species && was.Skills.Contains(s.Def.Id) && !c.Species.SkillDefs.Contains(s.Def));
         c.Concept = k;
         for (int i = 0; i < k.Skills.Count && i < c.Species.Tier; i++)
             if (Content.Skills.Find(s => s.Id == k.Skills[i]) is { } def) Give(c, def, SkillSource.Species, 1 + c.Species.Tier);

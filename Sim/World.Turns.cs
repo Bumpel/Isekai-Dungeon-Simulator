@@ -33,7 +33,7 @@ public sealed partial class World
         f.Lives++;
         if (killer.Equipped(ItemSlot.Weapon) is { } w)
         {
-            if (w.Name == "" && f.Lives >= 3) { w.Name = Content.Names.TryGetValue("weapon", out var names) ? Rng.Pick(names.Start) + Rng.Pick(names.End) : "Answer"; Renew(killer); }
+            if (w.Name == "" && f.Lives >= 3) { w.Name = WeaponName("Answer"); Renew(killer); }
             if (w.Name != "") f.Blade = w.Name;
             w.Log(TickCount, $"Took the life of {dead.Name} in the feud between {f.First} and {f.Second}");
         }
@@ -157,7 +157,7 @@ public sealed partial class World
         (c.Target, c.LastAttacker, c.Path) = (null, null, null);
         c.Goal = Goal.Idle;
         _elsewhere.Add((c, TickCount + (long)(Rng.Range(0.8, 3.5) * Def.DaysPerYear * Def.TicksPerDay), friends));
-        c.DeathTick = TickCount; // not dead, only not here
+        (c.DeathTick, c.Departed) = (TickCount, true); // not dead, only not here
         Note(c);
         return true;
     }
@@ -168,8 +168,9 @@ public sealed partial class World
         {
             _elsewhere.Remove(gone);
             var c = gone.Who;
+            long away = Math.Max(1, (TickCount - c.DeathTick) / Def.TicksPerDay);
             int home = HasTown ? StairTiles.Find(t => t / W < FloorHeight) : RandomOpen(0);
-            c.DeathTick = -1;
+            (c.DeathTick, c.Departed) = (-1, false);
             (c.X, c.Y, c.PrevX, c.PrevY, c.LastMoveTick) = (home % W, home / W, home % W, home / W, TickCount);
             c.LifespanTicks = Math.Max(c.LifespanTicks, TickCount - c.BirthTick + 200L * Def.TicksPerDay);
             c.Level = Math.Min(c.LevelCap, c.Level + Rng.Between(5, 12));
@@ -182,7 +183,7 @@ public sealed partial class World
             (c.Hp, c.Mp, c.Energy) = (c.MaxHp, c.MaxMp, c.MaxEnergy);
             int left = gone.Friends.Count(id => Creatures.Exists(o => o.Id == id && o.Alive));
             c.Log(TickCount, $"Is back. {(gone.Friends.Count == 0 ? "Nobody had missed them" : left == 0 ? "All the friends from back then are dead" : left == gone.Friends.Count ? "The friends are older, and still here" : $"{left} of {gone.Friends.Count} friends are still alive")}");
-            Record(Importance.Historic, $"{c.FullName} is back, after {(TickCount - gone.Tick + 0) / Def.TicksPerDay + 1:0} days that nobody can count, in strange clothes{(gift != null ? $" and with a skill that no teacher here knows, {gift.Name}" : "")}. {(gone.Friends.Count > 0 && left == 0 ? "The party from back then lies in the graveyard" : "They have saved a world, they say. It was a different one")}", c);
+            Record(Importance.Historic, $"{c.FullName} is back, {TextTools.Counted((int)away, "day")} later here and many years later there, in strange clothes{(gift != null ? $" and with a skill that no teacher here knows, {gift.Name}" : "")}. {(gone.Friends.Count > 0 && left == 0 ? "The party from back then lies in the graveyard" : "They have saved a world, they say. It was a different one")}", c);
             _newborn.Add(c);
         }
     }
@@ -227,7 +228,7 @@ public sealed partial class World
         for (int i = 0; i < Waystones.Count; i++) Waystones[i] = Tile(Waystones[i]);
         for (int i = 0; i < BurrowTiles.Count; i++) BurrowTiles[i] = Tile(BurrowTiles[i]);
 
-        foreach (var c in Creatures.Concat(_newborn))
+        foreach (var c in Creatures.Concat(_newborn).Concat(CitizensBelow()))
         {
             (c.Y, c.PrevY, c.GoalY) = (Row(c.Y), Row(c.PrevY), Row(c.GoalY));
             c.Path = null;
@@ -244,6 +245,10 @@ public sealed partial class World
         var traps = Traps.ToList();
         Traps.Clear();
         foreach (var (tile, trap) in traps) { trap.Y = Row(trap.Y); Traps[Tile(tile)] = trap; }
+        foreach (var c in Creatures) if (c.IsKeeper && c.Title.StartsWith("Keeper of Floor ")) c.Title = $"Keeper of Floor {FloorNumber(FloorOf(c.Y) == a ? a : FloorOf(c.Y) == b ? b : FloorOf(c.Y))}";
+        foreach (var p in Places) { p.Y = Row(p.Y); for (int i = 0; i < p.Tiles.Count; i++) p.Tiles[i] = Tile(p.Tiles[i]); }
+        foreach (var m in Moods) m.Floor = m.Floor == a ? b : m.Floor == b ? a : m.Floor;
+        _placeAt = [];
         foreach (var k in Colonies)
         {
             (k.NestY, k.AlarmY, k.FoodY) = (Row(k.NestY), Row(k.AlarmY), Row(k.FoodY));

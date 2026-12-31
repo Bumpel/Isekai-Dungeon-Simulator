@@ -1,0 +1,64 @@
+[
+  // Kobolds. Many, small and busy. They eat what they find, dig where they live, and are related to dragons. The dragons have not been told.
+  {
+    "id": "kobold", "name": "Kobold", "lineage": "kobold", "family": "goblinoid",
+    "description": "A distant cousin of the dragons. Very distant. The dragons live on another floor and do not write.",
+    "symbol": "k", "color": "#d08a5a", "name_list": "kobold", "slayer_title": "Kobold Slayer", "skills": ["the_plan_is_down"], "can_rise": false, "uses_items": true,
+    "attributes": { "strength": 5, "endurance": 6, "agility": 11, "magic": 2, "mind": 9, "spirit": 5 },
+    "speed": 3.5, "sight": 9, "max_energy": 85, "hunger_per_day": 11, "body_energy": 42, "uses_burrows": true, "social": 0.9,
+    "drops": { "kobold_scale": 1, "bone": 0.7 }, "maturity_days": 8, "lifespan_days": 160, "lives_in": ["ember", "sand", "cave"],
+    "starts_on": { "Ant Warrens": 14, "Crystal Depths": 12, "Ember Halls": 16, "Sea without a Shore": 12, "Iron Barrows": 16, "The Abyss": 8 },
+    "diet": { "moss": 0.2, "corpses": 0.9, "prey": { "rat": 0.28, "insect": 0.6, "beetle": 0.3, "rabbit": 0.28, "slime": 0.1, "ant": 0.2, "goblin": 0.2, "people": 0.4 } },
+    "hunted_by": { "goblin": 0.28, "orc": 0.28, "ogre": 0.6, "wolf": 0.4, "bear": 0.28, "spider": 0.28, "fox": 0.15, "people": 0.25, "undead": 0.5, "demon": 0.5, "mimic": 0.7, "snapvine": 0.6, "strangler_vine": 0.6, "ant_soldier": 0.4, "ant_vanguard": 0.4, "ant_colossus": 0.4, "behemoth_rat": 0.4, "world_gnawer": 0.5 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 4, "gestation_days": 3, "cooldown_days": 10, "min_energy": 0.7, "crowd_limit": 3, "crowd_radius": 24 }
+  },
+  {
+    "id": "kobold_digger", "copy_from": "kobold", "name": "Kobold Digger", "tier": 1, "offspring": "kobold", "level_cap": 20,
+    "description": "Digs towards something. It will know what when it gets there.",
+    "symbol": "d", "color": "#b98a5a", "slayer_title": "Holefiller",
+    "attributes": { "strength": 11, "endurance": 13, "agility": 12, "magic": 3, "mind": 12, "spirit": 8 },
+    "speed": 3.4, "max_energy": 120, "hunger_per_day": 14, "body_energy": 60, "lifespan_days": 280, "reproduction": { "cooldown_days": 18 }, "drops": { "kobold_scale": 1.5, "bone": 1, "iron_ore": 1 }
+  },
+  {
+    "id": "kobold_trapper", "copy_from": "kobold", "name": "Kobold Trapper", "tier": 1, "offspring": "kobold", "level_cap": 20,
+    "description": "The rope, the bucket and the honey are all part of it. Please do not touch the rope.",
+    "symbol": "t", "color": "#c8a860", "slayer_title": "Who Touched the Rope",
+    "attributes": { "strength": 8, "endurance": 10, "agility": 18, "magic": 3, "mind": 17, "spirit": 7 },
+    "speed": 3.8, "sight": 12, "max_energy": 100, "hunger_per_day": 12, "body_energy": 46, "camouflage": 0.4, "lifespan_days": 280, "reproduction": { "cooldown_days": 18 }, "drops": { "kobold_scale": 1.5, "bone": 1 }
+  },
+  {
+    "id": "candle_bearer", "copy_from": "kobold", "name": "Candle Bearer", "tier": 1, "offspring": "kobold", "level_cap": 20,
+    "description": "Keeps one small light going, in case somebody very large comes home late.",
+    "symbol": "i", "color": "#e8b050", "slayer_title": "Draught", "skills": ["the_plan_is_down", "a_candle_for_the_big_one"], "mana_affinity": 1.5,
+    "attributes": { "strength": 6, "endurance": 9, "agility": 12, "magic": 12, "mind": 15, "spirit": 14 },
+    "max_energy": 100, "hunger_per_day": 11, "body_energy": 44, "starts_on": { "Ember Halls": 2 }, "lifespan_days": 320, "reproduction": { "cooldown_days": 18 }, "drops": { "kobold_scale": 1.5 }, "diet": { "mana": 6 }
+  },
+  {
+    "id": "kobold_foreman", "copy_from": "kobold_digger", "name": "Kobold Foreman", "tier": 2, "level_cap": 35,
+    "description": "Has a whistle, a list, and forty kobolds who are all on the list.",
+    "symbol": "F", "color": "#c07848", "slayer_title": "Who Took the Whistle",
+    "attributes": { "strength": 21, "endurance": 24, "agility": 18, "magic": 5, "mind": 28, "spirit": 16 },
+    "sight": 12, "max_energy": 170, "hunger_per_day": 18, "body_energy": 85, "starts_on": { "Iron Barrows": 1 }, "lifespan_days": 600, "drops": { "kobold_scale": 3, "iron_ore": 3 }
+  },
+  {
+    "id": "ember_preacher", "copy_from": "candle_bearer", "name": "Ember Preacher", "tier": 2, "level_cap": 35,
+    "description": "Preaches that everybody was an egg once. It is hard to argue with.",
+    "symbol": "P", "color": "#e07838", "slayer_title": "Who Fell Asleep in the Sermon",
+    "attributes": { "strength": 11, "endurance": 19, "agility": 16, "magic": 27, "mind": 28, "spirit": 30 },
+    "sight": 11, "max_energy": 140, "hunger_per_day": 13, "body_energy": 55, "starts_on": { "Iron Barrows": 1 }, "lifespan_days": 800, "drops": { "kobold_scale": 3, "mana_crystal": 0.7 }, "diet": { "mana": 12 }
+  },
+  {
+    "id": "paper_dragon", "copy_from": "ember_preacher", "name": "Paper Dragon", "tier": 3, "level_cap": 50,
+    "description": "Eleven kobolds under one blanket. From a distance it works. Nobody wants to check from close up.",
+    "symbol": "D", "color": "#e05a48", "slayer_title": "Bane of the Paper Dragon", "skills": ["the_plan_is_down", "a_candle_for_the_big_one", "twenty_two_left_feet"], "uses_burrows": false,
+    "attributes": { "strength": 42, "endurance": 50, "agility": 34, "magic": 40, "mind": 50, "spirit": 46 },
+    "speed": 3.8, "sight": 15, "max_energy": 320, "hunger_per_day": 34, "body_energy": 300, "lifespan_days": 2500, "drops": { "kobold_scale": 14, "bone": 4, "mana_crystal": 2 }
+  },
+  {
+    "id": "dragon_after_all", "copy_from": "paper_dragon", "name": "Dragon after All", "tier": 4, "level_cap": 75,
+    "description": "One morning the blanket did not come off. They had always said so.",
+    "symbol": "A", "color": "#d83a30", "slayer_title": "Who Would Not Believe It", "skills": ["the_plan_is_down", "proof_of_descent", "twenty_two_left_feet"], "uses_items": false,
+    "attributes": { "strength": 98, "endurance": 110, "agility": 46, "magic": 104, "mind": 92, "spirit": 98 },
+    "speed": 4.4, "sight": 20, "max_energy": 640, "hunger_per_day": 56, "body_energy": 1100, "lifespan_days": 60000, "drops": { "dragon_scale": 14, "dragon_heart": 0.5, "kobold_scale": 20 }
+  }
+]

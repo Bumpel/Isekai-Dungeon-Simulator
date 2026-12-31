@@ -1,0 +1,72 @@
+[
+  {
+    // Snakes. They eat rarely, rest a lot, and use the burrows of others without asking.
+    "id": "bootlace_snake", "name": "Bootlace Snake", "lineage": "serpent", "family": "serpent",
+    "description": "Often mistaken for a bootlace. It has stopped correcting people.",
+    "symbol": "s", "color": "#a88a4a", "name_list": "serpent", "slayer_title": "Untier", "skills": ["goes_on_from_there"],
+    "attributes": { "strength": 7, "endurance": 7, "agility": 14, "magic": 1, "mind": 5, "spirit": 4 },
+    "speed": 3.8, "sight": 11, "max_energy": 120, "hunger_per_day": 6, "body_energy": 24, "camouflage": 0.7, "uses_burrows": true, "rests_in_burrows": true, "social": 0.1,
+    "drops": { "snake_skin": 0.8 }, "maturity_days": 7, "lifespan_days": 210,
+    "starts_on": { "Ant Warrens": 4, "Goblin Halls": 8, "Crystal Depths": 6, "Ember Halls": 8, "Catacombs": 5, "Sunken Sanctum": 5, "Iron Barrows": 8, "The Root of Everything": 8 },
+    "lives_in": ["ember", "sand"],
+    "diet": { "corpses": 0.7, "prey": { "rat": 1.0, "frog": 0.6, "rabbit": 0.7, "bat": 0.6, "crow": 0.25, "insect": 0.4, "ant": 0.3, "slime": 0.25, "drifter": 0.12, "turtle": 0 } },
+    "hunted_by": { "goblin": 0.2, "orc": 0.2, "people": 0.2, "wolf": 0.15, "bear": 0.2, "boar": 0.25, "crow": 0.5, "fox": 0.2, "spider": 0.15, "mantis": 0.3, "dragon": 0.4, "undead": 0.4, "demon": 0.4, "snapvine": 0.4, "strangler_vine": 0.5, "ant_soldier": 0.3, "ant_vanguard": 0.35, "behemoth_rat": 0.3, "world_gnawer": 0.4 },
+    "reproduction": { "mode": "birth", "litter_min": 2, "litter_max": 4, "gestation_days": 3, "cooldown_days": 24, "min_energy": 0.7, "crowd_limit": 2, "crowd_radius": 32 }
+  },
+  {
+    "id": "hearth_adder", "copy_from": "bootlace_snake", "name": "Hearth Adder", "tier": 1, "offspring": "bootlace_snake", "level_cap": 20,
+    "description": "Comes to every campfire. Nobody has ever invited it twice.",
+    "symbol": "a", "slayer_title": "Who Checked the Blanket", "skills": ["goes_on_from_there", "small_print"], "drops": { "snake_skin": 1.2, "venom_gland": 0.6 },
+    "attributes": { "strength": 9, "endurance": 9, "agility": 17, "magic": 4, "mind": 9, "spirit": 7 },
+    "speed": 4.0, "sight": 12, "max_energy": 140, "hunger_per_day": 7, "body_energy": 34, "lifespan_days": 380
+  },
+  {
+    "id": "knot_python", "copy_from": "bootlace_snake", "name": "Knot Python", "tier": 1, "offspring": "bootlace_snake", "level_cap": 20,
+    "description": "Hugs. That is the whole description.",
+    "symbol": "p", "slayer_title": "Unhugged", "skills": ["goes_on_from_there", "longer_embrace"], "drops": { "snake_skin": 2.5, "bone": 1 },
+    "attributes": { "strength": 16, "endurance": 17, "agility": 10, "magic": 1, "mind": 7, "spirit": 7 },
+    "speed": 3.4, "max_energy": 210, "hunger_per_day": 9, "body_energy": 80, "lifespan_days": 500,
+    "diet": { "corpses": 0.8, "prey": { "boar": 0.4, "deer": 0.6, "goblin": 0.3, "wolf": 0.2, "people": 0.2 } }
+  },
+  {
+    "id": "courteous_cobra", "copy_from": "hearth_adder", "name": "Courteous Cobra", "tier": 2, "level_cap": 35,
+    "description": "Stands up when a guest comes in. Most guests do not get to thank it.",
+    "symbol": "c", "slayer_title": "Who Did Not Bow Back", "skills": ["goes_on_from_there", "small_print", "does_not_blink"], "drops": { "snake_skin": 2.5, "venom_gland": 1.5 },
+    "attributes": { "strength": 21, "endurance": 20, "agility": 29, "magic": 13, "mind": 21, "spirit": 18 },
+    "speed": 3.9, "sight": 13, "max_energy": 180, "hunger_per_day": 11, "body_energy": 65, "camouflage": 0.3, "lifespan_days": 900,
+    "diet": { "prey": { "goblin": 0.3, "people": 0.3, "fox": 0.5, "orc": 0.2 } },
+    "starts_on": { "Ember Halls": 1, "Sunken Sanctum": 1, "The Abyss": 1 }
+  },
+  {
+    "id": "sand_swimmer", "copy_from": "knot_python", "name": "Sand Swimmer", "tier": 2, "level_cap": 35, "reach": 2,
+    "description": "The sand has closed over it, and is trying to look natural.",
+    "symbol": "w", "slayer_title": "Who Watched the Dunes", "skills": ["goes_on_from_there", "longer_embrace", "nothing_under_the_sand"], "drops": { "snake_skin": 4, "bone": 2 },
+    "attributes": { "strength": 30, "endurance": 33, "agility": 17, "magic": 6, "mind": 14, "spirit": 16 },
+    "speed": 3.4, "sight": 12, "max_energy": 290, "hunger_per_day": 13, "body_energy": 170, "camouflage": 0.95, "lifespan_days": 1400,
+    "starts_on": { "Ember Halls": 1, "Sea without a Shore": 2, "Iron Barrows": 1 }
+  },
+  {
+    "id": "crowned_basilisk", "copy_from": "courteous_cobra", "name": "Crowned Basilisk", "tier": 3, "level_cap": 50,
+    "description": "It has never seen a face that was moving.",
+    "symbol": "B", "slayer_title": "Who Brought the Mirror", "skills": ["goes_on_from_there", "small_print", "does_not_blink", "eye_to_eye"], "drops": { "snake_skin": 5, "venom_gland": 4, "mana_crystal": 2 },
+    "attributes": { "strength": 42, "endurance": 50, "agility": 36, "magic": 52, "mind": 44, "spirit": 46 },
+    "speed": 3.7, "sight": 16, "max_energy": 280, "hunger_per_day": 18, "body_energy": 170, "mana_affinity": 1.5, "lifespan_days": 8000,
+    "starts_on": { "Throne of Shadows": 1, "Iron Barrows": 1 }
+  },
+  {
+    "id": "pillar_serpent", "copy_from": "sand_swimmer", "name": "Pillar Serpent", "tier": 3, "level_cap": 50, "reach": 3,
+    "description": "Holds up the ceiling, or strangles it. The ceiling has not said.",
+    "symbol": "P", "slayer_title": "Who Counted the Pillars", "skills": ["goes_on_from_there", "longer_embrace", "nothing_under_the_sand", "supporting_role"], "drops": { "snake_skin": 9, "bone": 6, "mana_crystal": 1 },
+    "attributes": { "strength": 62, "endurance": 78, "agility": 20, "magic": 14, "mind": 26, "spirit": 34 },
+    "speed": 2.8, "sight": 13, "max_energy": 480, "hunger_per_day": 24, "body_energy": 480, "camouflage": 0.6, "lifespan_days": 12000,
+    "starts_on": { "Catacombs": 1, "Silk Cathedral": 1 }
+  },
+  {
+    "id": "long_way_round", "only_one": true, "copy_from": "pillar_serpent", "name": "Long Way Round", "tier": 4, "level_cap": 75, "reach": 5,
+    "description": "It lies around the whole floor. The head has been looking for the tail since before the town.",
+    "symbol": "O", "slayer_title": "Who Found Both Ends", "skills": ["goes_on_from_there", "longer_embrace", "supporting_role", "around_everything"], "drops": { "snake_skin": 30, "bone": 14, "mana_crystal": 5 },
+    "attributes": { "strength": 106, "endurance": 154, "agility": 30, "magic": 56, "mind": 66, "spirit": 80 },
+    "speed": 2.6, "sight": 18, "max_energy": 900, "hunger_per_day": 34, "body_energy": 1200, "camouflage": 0.3, "lifespan_days": 200000,
+    "starts_on": { "The Root of Everything": 1 }
+  }
+]

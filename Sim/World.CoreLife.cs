@@ -42,6 +42,7 @@ public sealed partial class World
             new("keepers appointed", 260, [1, 3, 1, 1.5, 1], AppointKeeper),
             new("ley lines bent", 180, [1.5, 1, 1.5, 4, 1], BendLeyLine),
             new("treasures made", 220, [0.5, 0.5, 0.5, 1, 4], MakeTreasure),
+            new("places built", 0, [2, 0.7, 1, 1, 1], BuildSomething),
         ];
         if (!Rng.Chance(0.3)) return;
         CoreAct? chosen = null;
@@ -122,7 +123,7 @@ public sealed partial class World
         for (int z = FirstDungeonFloor; z < Floors.Count - 1; z++)
         {
             if (Core!.Keepers.TryGetValue(z, out var old) && old.Alive) continue;
-            var c = Creatures.Where(c => c.Alive && c.Person == null && c.Colony == null && c.Adult && IsNative(c.Species) && !c.Species.Rooted && !c.Welcome && c.Species.Forms?.How != "grace" && c.Species.Lineage != "angel" && FloorOf(c.Y) == z && c.EvolvingTo == null && !c.IsGuardian).MaxBy(c => c.Threat0);
+            var c = Creatures.Where(c => c.Alive && c.SealedUntil == 0 && c.Captor == null && c.Person == null && c.Colony == null && c.Adult && IsNative(c.Species) && !c.Species.Rooted && !c.Welcome && c.Species.Forms?.How != "grace" && c.Species.Lineage != "angel" && FloorOf(c.Y) == z && c.EvolvingTo == null && !c.IsGuardian).MaxBy(c => c.Threat0);
             if (c == null) continue;
             TakePost(c, z);
             Record(Importance.Major, $"The dungeon has made {c.Name}, {A(c.Kind.ToLowerInvariant())}, keeper of {FloorText(z)}", c);
@@ -188,7 +189,7 @@ public sealed partial class World
         Spend(110);
         Did("defenders called");
         Core.NextDefence = TickCount + Def.TicksPerDay;
-        Record(Importance.Normal, $"The core feels intruders and calls {count} defenders: {form.Name.ToLowerInvariant()}s");
+        Record(Importance.Normal, $"The core feels intruders and calls {count} defenders: {Many(form)}");
     }
 
     // ---- The end of a core, and a new beginning ----
@@ -226,6 +227,7 @@ public sealed partial class World
         if (by == null) Record(Importance.Historic, "The dungeon core has shattered. The dungeon begins to die");
         else if (eaten) Record(Importance.Historic, $"{by.FullName}, {A(by.Kind.ToLowerInvariant())}, has devoured the dungeon core. The dungeon has lost its heart, and gained a tyrant", by);
         else Record(Importance.Historic, $"{by.FullName} has destroyed the dungeon core on {FloorText(floor)}. The dungeon begins to die", by);
+        LastWords(by, floor);
         // Its stored mana breaks free.
         double burst = Math.Min(1, core.Mana / 4000);
         for (int i = floor * W * FloorHeight; i < (floor + 1) * W * FloorHeight; i++) Mana[i] = (float)Math.Min(1.3, Mana[i] + 0.4 * burst);
@@ -271,7 +273,7 @@ public sealed partial class World
             {
                 // A monster with a mighty core of its own can become the new heart.
                 var heir = Creatures.Where(c => c.Alive && c.Person == null && c.CoreRank >= 4 && !InTown(c)).MaxBy(c => c.CoreSize);
-                if (Rng.Chance(heir != null ? 0.03 : 0.012)) Rebirth(heir);
+                if (days > 70 || Rng.Chance(heir != null ? 0.04 : 0.025)) Rebirth(heir); // a year and a half without a heart is long enough
             }
         }
         else if (ManaLeft < 1) ManaLeft = Math.Min(1, ManaLeft + 0.02);
@@ -299,14 +301,21 @@ public sealed partial class World
     private bool CovetsCore(Creature c) => Core != null && !CoreIsGuarded && c.Species.Tier >= 3 && c.CoreRank >= 5 && !c.IsKeeper && c.Colony == null && c.Floor == FloorOf(Core.Y);
 }
 
-internal static class TextTools
+public static class TextTools
 {
     public static string Plural(this string one)
     {
-        foreach (var (end, many) in new[] { ("wolf", "wolves"), ("dwarf", "dwarves"), ("elf", "elves"), ("deer", "deer"), ("folk", "folk"), ("kin", "kin"), ("people", "people"), ("undead", "undead"), ("armor", "suits of armor"), ("silk", "silk"), ("gel", "gel"), ("dust", "dust"), ("ore", "ore"), ("fur", "fur"), ("venom", "venom"), ("s", "ses"), ("x", "xes"), ("ch", "ches"), ("sh", "shes") })
+        // "emperor of leftovers", "lion in the snow": only what comes first is many.
+        foreach (string joint in new[] { " of ", " in ", " under ", " who ", " with ", " at ", " for " })
+            if (one.IndexOf(joint, StringComparison.Ordinal) is > 0 and int cut) return one[..cut].Plural() + one[cut..];
+        if (one.EndsWith("itself") || one.EndsWith("Itself")) return one;
+        foreach (var (end, many) in new[] { ("wolf", "wolves"), ("larva", "larvae"), ("mouse", "mice"), ("human", "humans"), ("shaman", "shamans"), ("man", "men"), ("fish", "fish"), ("jelly", "jellies"), ("sheep", "sheep"), ("moss", "moss"), ("knife", "knives"), ("dwarf", "dwarves"), ("elf", "elves"), ("deer", "deer"), ("larva", "larvae"), ("boots", "boots"), ("coinbeetle", "coin beetles"), ("rustmoth", "rust moths"), ("firebird", "birds of fire"), ("hollow", "things without a face"), ("folk", "folk"), ("kin", "kin"), ("people", "people"), ("undead", "undead"), ("armor", "suits of armor"), ("silk", "silk"), ("angel", "angels"), ("fae", "fae"), ("gel", "gel"), ("dust", "dust"), ("ore", "ore"), ("fur", "fur"), ("venom", "venom"), ("s", "ses"), ("x", "xes"), ("ch", "ches"), ("sh", "shes") })
             if (one.EndsWith(end)) return one[..^end.Length] + many;
         return one.Length > 1 && one[^1] == 'y' && !"aeiou".Contains(one[^2]) ? one[..^1] + "ies" : one + "s";
     }
+
+    /// <summary>"1 day", "3 wolves".</summary>
+    public static string Counted(int n, string one) => $"{n} {(n == 1 ? one : one.Plural())}";
 
     public static string Capital(this string s) => s == "" ? s : char.ToUpperInvariant(s[0]) + s[1..];
 }

@@ -29,14 +29,20 @@ public partial class MapView : Control
     public Vector2 ScreenPosition(Creature c) => Tile(c.X, c.Y);
 
     private float _zoom = 14;    // pixels per tile
+    /// <summary>0 close to the ground, 1 far above it. From far away the ground steps back, and whoever lives on it stands out.</summary>
+    private float Far => ShowsTown ? 0 : Mathf.Clamp((18 - _zoom) / 6, 0, 1);
     private Vector2 _offset;     // screen position of tile 0,0
     private bool _dragging;
+    private Vector2I _painted;
     private Image? _image;
     private ImageTexture? _texture;
     private byte[] _pixels = [];
     private byte[] _hazePixels = [];
     private Image? _hazeImage;
     private ImageTexture? _haze;
+    private CanvasTexture? _softHaze;                 // the same with smooth steps from tile to tile
+    private Vector4[] _hazeIn = [], _hazeAcross = []; // red, green, blue and strength, already multiplied
+    private float[] _hazeOpen = [], _hazeWeight = [];
     private double _terrainAge;
     private Color[] _colors = [];
     private Font _font = null!;
@@ -86,11 +92,22 @@ public partial class MapView : Control
         if (Main.World == null) return;
         // The part of the window that is not covered by panels.
         var free = Main.FreeArea;
-        _zoom = Mathf.Clamp(Mathf.Min(free.Size.X / Main.World.W, free.Size.Y / Rows), 4, 60);
+        SetZoom(Mathf.Min(free.Size.X / Main.World.W, free.Size.Y / Rows));
+        if (_zoom >= 8 && _zoom * Rows > free.Size.Y + 4) _zoom -= 1;
         _offset = free.Position + (free.Size - new Vector2(Main.World.W, Rows) * _zoom) / 2;
     }
 
-    public void SetZoom(float zoom) => _zoom = Mathf.Clamp(zoom, 4, 60);
+    /// <summary>Goes close to a spot, and stays the choice of the player from then on.</summary>
+    public void Approach(int x, int y, float zoom)
+    {
+        if (!OnFloor(y)) ShowFloor(y / Rows);
+        _moved = true;
+        SetZoom(zoom);
+        CenterOn(x, y);
+    }
+
+    /// <summary>In whole pixels for each tile, otherwise thin dark lines would show between them.</summary>
+    public void SetZoom(float zoom) => _zoom = Mathf.Clamp(zoom >= 8 ? Mathf.Round(zoom) : zoom, 4, 60);
 
     public void CenterOn(int x, int y)
     {
@@ -112,16 +129,27 @@ public partial class MapView : Control
         if (!free.HasPoint(Tile(x, y))) CenterOn(x, y);
     }
 
+    private Vector2I _pointed;
+    private double _pointing;
+
+    /// <summary>Goes to a spot and marks it for a moment.</summary>
+    public void Point(int x, int y)
+    {
+        Reveal(x, y);
+        (_pointed, _pointing) = (new Vector2I(x, y), 3);
+    }
+
     public override void _GuiInput(InputEvent e)
     {
         if (e is InputEventMouseButton b)
         {
+            if (b.Pressed) Main.Cinema.Stop();
             if (b.ButtonIndex is MouseButton.Right or MouseButton.Middle) { _dragging = b.Pressed; Main.Following = false; _moved = true; }
             else if (b.Pressed && b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
             {
                 _moved = true;
                 float before = _zoom;
-                SetZoom(_zoom * (b.ButtonIndex == MouseButton.WheelUp ? 1.15f : 1 / 1.15f));
+                SetZoom(b.ButtonIndex == MouseButton.WheelUp ? Math.Max(_zoom * 1.15f, _zoom >= 8 ? _zoom + 1 : 0) : Math.Min(_zoom / 1.15f, _zoom > 8 ? _zoom - 1 : 60));
                 _offset = b.Position - (b.Position - _offset) * (_zoom / before); // keep the tile under the mouse
             }
             else if (b is { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -130,10 +158,23 @@ public partial class MapView : Control
                 if (Main.God.Active) { var t = TileAt(b.Position); if (Main.God.HandleMapClick(t.X, t.Y, hit)) return; }
                 // The core is large, so it also reacts to clicks beside it.
                 bool core = Main.World.Core is { } k && OnFloor(k.Y) && Tile(k.X, k.Y).DistanceTo(b.Position) < _zoom * 1.3f;
-                if (core && (hit == null || hit.IsGuardian && Main.Selected == hit)) Main.SelectCore(); else Main.Select(hit);
+                if (core && (hit == null || hit.IsGuardian && Main.Selected == hit)) Main.SelectCore();
+                else if (hit == null && TileAt(b.Position) is var spot && spot.X >= 0 && spot.X < Main.World.W && spot.Y >= Floor * Rows && spot.Y < (Floor + 1) * Rows && Main.World.PlaceAt(spot.Y * Main.World.W + spot.X) is { } place) Main.SelectPlace(place, false);
+                else
+                {
+                    // A stone in the graveyard leads to the page of the one who lies there.
+                    if (hit == null && ShowsTown && TileAt(b.Position) is var at && Main.World.Town!.Graves.Find(g => g.X == at.X && (g.Y == at.Y || g.Y == at.Y + 1)) is { } grave
+                        && Main.World.Dead.Values.Where(d => d.FullName == grave.Name || d.Name == grave.Name).MaxBy(d => d.Died) is { } gone) { Main.SelectById(gone.Id); return; }
+                    Main.Select(hit);
+                }
             }
         }
-        else if (e is InputEventMouseMotion m && _dragging) _offset += m.Relative;
+        else if (e is InputEventMouseMotion m)
+        {
+            if (_dragging) _offset += m.Relative;
+            // Land is painted: hold the button and draw.
+            else if ((m.ButtonMask & MouseButtonMask.Left) != 0 && Main.God.Paints && TileAt(m.Position) is var over && over != _painted) { _painted = over; Main.God.HandleMapClick(over.X, over.Y, null); }
+        }
     }
 
     /// <summary>World coordinates of the tile at a place on the screen.</summary>
@@ -151,10 +192,10 @@ public partial class MapView : Control
             float d = tile.DistanceTo(new Vector2(c.X, c.Y - Floor * Rows));
             if (Better(d, c)) { bestDist = d - Math.Min(1.2f, c.Species.Tier * 0.3f); best = c; }
         }
-        if (ShowsTown)
-            foreach (var c in Main.World.Town!.Folk)
+        if (ShowsTown || Main.World.Town != null)
+            foreach (var c in ShowsTown ? Main.World.Town!.Folk : Main.World.CitizensBelow(Floor))
             {
-                float d = tile.DistanceTo(new Vector2(c.X, c.Y));
+                float d = tile.DistanceTo(new Vector2(c.X, c.Y - Floor * Rows));
                 if (d < bestDist) (bestDist, best) = (d, c);
             }
         return best;
@@ -165,6 +206,7 @@ public partial class MapView : Control
         _terrainAge += delta;
         if (_terrainAge > 0.15) PaintTerrain();
         ProcessTown(delta);
+        _pointing -= delta;
         QueueRedraw();
     }
 
@@ -210,20 +252,53 @@ public partial class MapView : Control
             _pixels[p * 3 + 1] = (byte)(Math.Min(g, 1) * 255);
             _pixels[p * 3 + 2] = (byte)(Math.Min(b, 1) * 255);
         }
-        float wave = (float)Math.Min(1, w.WaveAt(Floor));
-        for (int p = 0; p < w.W * Rows; p++)
-        {
-            int i = first + p;
-            var kind = w.KindAt(i);
-            var c = kind != null ? _manaColors[kind.Number] : new Color(0.55f, 0.35f, 1);
-            float strength = w.Rock[i] || w.Surface[i] != 0 ? 0 : ShowMana ? Math.Min(0.6f, w.Mana[i] * 0.45f) : kind != null ? Math.Min(0.17f, w.Mana[i] * 0.13f) + wave * 0.12f : wave * 0.2f;
-            (_hazePixels[p * 4], _hazePixels[p * 4 + 1], _hazePixels[p * 4 + 2], _hazePixels[p * 4 + 3]) = ((byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255), (byte)(strength * 255));
-        }
+        PaintHaze(w, first);
         _hazeImage!.SetData(w.W, Rows, false, Image.Format.Rgba8, _hazePixels);
-        if (_haze == null || _haze.GetWidth() != w.W || _haze.GetHeight() != Rows) _haze = ImageTexture.CreateFromImage(_hazeImage); else _haze.Update(_hazeImage);
+        if (_haze == null || _haze.GetWidth() != w.W || _haze.GetHeight() != Rows) _softHaze = new CanvasTexture { DiffuseTexture = _haze = ImageTexture.CreateFromImage(_hazeImage), TextureFilter = TextureFilterEnum.Linear }; else _haze.Update(_hazeImage);
         _image!.SetData(w.W, Rows, false, Image.Format.Rgb8, _pixels);
         if (_texture == null || _texture.GetWidth() != w.W || _texture.GetHeight() != Rows) _texture = ImageTexture.CreateFromImage(_image);
         else _texture.Update(_image);
+    }
+
+    /// <summary>The haze of the mana. Every tile looks at a place a step or two away, so that the edges are uneven, and then takes the mean of its surroundings, so that they are soft.</summary>
+    private void PaintHaze(World w, int first)
+    {
+        int n = w.W * Rows;
+        if (_hazeIn.Length != n) (_hazeIn, _hazeAcross, _hazeOpen, _hazeWeight) = (new Vector4[n], new Vector4[n], new float[n], new float[n]);
+        float wave = (float)Math.Min(1, w.WaveAt(Floor));
+        for (int p = 0; p < n; p++)
+        {
+            int i = first + p;
+            _hazeOpen[p] = w.Rock[i] ? 0 : 1;
+            _hazeIn[p] = default;
+            if (w.Rock[i] || w.Surface[i] != 0) continue;
+            int x = p % w.W, y = p / w.W, ax = Math.Clamp(x + Fixed(x / 2 * 7919 + y / 2 * 104729) % 5 - 2, 0, w.W - 1), ay = Math.Clamp(y + Fixed(x / 2 * 15485863 + y / 2 * 32452843) % 5 - 2, 0, Rows - 1);
+            int from = first + ay * w.W + ax;
+            if (w.Rock[from] || w.Surface[from] != 0) from = i;
+            var kind = w.KindAt(from);
+            var c = kind != null ? _manaColors[kind.Number] : new Color(0.55f, 0.35f, 1);
+            float strength = ShowMana ? Math.Min(0.6f, w.Mana[from] * 0.45f) : kind != null ? Math.Min(0.17f, w.Mana[from] * 0.13f) + wave * 0.12f : wave * 0.2f;
+            _hazeIn[p] = new Vector4(c.R, c.G, c.B, 1) * strength;
+        }
+        // Rock has no say in the mean. It gets a little of the haze beside it, so that there is no hard line along the walls.
+        for (int p = 0; p < n; p++)
+        {
+            int x = p % w.W;
+            Vector4 sum = default;
+            float weight = 0;
+            for (int d = Math.Max(-2, -x); d <= 2 && x + d < w.W; d++) { int k = 3 - Math.Abs(d); sum += _hazeIn[p + d] * k; weight += _hazeOpen[p + d] * k; }
+            (_hazeAcross[p], _hazeWeight[p]) = (sum, weight);
+        }
+        for (int p = 0; p < n; p++)
+        {
+            int y = p / w.W;
+            Vector4 sum = default;
+            float weight = 0;
+            for (int d = Math.Max(-2, -y); d <= 2 && y + d < Rows; d++) { int k = 3 - Math.Abs(d); sum += _hazeAcross[p + d * w.W] * k; weight += _hazeWeight[p + d * w.W] * k; }
+            var c = sum.W > 0.0001f ? sum / sum.W : default;
+            float strength = weight > 0 ? sum.W / weight * (_hazeOpen[p] > 0 ? 1 : 0.35f) : 0;
+            (_hazePixels[p * 4], _hazePixels[p * 4 + 1], _hazePixels[p * 4 + 2], _hazePixels[p * 4 + 3]) = ((byte)(c.X * 255), (byte)(c.Y * 255), (byte)(c.Z * 255), (byte)(Math.Min(1, strength) * 255));
+        }
     }
 
     private Vector2 PositionOf(Creature c)
@@ -255,8 +330,9 @@ public partial class MapView : Control
         var book = Main.Sprites;
         var screen = new Rect2(Vector2.Zero, Size).Grow(_zoom * 3);
         if (ShowsTown) { } // the ground of the town is a layer of its own, see TownView.cs
-        else if (art) DrawGround(w, book); else DrawTextureRect(_texture, new Rect2(_offset, new Vector2(w.W, Rows) * _zoom), false);
+        else if (art) { DrawGround(w, book); if (Far > 0) DrawRect(new Rect2(_offset, new Vector2(w.W, Rows) * _zoom), new Color(0.045f, 0.05f, 0.065f, 0.24f * Far)); } else DrawTextureRect(_texture, new Rect2(_offset, new Vector2(w.W, Rows) * _zoom), false);
 
+        DrawSites(w, book, art);
         foreach (int t in w.StairTiles)
         {
             if (!OnFloor(t / w.W)) continue;
@@ -269,7 +345,7 @@ public partial class MapView : Control
         foreach (int t in w.Waystones) if (OnFloor(t / w.W)) book.Draw(this, "waystone", Tile(t % w.W, t / w.W - 0.2f), _zoom * 1.3f, default);
         foreach (int b in w.BurrowTiles)
         {
-            if (!OnFloor(b / w.W)) continue;
+            if (!OnFloor(b / w.W) || Far > 0.5f) continue;
             var p = Tile(b % w.W, b / w.W);
             if (!screen.HasPoint(p) || art && book.Draw(this, "burrow", p, _zoom, default)) continue;
             DrawCircle(p, _zoom * 0.42f, new Color(0.03f, 0.03f, 0.04f));
@@ -332,8 +408,20 @@ public partial class MapView : Control
 
         DrawEffects(w, book, art, below: true);
         if (ShowsTown) DrawTownScene(w, book, screen);
-        else foreach (var c in w.Creatures) if (OnFloor(c.Y)) DrawCreature(c, w, book, art, screen);
+        else foreach (var c in w.Creatures.Concat(w.CitizensBelow(Floor))) if (OnFloor(c.Y)) DrawCreature(c, w, book, art, screen);
         if (_left.Count > 6000) _left.Clear();
+        // The names of the great first. A name that would lie on another one is left out.
+        _taken.Clear();
+        foreach (var (_, at, text, color) in _names.OrderByDescending(n => n.Fame))
+        {
+            var box = _font.GetStringSize(text, HorizontalAlignment.Left, -1, 13);
+            var place = new Rect2(at - box / 2, box);
+            if (_taken.Exists(t => t.Intersects(place))) continue;
+            _taken.Add(place);
+            Glyph(at + Vector2.One, text, 13, new Color(0, 0, 0, 0.6f));
+            Glyph(at, text, 13, color);
+        }
+        _names.Clear();
 
         DrawEffects(w, book, art, below: false);
 
@@ -358,7 +446,13 @@ public partial class MapView : Control
             DrawLine(Tile(b.X0, b.Y0), Tile(b.X1, b.Y1), color with { A = 0.9f }, Math.Max(1.5f, _zoom * (b.Element == Element.None ? 0.06f : 0.12f)), true);
         }
 
+        if (Main.Marked.Count > 0)
+            foreach (var c in w.Creatures.Concat(ShowsTown ? w.Town!.Folk : []))
+                if (OnFloor(c.Y) && Main.Marked.Contains(c.Id)) DrawArc(PositionOf(c), Math.Max(6, _zoom * 0.8f), 0, Mathf.Tau, 20, new Color(1, 0.82f, 0.4f, 0.9f), 1.6f);
+        foreach (var c in Main.Watch.Living) if (OnFloor(c.Y)) SignButton.Star(this, PositionOf(c) + new Vector2(_zoom * 0.62f, -_zoom * 0.72f), Math.Max(4, _zoom * 0.26f), new Color(1, 0.86f, 0.5f), true);
         Main.God.DrawPreview(this, TileAt(GetLocalMousePosition()), Tile);
+        // A ring that closes around the spot to which a link has led.
+        if (_pointing > 0 && OnFloor(_pointed.Y)) DrawArc(Tile(_pointed.X, _pointed.Y), _zoom * (1.2f + 2.4f * (float)Math.Max(0, _pointing - 2)), 0, Mathf.Tau, 32, Colors.White with { A = (float)Math.Min(1, _pointing) }, 2);
         if (Main.Selected is { Alive: true } s && OnFloor(s.Y))
         {
             var p = PositionOf(s);
@@ -387,7 +481,13 @@ public partial class MapView : Control
         }
         // A little life: steps, breathing, and a lunge in a fight.
         var body = p;
-        float size = grown * 1.05f, time = Time.GetTicksMsec() / 1000f + c.Id * 0.37f;
+        float far = Far, size = grown * 1.05f, time = Time.GetTicksMsec() / 1000f + c.Id * 0.37f;
+        if (far > 0)
+        {
+            size *= 1 + 0.75f * far;
+            // A dark spot below, so that nobody drowns in the green.
+            DrawCircle(p, _zoom * (0.55f + 0.2f * c.Species.Tier) * size, new Color(0.02f, 0.02f, 0.03f, 0.42f * far));
+        }
         if (art && _zoom >= 9 && !Main.Paused)
         {
             if (w.TickCount - c.LastMoveTick < 5) body.Y -= Math.Abs(Mathf.Sin(time * 9)) * _zoom * 0.1f;
@@ -406,6 +506,8 @@ public partial class MapView : Control
             book.Draw(this, Frame(c.IsGuardian ? "fx_crown_guardian" : "fx_crown_keeper", (int)(Time.GetTicksMsec() / 250) % 4), p + new Vector2(0, -_zoom * (0.95f + 0.25f * c.Species.Tier)), _zoom, CreatureArt.LookOf(c));
         if (c.Carry > 1 && !(art && book.Draw(this, "icon_carry", p + new Vector2(_zoom * 0.4f, _zoom * 0.25f), _zoom, default, 1, 0.8f))) DrawCircle(p + new Vector2(_zoom * 0.38f, _zoom * 0.3f), _zoom * 0.16f, new Color(0.65f, 0.9f, 0.45f));
         if (w.IsReborn(c)) GodPanel.DrawStar(this, p, _zoom);
+        // A class on a trip, or a child that is looked for: their name can be read from far away.
+        if (c.Person is { Resident: true } && !ShowsTown && w.CaptionBelow(c) is { Length: > 0 } caption) _names.Add((1e8, p + new Vector2(0, -Math.Max(14, _zoom * 1.15f)), caption, new Color(1, 0.95f, 0.75f)));
         if (_zoom < 18) return;
         var (icon, mark) = w.TickCount < c.StunnedUntil ? ("snare", "@") : c.Poison > 0.5 ? ("poison", "~") : c.Goal switch
         {
@@ -417,10 +519,12 @@ public partial class MapView : Control
         bool citizen = c.Person is { Resident: true };
         if (!c.Notable && c.Person == null || citizen && Main.Selected != c && _zoom < 40) return;
         var name = c.Person != null ? new Color(0.75f, 0.95f, 0.9f, 0.9f) : new Color(1, 0.9f, 0.65f, 0.9f);
-        if (ShowsTown) _labels.Add((p + new Vector2(0, -_zoom * 1.15f), c.FullName, name)); else Glyph(p + new Vector2(0, -_zoom * 1.15f), c.FullName, 13, name);
+        if (ShowsTown) _labels.Add((p + new Vector2(0, -_zoom * 1.15f), c.FullName, name)); else _names.Add((Main.Selected == c ? 1e9 : c.TotalLevel + (c.IsKeeper || c.IsGuardian ? 100 : 0), p + new Vector2(0, -_zoom * 1.15f), c.FullName, name));
     }
 
     private readonly System.Collections.Generic.HashSet<int> _left = [];
+    private readonly System.Collections.Generic.List<(double Fame, Vector2 At, string Text, Color Color)> _names = [];
+    private readonly System.Collections.Generic.List<Rect2> _taken = [];
 
     // ---- Effects ----
 
@@ -484,23 +588,53 @@ public partial class MapView : Control
                 {
                     World.Ground.Grass => Grass[v], World.Ground.Path => PathTile[v], World.Ground.Wood => Wood[v], World.Ground.Field => Field[v], World.Ground.Water => Water[v],
                     World.Ground.Tree => Tree[v], World.Ground.House => House[v],
-                    _ => !w.Rock[i] ? w.Nest[i] ? NestTile[v] : land.IsPool(x, y) ? land.Pool : land.Floor[v] : w.Open(x - 1, y) || w.Open(x + 1, y) || w.Open(x, y - 1) || w.Open(x, y + 1) ? land.Wall[v] : land.Rock[v],
+                    _ => !w.Rock[i] ? w.Nest[i] ? NestTile[v] : w.PlaceAt(i) is { } site && SiteFloor(site.Def.Floor) is { } own ? own[v] : land.IsPool(x, y) ? land.Pool : land.Floor[v] : w.Open(x - 1, y) || w.Open(x + 1, y) || w.Open(x, y - 1) || w.Open(x, y + 1) ? land.Wall[v] : land.Rock[v],
                 };
                 var p = Tile(x, y);
                 book.Draw(this, id, p, _zoom, default);
                 if (w.Rock[i] || w.Surface[i] != 0 || w.Nest[i]) continue;
                 float moss = w.Moss[i];
+                if (w.PlaceAt(i) is { } inside)
+                {
+                    if (moss > 0.45f && inside.Def.Floor == "softmoss") book.Draw(this, land.Moss[(moss > 0.8f ? 3 : 0) + (Fixed(i) >> 4) % 3], p, _zoom, default, 0.8f, 1, (Fixed(i) & 8) != 0);
+                    // What belongs to the place stands along its walls.
+                    if (inside.Def.Decor.Count > 0 && Fixed(i + 5) % 5 == 0 && (w.Rock[i - 1] || w.Rock[i + 1] || w.Rock[i - w.W]) && Math.Abs(x - inside.X) + Math.Abs(y - inside.Y) > 3) { int d = Fixed(i + 11); book.Draw(this, Prop(inside.Def.Decor[d % inside.Def.Decor.Count], (d >> 4) & 1), p, _zoom, default, 0.9f, 0.9f, (d & 8) != 0); }
+                    continue;
+                }
                 if (land.Pool != "" && land.IsPool(x, y)) continue;
-                if (moss > 0.12f) book.Draw(this, land.Moss[moss > 0.75f ? 2 : moss > 0.4f ? 1 : 0], p, _zoom, default, 0.9f, 1, (Fixed(i) & 8) != 0);
+                if (moss > 0.12f) book.Draw(this, land.Moss[(moss > 0.75f ? 6 : moss > 0.4f ? 3 : 0) + (Fixed(i) >> 4) % 3], p, _zoom, default, 0.9f, 1, (Fixed(i) & 8) != 0);
                 // Mushrooms, crystals, old bones: every floor has its own things lying around.
+                if (Far > 0.5f) continue;
                 if ((land.Decor.Count > 0 ? land.Decor : decor) is { Count: > 0 } things && Fixed(i + 3) % 31 == 0 && moss < 0.8f) { int d = Fixed(i + 11); book.Draw(this, Prop(things[d % things.Count], (d >> 4) & 1), p, _zoom, w.KindAt(i) is { } glow ? new Look(0.5f, 0.5f, d, _manaColors[glow.Number], 1) : default, 0.8f, 0.9f, (d & 8) != 0); }
                 if (w.Mana[i] > 0.6f && Fixed(i + 7) % 6 == 0 && w.KindAt(i) is { } kind) book.Draw(this, Decor(kind, Fixed(i) & 1), p, _zoom, default, 0.85f);
             }
         // The colour of the mana lies over the ground like a haze.
-        if (_haze != null) DrawTextureRect(_haze, new Rect2(_offset, new Vector2(w.W, Rows) * _zoom), false);
+        if (_softHaze != null) DrawTextureRect(_softHaze, new Rect2(_offset, new Vector2(w.W, Rows) * _zoom), false);
         if (Floor == 0 && w.Town is { } town)
             foreach (var b in town.Buildings)
                 if (b.Kind != "house") book.Draw(this, $"sign_{b.Kind}", Tile(b.DoorX + 1, b.DoorY), _zoom, default);
+    }
+
+    private readonly System.Collections.Generic.Dictionary<string, string[]?> _siteFloors = [];
+    /// <summary>The ground of a special place, or null if it has none of its own.</summary>
+    private string[]? SiteFloor(string kind)
+    {
+        if (kind == "") return null;
+        if (!_siteFloors.TryGetValue(kind, out var tiles)) _siteFloors[kind] = tiles = Main.Sprites.Has($"placefloor_{kind}_0") ? Three($"placefloor_{kind}") : null;
+        return tiles;
+    }
+
+    private void DrawSites(World w, SpriteBook book, bool art)
+    {
+        foreach (var s in w.Places)
+        {
+            if (!OnFloor(s.Y)) continue;
+            var p = Tile(s.X, s.Y);
+            string id = $"place_{s.Def.Id}";
+            if (art && book.Has($"{id}_1") && Time.GetTicksMsec() / 450 % 2 == 1) id += "_1";
+            if (!art || !book.Draw(this, id, p, _zoom, default)) { var c = Color.FromString(s.Def.Color, Colors.White); DrawArc(p, _zoom * 1.1f, 0, Mathf.Tau, 24, c with { A = 0.8f }, Math.Max(1.5f, _zoom * 0.12f)); Diamond(p, _zoom * 0.6f, c); }
+            if (Main.SelectedPlace == s) DrawArc(p, _zoom * 2.1f, 0, Mathf.Tau, 36, Colors.White, 2);
+        }
     }
 
     private static string[] Three(string id) => [$"{id}_0", $"{id}_1", $"{id}_2"];
@@ -521,7 +655,9 @@ public partial class MapView : Control
         {
             string[] Own(string part, string usual) => b != null && book != null && book.Has($"biome_{b.Id}_{part}_0") ? Three($"biome_{b.Id}_{part}") : Three(usual);
             (Floor, Wall, Rock) = (Own("floor", "cave_floor"), Own("wall", "cave_wall"), Own("rock", "cave_rock"));
-            Moss = b != null && book != null && book.Has($"biome_{b.Id}_moss_1") ? [$"biome_{b.Id}_moss_1", $"biome_{b.Id}_moss_2", $"biome_{b.Id}_moss_3"] : ["moss_1", "moss_2", "moss_3"];
+            string moss = b != null && book != null && book.Has($"biome_{b.Id}_moss_1") ? $"biome_{b.Id}_moss" : "moss";
+            // Thin, middle and thick, three pictures each. The second and third may be missing in a mod.
+            Moss = new[] { $"{moss}_1", $"{moss}_2", $"{moss}_3" }.SelectMany(m => new[] { m, $"{m}_b", $"{m}_c" }.Select(v => book?.Has(v) == true ? v : m)).ToArray();
             if (b == null) return;
             Color = Color.FromString(b.Color, Color);
             Decor = b.Decor;

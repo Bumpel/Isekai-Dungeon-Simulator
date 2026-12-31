@@ -19,6 +19,9 @@ public sealed partial class World
             Earn(leak);
             ManaFromVisitors += leak;
         }
+        if (c.Pack.Count > 0) ReachIntoPack(c, danger ?? c.Target ?? prey);
+        if (p.Wounded && !InTown(c)) { LimpHome(c); return; }
+        if (c.Trade != null && danger == null && !InTown(c) && TickCount - c.LastHurt > 60 && WorkInTheField(c)) return;
         ThinkInDungeon(c, p, danger, prey, wounded);
     }
 
@@ -42,6 +45,7 @@ public sealed partial class World
     /// <summary>Starts walking unless already on the way there.</summary>
     private bool TravelTo(Creature c, int x, int y, int limit)
     {
+        if (c.SealedUntil > 0) return false; // the door is shut
         if (c.Goal == Goal.Travel && c.Path is { Count: > 0 } && c.Path[0] == y * W + x) return true;
         // The long way home has no limit: from the twelfth floor it leads past more ground than any fixed number allows.
         if (FindPath(c.X, c.Y, x, y, limit >= 40000 ? int.MaxValue : Roomy(limit)) is not { Count: > 0 } way) return false;
@@ -56,7 +60,8 @@ public sealed partial class World
     {
         if (TickCount < p.BusyUntil) { if (c.Goal != Goal.Rest) SetGoal(c, Goal.Rest); return; }
         if (p.Errand == Errand.None) p.Errand = NextErrand(c, p);
-        string kind = p.Errand switch { Errand.Rest => c.Hp < c.MaxHp * 0.4 ? "temple" : "inn", Errand.Sell or Errand.Shop => "market", Errand.Repair => "smithy", Errand.Enchant => "enchanter", _ => "guild" };
+        string kind = p.Errand switch { Errand.Rest => c.Hp < c.MaxHp * 0.4 || p.Wounded ? "temple" : "inn", Errand.Sell or Errand.Shop => "market", Errand.Repair => "smithy", Errand.Enchant => "enchanter", _ => "guild" };
+        if (p.Errand == Errand.Guild && TickCount < p.RestUntil) { (p.Errand, p.SignedUp) = (Errand.None, false); SpendTime(c, p); return; }
         if (p.Errand != Errand.Guild) p.SignedUp = false;
         else if (p.SignedUp)
         {
@@ -85,16 +90,18 @@ public sealed partial class World
                 (c.Hp, c.Energy, c.Mp, c.Poison) = (c.MaxHp, c.MaxEnergy, c.MaxMp, 0);
                 if (kind == "temple") PullWorm(c); else Dine(c);
                 p.BusyUntil = TickCount + 150;
+                if (p.Wounded) PutToBed(c, p);
                 break;
             case Errand.Sell: SellAll(c); p.BusyUntil = TickCount + 30; break;
-            case Errand.Repair: VisitSmith(c); p.BusyUntil = TickCount + 60; break;
-            case Errand.Shop: if (BestOffer(c) is { } item) Buy(c, item); p.BusyUntil = TickCount + 40; break;
+            case Errand.Repair: VisitSmith(c); Refit(Town, c); p.BusyUntil = TickCount + 60; break;
+            case Errand.Shop: if (BestOffer(c) is { } item) Buy(c, item); else if (WantedProvision(c) is { } bottle) BuyProvision(c, bottle); p.BusyUntil = TickCount + 40; break;
             case Errand.Enchant:
                 if (EnchantChoice(c) is { } wish)
                 {
                     p.Gold -= EnchantPrice(wish);
                     Town.Gold += EnchantPrice(wish);
-                    if (Enchant(wish, 0.45, Creatures.Find(o => o.Person?.Job == "enchanter")?.FullName ?? "the enchanter")) Renew(c);
+                    var hand = Creatures.Find(o => o.Person?.Job == "enchanter");
+                    if (Enchant(wish, 0.35 + 0.02 * (hand?.Trade?.Level ?? 5), hand?.FullName ?? "the enchanter")) { Renew(c); if (hand?.Trade != null) Practise(hand, 3); }
                 }
                 p.BusyUntil = TickCount + 80;
                 break;
@@ -106,10 +113,10 @@ public sealed partial class World
 
     private Errand NextErrand(Creature c, PersonInfo p)
     {
-        if (c.Hp < c.MaxHp * 0.85 || c.Energy < c.MaxEnergy * 0.7 || c.Poison > 1) return Errand.Rest;
+        if (p.Wounded || c.Hp < c.MaxHp * 0.85 || c.Energy < c.MaxEnergy * 0.7 || c.Poison > 1) return Errand.Rest;
         if (c.Bag.Count > 0 || p.Spares.Count > 0 || p.Cores.Count > 0) return Errand.Sell;
         if (NeedsRepair(c)) return Errand.Repair;
-        if (BestOffer(c) != null) return Errand.Shop;
+        if (BestOffer(c) != null || WantedProvision(c) != null) return Errand.Shop;
         if (EnchantChoice(c) != null) return Errand.Enchant;
         return Errand.Guild;
     }
@@ -119,6 +126,7 @@ public sealed partial class World
     /// <summary>A party of one. Only for those who are a party by themselves.</summary>
     private Party GoAlone(Creature c, int floor)
     {
+        while (floor > 1 && ClosedFor(floor)) floor--;
         var party = new Party { Name = c.Name, Started = TickCount, Leader = c, TargetFloor = floor, State = PartyState.Travelling };
         party.Members.Add(c);
         (c.Person!.Party, c.Person.Errand, c.Person.SignedUp) = (party, Errand.None, false);
@@ -152,6 +160,8 @@ public sealed partial class World
             return;
         }
         int size = Math.Min(waiting.Count, Rng.Between(3, 5));
+        // For those whom the guild fears it waits until the table is full.
+        if (size < 5 && waiting.Count >= 5 && Town!.Quests.Exists(q => q.TakenBy == null && q.Wanted is { VictimsOfGuild: >= Feared })) size = 5;
         var party = new Party { Name = $"Party of {c.Name}", Started = TickCount, Leader = c };
         party.Members.Add(c);
         waiting.Remove(c);
@@ -162,20 +172,26 @@ public sealed partial class World
         void Join(Creature o) { party.Members.Add(o); waiting.Remove(o); }
 
         party.Leader = party.Members.MaxBy(m => m.TotalLevel * 2 + m.Mind * 0.1)!;
-        int rank = party.Members.Max(m => m.Person!.Rank);
         double level = party.Members.Average(m => m.TotalLevel);
-        bool TooDangerous(int z) => z > 1 && Town!.Danger.GetValueOrDefault(z) > 2.5 + level * 0.7;
-        party.Quest = Town!.Quests.Where(q => q.TakenBy == null && q.Rank <= rank && !TooDangerous(q.Floor) && q.Floor <= 0.6 + level / 5 + party.Leader.Personality.Bravery).OrderByDescending(q => q.Reward).ThenBy(q => q.Text, StringComparer.Ordinal).FirstOrDefault();
+        bool TooDangerous(int z) => z > 1 && (Town!.Danger.GetValueOrDefault(z) > 2 + level * 0.3 || TerrorOn(z, party) || ClosedFor(z));
+        party.Quest = Town!.Quests.Where(q => q.TakenBy == null && MayTake(party, q) && (q.Kind == QuestKind.Bounty && Town!.Danger.GetValueOrDefault(q.Floor) <= 2 + level * 0.3 || !TooDangerous(q.Floor)) && q.Floor <= 0.6 + level / 5 + party.Leader.Personality.Bravery).OrderByDescending(q => q.Kind == QuestKind.Recover || Owes(party, q.Wanted)).ThenByDescending(q => q.Reward).ThenBy(q => q.Text, StringComparer.Ordinal).FirstOrDefault();
         if (party.Quest != null) party.Quest.TakenBy = party;
         int deepest = Math.Min(Floors.Count - 1, Town.DeepestKnown);
         // Whoever comes home with empty hands again and again dares to go deeper.
         int need = party.Members.Average(m => m.Person!.BadTrips) >= 1 && level >= 2.5 ? 1 : 0;
         if (need > 0) deepest = Math.Min(Floors.Count - 1, deepest + 1);
         party.TargetFloor = party.Quest?.Floor ?? Math.Clamp((int)(0.6 + level / 6 + party.Leader.Personality.Bravery * 0.8) + need, 1, Math.Max(1, deepest));
-        while (party.Quest == null && TooDangerous(party.TargetFloor)) party.TargetFloor--;
+        if (party.Quest == null && FloorOfRevenge(party, Math.Min(deepest, party.TargetFloor + 1)) is > 0 and var old) party.TargetFloor = old;
+        if (party.Quest == null && FloorOfRival(party, Math.Min(deepest, party.TargetFloor + 1)) is > 0 and var known) party.TargetFloor = known;
+        while (party.Quest == null && party.TargetFloor > 1 && TooDangerous(party.TargetFloor)) party.TargetFloor--;
         party.State = PartyState.Travelling;
         foreach (var m in party.Members) { m.Person!.Party = party; (m.Person.Errand, m.Person.SignedUp) = (Errand.None, false); m.Deeds[(int)Deed.Followers] += m == party.Leader ? party.Members.Count : 0; }
         Town.Parties.Add(party);
+        ShareOut(party);
+        BuyMap(party);
+        if (CurrentExpedition == null) SendOff(party);
+        if (CurrentExpedition?.Since != TickCount) SetOutForTheFeared(party);
+        BetOnReturn(party);
         Record(Importance.Minor, $"{party.Leader.FullName} leads {party.Members.Count} adventurers to floor {party.TargetFloor}{(party.Quest != null ? $". Quest: {party.Quest.Text}" : "")}", party.Leader);
     }
 
@@ -183,6 +199,11 @@ public sealed partial class World
     {
         if (party.State == PartyState.Returning) return;
         party.State = PartyState.Returning;
+        if (Town is { } t && party.Quest is { Complete: false } q)
+        {
+            string kind = $"{q.Kind.ToString().ToLowerInvariant()}: {(why.EndsWith("was too strong") ? "too strong" : why.EndsWith("has fallen") ? "somebody has fallen" : why)}";
+            t.Turned[kind] = t.Turned.GetValueOrDefault(kind) + 1;
+        }
         party.Leader.Log(TickCount, $"Turned back: {why}");
     }
 
@@ -192,6 +213,8 @@ public sealed partial class World
         c.Person!.Party = null;
         party.Members.Remove(c);
         c.Person.Trips++;
+        c.LastTripHome = TickCount;
+        BringsHome(party, c);
         if (c == party.Leader) GreetHero(c, party.Quest is { Complete: true, Kind: QuestKind.Bounty } || party.Deepest > Town!.DeepestKnown);
         foreach (var m in party.Members) { Remember(m, c, 0.15, Cause.Comrade); Remember(c, m, 0.15, Cause.Comrade); }
         TellTheStory(c, party);
@@ -214,7 +237,7 @@ public sealed partial class World
                 int share = party.Members.Count + 1;
                 foreach (var m in party.Members.Append(c).ToList())
                 {
-                    Earned(m, q.Reward / share);
+                    Earned(m, q.Reward * LawFactor("quest_pay") / share);
                     m.Person!.QuestsDone++;
                     GainFame(m, 3 + q.Rank * 4);
                     GainXp(m, 8 + q.Rank * 8);
@@ -226,12 +249,14 @@ public sealed partial class World
             }
         }
         if (party.Members.Count > 0) { if (party.Leader == c) party.Leader = party.Members[0]; return; }
+        MapComesHome(party, c);
         EndParty(party);
         Town.TripsHome++;
     }
 
     private void EndParty(Party party)
     {
+        SettleReturn(party);
         if (party.Quest != null) party.Quest.TakenBy = null;
         party.Quest = null;
         Town!.Parties.Remove(party);
@@ -254,6 +279,7 @@ public sealed partial class World
     {
         var p = c.Person!;
         if (killer != null && killer.Person == null) killer.VictimsOfGuild++;
+        if (p.Job == "") NoteLoss(killer, 1);
         Engrave(c, p.Job != "" ? $"{p.Job} of {Town?.Name}" : $"{Describe(c)}, {(InTown(c) ? "died in town" : $"fell on floor {FloorNumber(FloorOf(c.Y))}")}", fallen: p.Job == "", great: p.Rank >= 4 || p.Class is { Tier: >= 3 } || c.Title == "Corebreaker");
         LetGo(c);
         if (p.Job != "" || Town == null) return;
@@ -269,14 +295,18 @@ public sealed partial class World
         party.Members.Remove(c);
         party.Lost++;
         p.Party = null;
+        PutDown(party, c);
+        if (party.Members.Count == 1) party.Members[0].Deeds[(int)Deed.SoleSurvivor]++;
         if (party.Members.Count == 0)
         {
             Record(News("party lost", 8), $"{party.Name} has not returned. Nobody in {Town.Name} knows what happened");
+            MapComesHome(party, null);
             EndParty(party);
             return;
         }
         if (party.Leader == c) party.Leader = party.Members.MaxBy(m => m.TotalLevel)!;
         foreach (var m in party.Members) m.Log(TickCount, $"Lost {c.FullName}");
+        LeaveNobody(party, c);
         TurnBack(party, $"{c.FullName} has fallen");
         if (killer != null) party.Seen[killer.Species.Lineage] = party.Seen.GetValueOrDefault(killer.Species.Lineage);
     }
@@ -311,23 +341,27 @@ public sealed partial class World
         if (enemy != null)
         {
             party.Seen.TryAdd(enemy.Species.Lineage, 0);
-            bool hopeless = enemy.Threat > c.Threat * (1 + 0.8 * c.Personality.Bravery) || c.Hp < c.MaxHp * 0.35;
+            bool hopeless = TooStrong(c, party, enemy) || c.Hp < c.MaxHp * StepsBackAt(party, enemy);
             if (hopeless)
             {
-                TurnBack(party, $"{enemy.FullName} was too strong");
-                if (Dist(c, enemy) <= 5) { SetGoal(c, Goal.Flee); c.Target = enemy; return; }
+                // One look at something large is no reason to go home. They walk around it, twice.
+                bool serious = c.Hp < c.MaxHp * 0.65 || attacked && c.LastAttacker == enemy && enemy.Threat > c.Threat * 3;
+                if (!serious && party.LastScare != enemy.Id) { party.LastScare = enemy.Id; party.Scares++; }
+                if ((serious || party.Scares > 2) && (!CameFor(party, enemy) || TooStrong(c, party, enemy))) TurnBack(party, $"{enemy.FullName} was too strong");
+                if (Dist(c, enemy) <= 5) { if (c.Goal != Goal.Flee && RuleFlee(c, enemy)) return; SetGoal(c, Goal.Flee); c.Target = enemy; return; }
+                if (prey == enemy) prey = null;
             }
             else { SetGoal(c, Goal.Fight); c.Target = enemy; return; }
         }
-        if (UseMagic(c, wounded)) return;
+        if (PlayTheFight(c, party) || UseMagic(c, wounded)) return;
 
         if (c == party.Leader && party.State != PartyState.Returning) Command(party);
         if (VisitShop(c)) return;
-        if (FetchBody(c, party)) return;
+        if (TakeUp(c, party) || FetchBody(c, party)) return;
         // Word gets around that somebody down here sells things.
         if (c == party.Leader && Shops.Count > 0 && p.Gold >= 9 && c.Goal != Goal.Fight && (c.Goal != Goal.Travel || Rng.Chance(0.1))
             // Whoever is hurt or hungry remembers the soup.
-            && Rng.Chance(party.Members.Exists(m => m.Hp < m.MaxHp * 0.75 || m.Energy < m.MaxEnergy * 0.6) ? 0.12 : party.State == PartyState.Hunting ? 0.03 : 0)
+            && Rng.Chance(party.Members.Exists(m => m.Hp < m.MaxHp * 0.75 || m.Energy < m.MaxEnergy * 0.6) ? 0.25 : party.State == PartyState.Hunting ? 0.08 : 0)
             && Shops.Find(s => s.Keeper.Alive && FloorOf(s.Y) == FloorOf(c.Y) && Dist(s.X, s.Y, c.X, c.Y) is > 4 and < 70) is { } stall && TravelTo(c, stall.X, stall.Y, 20000)) return;
         // To where the prisoner is held.
         if (party.Quest is { Kind: QuestKind.Rescue, Complete: false, Wanted: { Alive: true } held } && party.State == PartyState.Hunting && FloorOf(held.Y) == FloorOf(c.Y) && Dist(c, held) > 1)
@@ -356,6 +390,7 @@ public sealed partial class World
         // The leader waits for those who fall behind.
         if (party.Members.Exists(m => m != c && (FloorOf(m.Y) != FloorOf(c.Y) || Dist(m, c) > 9)) && (InTown(c) || Rng.Chance(0.9))) { if (c.Goal != Goal.Rest) SetGoal(c, Goal.Rest); return; }
         if (c.Goal == Goal.Travel && c.Path is { Count: > 0 }) return;
+        if (FollowMap(c, party, floor)) return;
         if (floor != party.TargetFloor)
         {
             // A step instead of a journey, if there is a waystone near the goal. The others stand close by, see above.
@@ -372,6 +407,7 @@ public sealed partial class World
             TravelTo(c, goal % W, goal / W, 40000);
             return;
         }
+        if (SearchForChild(c, party) || SeekQuest(c, party)) return;
         if (Rng.Chance(0.12)) { int tile = RandomOpen(FloorOf(c.Y)); if (!NearNest(tile)) TravelTo(c, tile % W, tile / W, 12000); }
         else if (Rng.Chance(0.3)) Wander(c);
     }
@@ -386,13 +422,25 @@ public sealed partial class World
             party.State = PartyState.Hunting;
             party.HuntUntil = TickCount + (long)(Rng.Range(1.5, 3.5) * Def.TicksPerDay);
             if (party.Quest is { Kind: QuestKind.Explore } q) q.Done = 1;
+            if (party.Quest is { Kind: QuestKind.Hunt or QuestKind.Gather or QuestKind.Bounty }) party.HuntUntil += (long)(1.5 * Def.TicksPerDay); // whoever has a list does not go home after the first corner
             if (party.Quest is { Kind: QuestKind.Conquest }) party.HuntUntil += 2L * Def.TicksPerDay;
         }
         double health = party.Members.Average(m => m.Hp / m.MaxHp);
-        if (health < 0.62) TurnBack(party, "too many wounds");
+        // Who came for one enemy does not go home because of a few scratches.
+        bool grim = party.Quest is { Kind: QuestKind.Bounty, Complete: false, Wanted: { Alive: true } w } && Dist(party.Leader, w) <= 12;
+        if (health < (grim ? 0.3 : 0.72) || !grim && party.Members.Exists(m => m.Hp < m.MaxHp * 0.4)) TurnBack(party, "too many wounds");
         else if (party.Members.Exists(m => m.Energy < m.MaxEnergy * 0.35)) TurnBack(party, "the food was running out");
         else if (party.Members.Average(m => BagSpace(m)) < 5) TurnBack(party, "the bags were full");
-        else if (party.State == PartyState.Hunting && TickCount > party.HuntUntil) TurnBack(party, "the time was up");
+        else if (party.State == PartyState.Hunting && TickCount > party.HuntUntil) 
+        {
+            // Almost done is not done. One more day.
+            if (party.Quest is { Complete: false, Kind: QuestKind.Hunt or QuestKind.Gather or QuestKind.Bounty } open && !party.Longer && (open.Done * 2 >= open.Needed || open.Kind == QuestKind.Gather && party.Members.Sum(m => m.Bag.GetValueOrDefault(open.Target)) * 2 >= open.Needed || open.Wanted is { Alive: true } near && FloorOf(near.Y) == FloorOf(party.Leader.Y)))
+            {
+                (party.Longer, party.HuntUntil) = (true, TickCount + (long)(1.5 * Def.TicksPerDay));
+                party.Leader.Log(TickCount, "Has talked the others into one more day");
+            }
+            else TurnBack(party, "the time was up");
+        }
         else if (party.Quest is { Complete: true, Kind: not QuestKind.Explore } && Rng.Chance(0.1)) TurnBack(party, "the quest was done");
         else if (party.Members.Exists(m => m.Equipped(ItemSlot.Weapon) is not { Condition: > 0 }) && Rng.Chance(0.2)) TurnBack(party, "a weapon broke");
     }
@@ -400,7 +448,7 @@ public sealed partial class World
     /// <summary>Sensible people keep away from ant nests, unless a quest leads there.</summary>
     private bool NearNest(int tile)
     {
-        foreach (var k in Colonies) if (!k.Ended && Home(k)[tile] < 16) return true;
+        foreach (var k in Colonies) if (!k.Ended && Home(k)[tile] < 22) return true;
         return false;
     }
 
@@ -414,6 +462,35 @@ public sealed partial class World
             if (c.Goal == Goal.Travel && c.Path is { Count: > 0 } && c.Path[0] == stone || Rng.Chance(0.3) && TravelTo(c, stone % W, stone / W, 60000)) return;
         }
         if (!Rng.Chance(0.3) || !TravelTo(c, way % W, way / W, 60000)) { if (c.Goal is not (Goal.Travel or Goal.Rest)) SetGoal(c, Goal.Rest); }
+    }
+
+    /// <summary>The leader reads tracks. They go where that is what they have come for, and not where the next noise is.</summary>
+    private bool SeekQuest(Creature c, Party party)
+    {
+        if (party.Quest is not { Complete: false } q || !Rng.Chance(0.3)) return false;
+        int floor = FloorOf(c.Y);
+        Creature? goal = null;
+        switch (q.Kind)
+        {
+            case QuestKind.Bounty:
+                if (q.Wanted is not { Alive: true } w || w.SealedUntil > 0) return false;
+                if (FloorOf(w.Y) == floor) { goal = w; break; }
+                // It has moved. One floor further is still worth the way, if somebody has been there before.
+                int there = FloorNumber(FloorOf(w.Y));
+                if (Math.Abs(there - party.TargetFloor) == 1 && there >= 1 && there <= Town!.DeepestKnown && !ClosedFor(there)) { party.TargetFloor = there; party.State = PartyState.Travelling; }
+                return false;
+            case QuestKind.Hunt:
+            case QuestKind.Gather:
+                double near = 70;
+                foreach (var o in Creatures)
+                {
+                    if (!o.Alive || o.Hidden || o.Person != null || FloorOf(o.Y) != floor || !(q.Kind == QuestKind.Hunt ? o.Species.Lineage == q.Target : o.Species.Drops.ContainsKey(q.Target)) || Town!.Protected.ContainsKey(o.Species.Lineage) || o.Bond is Bond.Tamed or Bond.Summoned or Bond.Contracted) continue;
+                    double d = Dist(c, o) + (o.Colony != null ? 25 : 0);
+                    if (d < near && !TooStrong(c, party, o)) (goal, near) = (o, d);
+                }
+                break;
+        }
+        return goal != null && Dist(c, goal) > 2 && !(NearNest(goal.Y * W + goal.X) && q.Kind != QuestKind.Bounty) && TravelTo(c, goal.X, goal.Y, 20000);
     }
 
     /// <summary>Looks for a fresh body that still has something to give.</summary>

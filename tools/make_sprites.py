@@ -10,6 +10,7 @@
     python tools/make_sprites.py --sheet6 out.png    trolls, crabs, whales, books and other strange guests
     python tools/make_sprites.py --sheet7 out.png    rabbits, boars, deer, foxes and bats
     python tools/make_sprites.py --sheet8 out.png    the last forms and the side roads, each beside the form it comes from
+    python tools/make_sprites.py --sheet9 out.png    kobolds, gargoyles, basilisks, fae and shadows
 
 All art is original and made only by this script. Needs Python 3.10+, Pillow and numpy.
 
@@ -26,6 +27,7 @@ HOW A SPRITE IS DRAWN
   Names in RAMPS have fixed colours. Names in SLOTS are palette slots: these pixels go into their own greyscale
   layer, and the game multiplies them with a colour that differs from creature to creature.
 """
+import functools
 import json, math, os, re, sys, shutil
 import numpy as np
 from PIL import Image
@@ -35,6 +37,7 @@ OUT = os.path.join(ROOT, "data", "sprites")
 LINE = "#17131f"
 
 
+@functools.lru_cache(None)
 def rgb(h):
     h = h.lstrip("#")
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -194,12 +197,13 @@ ELEMENTS = {"fire": "#ff8438", "water": "#4c9cff", "earth": "#c8944c", "wind": "
 class G:
     """A grid of characters. '.' is empty, a space leaves what is already there."""
 
-    def __init__(self, w, h=None):
-        self.w, self.h = w, h or w
+    def __init__(self, w, h=None, dx=0, dy=0):
+        """dx and dy move everything that is drawn: so a picture can get a larger canvas without new numbers."""
+        self.w, self.h, self.dx, self.dy = w, h or w, dx, dy
         self.a = [["."] * self.w for _ in range(self.h)]
 
     def px(self, x, y, c):
-        x, y = int(x), int(y)
+        x, y = int(x) + self.dx, int(y) + self.dy
         if 0 <= x < self.w and 0 <= y < self.h and c != " ":
             self.a[y][x] = c
         return self
@@ -216,6 +220,7 @@ class G:
         return self
 
     def ell(self, cx, cy, rx, ry, c, only=None):
+        cx, cy = cx + self.dx, cy + self.dy
         for y in range(self.h):
             for x in range(self.w):
                 if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 and (only is None or self.a[y][x] in only): self.a[y][x] = c
@@ -223,6 +228,7 @@ class G:
 
     def poly(self, pts, c):
         n = len(pts)
+        if self.dx or self.dy: pts = [(x + self.dx, y + self.dy) for x, y in pts]
         for y in range(self.h):
             for x in range(self.w):
                 inside = False
@@ -257,11 +263,11 @@ class G:
 
     def twin(self, f):
         """Draws something and its mirror image."""
-        t = G(self.w, self.h)
+        t = G(self.w, self.h, self.dx, self.dy)
         f(t)
         for y in range(self.h):
             for x in range(self.w):
-                if t.a[y][x] != ".": self.px(x, y, t.a[y][x]).px(self.w - 1 - x, y, t.a[y][x])
+                if t.a[y][x] != ".": self.a[y][x] = self.a[y][self.w - 1 - x] = t.a[y][x]
         return self
 
     def swap(self, a, b, where=lambda x, y: True):
@@ -278,6 +284,19 @@ def arc(g, cx, cy, rx, ry, c, a0=0.0, a1=2.0, thick=1, every=1):
         if i % every: continue
         a = math.pi * (a0 + (a1 - a0) * i / n)
         for t in range(thick): g.px(round(cx + (rx - t * .7) * math.cos(a)), round(cy + (ry - t * .7) * math.sin(a)), c)
+    return g
+
+
+def front(g, f):
+    """Draws something in front of what is there, with a dark line around it."""
+    t = G(g.w, g.h, g.dx, g.dy)
+    f(t)
+    for y in range(g.h):
+        for x in range(g.w):
+            if t.a[y][x] == "." and g.a[y][x] != "." and any(0 <= x + a < g.w and 0 <= y + b < g.h and t.a[y + b][x + a] != "." for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): g.a[y][x] = "0"
+    for y in range(g.h):
+        for x in range(g.w):
+            if t.a[y][x] != ".": g.a[y][x] = t.a[y][x]
     return g
 
 
@@ -405,10 +424,46 @@ def layers_of(name, g, leg, outline=LINE):
     return out
 
 
+# Creatures that reach the edge of their canvas get one more pixel on every side, so that the outline fits. The
+# centre stays where it is. A new section of creatures has to be named here too.
+ROOMY = set("tide vault night creatures dragons evolved orcs beasts demons angels spirits plants constructs mimics insects strange animals undead high_forms".split())
+
+
+def roomy(g, leg, extra):
+    free = legend(leg)
+    edge = [c for y, row in enumerate(g.a) for x, c in enumerate(row) if c != "." and (y in (0, g.h - 1) or x in (0, g.w - 1))]
+    if all(free[c][4] for c in edge): return g
+    big = G(g.w + 2, g.h + 2)
+    for y in range(g.h): big.a[y + 1][1:-1] = g.a[y]
+    for k in ("hand", "grip"):
+        if k in extra: extra[k] = [v + 1 for v in extra[k]]
+    return big
+
+
 def add(id, g, leg="", outline=LINE, **extra):
     if isinstance(g, str): g = fit(g)
+    if outline and SECTION[0] in ROOMY: g = roomy(g, leg, extra)
     SPRITES[id] = {"layers": layers_of(id, g, leg, outline), **extra}
+    # Whoever is as dark as the ground gets a pale edge, as if a little light came from behind.
+    if outline and SECTION[0] in ROOMY and gloom(id) < 76:
+        PALE.append(id)
+        SPRITES[id] = {"layers": layers_of(id, g, leg, RIM), **extra}
     return g
+
+
+RIM = "#8a83a6"
+PALE = []
+
+
+def gloom(id):
+    """How bright a bluish body is without its outline: the middle of all pixels that have no gap beside them."""
+    a = np.array(compose(id, (0.9, 0.4, 0, "#ffffff", 0.0))).astype(float)  # the darkest of its kind
+    solid = a[..., 3] > 200
+    inner = solid.copy()
+    for ax, by in ((0, 1), (0, -1), (1, 1), (1, -1)): inner &= np.roll(solid, by, ax)
+    if inner.sum() < 12: return 255
+    red, green, blue = np.median(a[..., :3][inner], 0)
+    return 0.3 * red + 0.59 * green + 0.11 * blue if blue > red - 8 else 255  # brown and red are seen well enough
 
 
 def add_rgb(id, arr, **extra):
@@ -518,16 +573,26 @@ t.GGGGGLLLLFFFF........
 """, FUR)
 
 add("shade_rat", """
-...........S..S.
-u...........SS..
-.u...SSSSS.SSSS.
-.uu.SSSSSSSSSySS
-u.uSSSSSSSSSSSSS
-.uuSSSSSSSSSSS..
-u.vSSSvSSSvSS...
-..v.vS..vS.vS...
-.u...v...v..v...
-""", "S:shade u:shade=2@0.45~ v:shade=2@0.75~ y:ember=4", outline="#0d0a16")
+..uuu.........................
+.u..uvu.......................
+u.....vv......................
+u......vu.....................
+u..........m....S..SS.........
+u.....m.......SS.SS.S..SS.....
+.u...v....m..SSSSSSSS.SESS....
+.u.v...m...S.SSSSSSSSSSESSS...
+.vu..m...m.SSSSSSSSSSSSSSSSS..
+..v.....m.mSSSSSSSSSSSSySSSyS.
+..vv.m..mm.SSSSSSSSSSSSySSSyS.
+...vv.m...SSSSSSSSSSSSSSSSSSSn
+....vvv.mm.SSSSSSSSSSSSSSSww..
+......vm..m.SSSSSSSSSSSS.w....
+.......v.m..SSSSSSSSSS........
+.....v....S..SSS...SSSS.......
+.......u.....SSS....SSS.......
+.........u....SS.....SS.......
+..............ccw....ccw......
+""", "S:shade m:shade=2~ u:shade=3@0.45~ v:shade=3@0.8~ E:shade=1 n:shade=4 c:shade=3 w:bone=4 y:#ffe23c ", outline="#0d0a16")
 
 add("plague_rat", """
 .......bbb.............
@@ -873,18 +938,16 @@ AssssA..TTTTTPPPPPP
 .....ll.ll.ll..p.p.
 """, ANT + "P:stone p:iron=4")
 
-g = G(24)
-g.ell(5.8, 11, 5.6, 5.4, "A")
-bands(g, 6, 11, 3, 0.05)
-g.dots("g", (3, 7), (4, 7), (3, 8)).ell(12.2, 11.4, 2.7, 3.2, "T").ell(17.6, 9.2, 4.7, 4.8, "H")
-g.rows(10, 6, "..p..\n.IIII\nIIIII\nIIIII\n.III.").rows(13, 2, "..pIIII..\n.IIIIIII.\nIIIIIIIII\nII.....II")
-g.dots("s", (11, 11)).dots("p", (2, 5), (5, 4), (8, 5), (13, 3), (15, 1))
-g.path("a", (19, 3), (20, 1), (22, 0)).path("a", (20, 4), (22, 3), (23, 3))
-g.dots("y", (19, 8), (20, 8)).path("m", (21, 11), (23, 11), (23, 13)).path("m", (20, 13), (21, 15), (23, 15)).dots("M", (20, 12), (21, 12), (21, 14))
-for x, k, f in ((10, -3, -5), (12, 0, 0), (14, 3, 4)): g.path("l", (x, 14), (x + k, 16), (x + f, 21), (x + f + 1, 21)).path("l", (x + 1, 14), (x + k + 1, 16))
-g.path("l", (12, 14), (8, 17), (5, 21)).path("l", (14, 14), (17, 17), (20, 21), (21, 21))
-g.swap("p", "P")
-add("ant_vanguard", g, ANT + "I:iron P:bone=3 y:#ffd84a")
+g = G(30)                                                   # low and wide, seen a little from above: six legs to the sides, and a helmet like a bucket
+for m in ((lambda y: y), (lambda y: 27 - y)):
+    far_ = m(0) == 0
+    for p in (((14, 12), (10, 6), (4, 4), (2, 5)), ((15, 12), (15, 6), (13, 1), (11, 1)), ((17, 12), (20, 8), (22, 4), (24, 3))): g.path("9" if far_ else "l", *[(x, m(y)) for x, y in p]).px(p[2][0], m(p[2][1]), "l" if far_ else "g")
+g.ell(6.2, 13.6, 6, 4.8, "A"); bands(g, 6.4, 13.6, 4, .05); g.dots("g", (4, 11), (5, 10), (3, 12))
+g.ell(15.2, 13.6, 3, 2.8, "T").rect(12, 13, 2, 2, "s").dots("g", (14, 12))
+g.ell(22.6, 14.4, 5, 4.2, "H").path("m", (27, 13), (29, 14), (28, 17)).path("m", (25, 18), (27, 19), (29, 18))
+front(g, lambda t: t.poly([(18.4, 13.6), (18.6, 8.6), (20, 7), (25, 7), (26.6, 8.6), (27, 13.6)], "I").rect(18, 13, 10, 1, "i"))
+g.rect(20, 10, 7, 1, "k").dots("y", (22, 10), (25, 10)).path("r", (22, 6), (20, 4), (17, 4)).path("r", (22, 5), (19, 3)).dots("o", (24, 15), (24, 16))
+add("ant_vanguard", g, ANT.replace("l:chitin=2", "l:chitin=3") + "I:iron i:iron=1 9:chitin=2 y:#ffd84a r:red=3 0:#0f0a14 ")
 
 g = G(24)
 g.ell(7, 12, 6.9, 7.3, "A")
@@ -911,22 +974,27 @@ for x, k, f in ((16, -3, -4), (18, 0, 0), (20, 3, 4)): g.path("l", (x, 17), (x +
 add("ant_matriarch", g, QUEEN + "e:element=2 E:element=4 W:#ffffff v:white=3@0.7 V:white=2@0.7 n:white=4@0.8 y:red=3")
 
 # A head like a door: this ant closes tunnels with it.
-g = G(28)
-for x, k, f in ((9, -3, -5), (12, 0, 0), (15, 2, 2)):
-    for t in (0, 1): g.path("l", (x + t, 15), (x + k + t, 18), (x + f + t, 24))
-    g.rect(x + f - 1, 24, 4, 1, "l")
-g.ell(6.5, 12, 6.4, 6.3, "A")
-bands(g, 6.5, 12, 4, 0.04)
-g.dots("g", (4, 7), (3, 8), (4, 8)).ell(12.5, 11.5, 3.6, 5, "T").dots("P", (11, 5), (12, 4), (13, 5), (14, 4), (2, 5), (5, 4), (8, 5))
-g.ell(20, 11.5, 7.4, 10.3, "d").ell(20.4, 11.5, 7, 10, "H")
-for r in (0.78, 0.5):                                      # rings of growth on the shield
-    for t in range(40): g.px(round(20.8 + 7 * r * math.cos(t / 40 * math.tau)), round(10.3 + 9.4 * r * math.sin(t / 40 * math.tau)), "D")
-g.ell(20.8, 10.3, 1.6, 2.2, "B")
-g.dots("P", (17, 3), (14, 9), (15, 16), (21, 1), (25, 3), (27, 9), (26, 16))
-g.dots("o", (17, 17), (17, 18), (24, 17), (24, 18)).dots("P", (17, 17), (24, 17))
-g.path("m", (18, 21), (16, 23), (17, 25), (19, 26)).path("m", (23, 21), (25, 23), (24, 25), (22, 26)).path("M", (19, 21), (17, 23), (18, 25)).path("M", (22, 21), (24, 23), (23, 25))
-g.path("a", (22, 2), (23, 0), (25, 0)).path("a", (18, 2), (17, 0))
-add("ant_colossus", g, ANT + "P:bone=3 y:#ffd84a D:chitin=1 B:chitin=4")
+def insect_legs(g, legs_, ground, thick=1, c="l", knee="g"):
+    """Thin legs as insects have them: up to a knee and from there far out to the side, each with a dark line around it.
+    legs_: (x of the root, y of the root, x of the knee, y of the knee, x of the foot)."""
+    for rx, ry, kx, ky, fx in legs_:
+        def one(t):
+            for i in range(thick): t.path(c, (rx + i, ry), (kx + i, ky), (fx + i, ground))
+            t.path(c, (fx, ground), (fx + thick, ground)).rect(kx, ky, thick, max(1, thick - 1), knee)
+        front(g, one)
+    return g
+
+g = G(36)                                                   # the shield is turned a little, so one sees who is carrying it
+insect_legs(g, ((15, 18, 11, 8, 8), (17, 18, 16, 7, 15)), 30, 1, "9", "9")
+g.ell(7, 17, 6.6, 5.4, "A"); bands(g, 7, 17, 4, .045); g.dots("g", (4, 14), (5, 14), (3, 15), (4, 15))
+g.ell(16.4, 18.6, 3, 3, "T").px(13, 18, "T").ell(24, 21.4, 5, 5.4, "H")
+g.dots("y", (26, 24), (27, 24), (26, 25), (27, 25), (22, 24), (22, 25)).dots("o", (27, 25), (22, 25)).path("m", (28, 26), (32, 27), (33, 31), (30, 33)).path("m", (28, 27), (31, 28)).path("m", (24, 27), (24, 31), (27, 33)).path("m", (25, 28), (25, 31))
+front(g, lambda t: t.poly([(22, 1), (28, .4), (33, 4), (35, 11), (33.6, 18), (29.6, 22), (23, 21.4), (19, 17), (17.4, 10), (19, 4)], "D"))
+g.poly([(23, 2.6), (28, 2), (32, 5), (33.6, 11), (32.4, 17), (29, 20.4), (24, 20), (20.6, 16), (19.2, 10), (20.4, 5)], "S")
+g.path("s", (26, 4), (26, 9)).path("s", (26, 14), (26, 19)).path("s", (21, 11), (24, 11)).path("s", (29, 11), (32, 11)).ell(26.4, 11.4, 2.4, 2.6, "D").ell(26.2, 11, 1.4, 1.5, "B")
+g.dots("P", (23, 4), (29, 4), (32, 8), (32, 14), (29, 18), (24, 18), (21, 14), (21, 7)).path("a", (20, 4), (17, 1), (14, 2)).path("a", (18, 7), (15, 4))
+insect_legs(g, ((14, 19, 8, 11, 2), (15, 19, 13, 9, 11), (17, 20, 19, 12, 19)), 33, 2)
+add("ant_colossus", g, ANT.replace("s:chitin=0", "s:chitin=1").replace("l:chitin=2", "l:chitin=3") + "P:bone=3 y:#ffd84a D:chitin=1 B:chitin=4 S:chitin+1 9:chitin=1 0:#17131f ")
 
 # ---- undead
 DEAD = "B:bones b:bones=1 k:#17131f E:soul=4 "
@@ -1030,30 +1098,16 @@ CCCC..III..III..CCCC
 ..C..KKKK..KKKK..C..
 """, DEAD + "I:dark+1 J:dark+1 K:dark+1 H:iron G:gold-1 C:purple-1", hand=[19, 18])
 
-add("lich", """
-....Y...Y...Y.......
-....Y..YYY..Y.......
-....YYYYrYYYY.......
-....YYYYYYYYY.......
-....BBBBBBBBBB......
-....BkkkBBkkkB......
-....BkEkBBkEkB......
-.....BBBkkBBB.......
-......BkBkBk........
-..PPP..BBBB..PPP....
-.PPPPPPYbbYPPPPPP...
-.PPPPPPPYYPPPPPPP...
-PPPPQQQPEEPQQQPPPP..
-PPPPQQQPEEPQQQPPPP..
-PPP.QQQPPPPQQQ.PPP..
-PBB.QQQPYYPQQQ.BBP..
-.B.BQQQPPPPQQQ.B.B..
-....QQQPPPPQQQ......
-...PQQQPPPPQQQP.....
-...PPQPPPPPPQPP.....
-..pPPpPPpPPPpPPp....
-...p.p..p.pp.p.p....
-""", DEAD + "Y:gold r:red=3 P:purple Q:purple-1 p:purple=1@0.6~", hand=[18, 18])
+g = G(34)                                                   # it traded everything for more time, and carries the time at its belt
+g.poly([(11, 13), (14, 7), (16.4, 12), (19, 12), (21, 7), (24, 13), (22.6, 18), (22, 23), (25, 30), (22, 28.6), (20.6, 31.6), (18.4, 29), (16.4, 31.6), (14.4, 29), (12.4, 31), (11, 28.8), (8.4, 30), (12, 22), (12.4, 18)], "P")
+g.poly([(16, 12), (19.4, 12), (20, 29), (18.4, 28), (16.4, 30.6), (15, 28)], "Q").path("Y", (15, 13), (17, 17), (18, 17), (20, 13)).rect(13, 20, 9, 1, "Y")
+g.tube("P", [(12.6, 13.6), (8.6, 14.4), (6.4, 12.4)], 2, 1.7).poly([(4, 11), (7.4, 10), (8.6, 17), (5.6, 16)], "Q")
+g.path("B", (6, 11), (4, 9)).rows(2, 5, "B...\nB.B.\nB.BB\n.BBB")                                       # a long hand that holds out a flame
+g.rows(2, 0, "..f..\n.ff..\n.fEf.\nfEEf.\n.ff..")
+g.tube("P", [(22.4, 13.6), (25.4, 17), (25.6, 21)], 2, 2.3).poly([(23.4, 20), (28.4, 20), (28, 24), (24, 23)], "Q").rows(25, 22, "BBB\nBBB\nB.B")
+g.rows(14, 5, ".BBBBB.\nBBBBBBB\nBkkBkkB\nBkEBkEB\n.BBkBB.\n.BkBkB.\n..BBB..").rows(14, 0, "Y..Y..Y\nY.YYY.Y\nYYYrYYY\nYYYYYYY\nYYYYYYY")
+g.path("y", (13, 21), (12, 22), (12, 23)).rows(10, 23, "YYYYY\n.wsw.\n..s..\n.w.w.\n.sss.\nYYYYY")
+add("lich", g, DEAD + "Y:gold r:red=3 P:purple Q:purple=1 w:white=4 s:gold=4 y:gold=2 f:soul=3@0.6~ 0:#17131f ", hand=[27, 23])
 
 # ---- others
 g = G(20)
@@ -2879,62 +2933,50 @@ for v, art in enumerate(("""
     k = t[..., 3:] / 255
     add_rgb(f"tree_{v}", a * (1 - k) + t[..., :3] * k, ground=True)
 
-# Moss lies over the floor. It never forms straight edges, so it also looks right beside bare floor.
-MOSS = "a:#2f4c3a b:#3b5e40 c:#54784a d:#243a30 "
-add("moss_1", G(16).rows(0, 1, """
-................
-...bc...........
-..abbc....c.....
-...da....abb....
-..........d.....
-................
-.....c..........
-....abb.....bc..
-.....d.....abb..
-............d...
-..c.............
-.abb....bc......
-..d....abbb.....
-.......dad......
-"""), MOSS, outline=None)
-add("moss_2", G(16).rows(0, 0, """
-....b.......bb..
-..bcbb.....bcbba
-.abbbba.....aba.
-..abab...c...d..
-...dd...bbbb....
-b......abbcba..b
-ba......abba..ab
-a...bc...dd...bb
-...bbbb........d
-..abbcbba...c...
-...abbba...bbb..
-.b..dad...abcbba
-bbb........abba.
-bcba..bb....dd..
-.ad..bcbba......
-.....abba....b..
-"""), MOSS, outline=None)
-add("moss_3", G(16).rows(0, 0, """
-abbab.abbcbbabbb
-bbcbbbabbbbabbcb
-abbbabbab.abbbba
-.abbab.abbbbabab
-bbab.dabbccbba.b
-bcbba.abbbbbabbb
-bbbabbbabbabbbcb
-abbbccbbaabbabba
-bbabbbbabb.abbab
-bb.abbabbbbbab.b
-abbbab.abbccbbbb
-bbcbbabbabbbbabb
-abbbabbbbabbabcb
-bbabbccbbbab.abb
-babbabbbabbbabba
-bbbab.abbabbcbbb
-""").dots(".", (0, 2), (0, 3), (0, 7), (0, 12), (1, 3), (15, 5), (15, 6), (14, 6), (15, 11), (3, 0), (4, 0), (4, 1), (9, 0), (13, 0), (2, 15), (6, 15), (7, 15), (7, 14), (12, 15), (0, 0), (15, 0), (0, 15), (15, 15), (15, 14)), MOSS, outline=None)
+# Moss lies over the floor as cushions with gaps, and even the thickest leaves a quarter of the floor open. So old floors
+# keep their character. Three pictures for every step (_1 to _3: moss_3, moss_3_b, moss_3_c), so that no pattern repeats.
+def mellow(color, k):
+    """A colour with less of itself: k is the share of grey in it."""
+    c = np.array(rgb(color), float)
+    return c * (1 - k) + c @ np.array([.3, .59, .11]) * k
 
-# ================================================================ dragons
+
+def cushions(seed, cover, tones_):
+    """tones_: dark, middle, light, shadow. cover: the share of the floor that is grown over."""
+    r = np.random.default_rng(seed)
+    def cloud(*steps):                                      # soft noise that goes on over the edge of the picture
+        f = np.zeros((16, 16))
+        for n, weight in steps:
+            p = r.random((n, n))
+            for y in range(16):
+                for x in range(16):
+                    u, v = x * n / 16, y * n / 16
+                    i, j = int(u), int(v)
+                    u, v = u - i, v - j
+                    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+                    f[y, x] += weight * ((p[j, i] * (1 - u) + p[j, (i + 1) % n] * u) * (1 - v) + (p[(j + 1) % n, i] * (1 - u) + p[(j + 1) % n, (i + 1) % n] * u) * v)
+        return f
+    where, light = cloud((5, 1), (8, 1), (16, .6)), cloud((5, 1), (8, .8), (16, .6))
+    grown = where >= np.quantile(where, 1 - cover)
+    out = np.zeros((16, 16, 4))
+    hi, lo = np.quantile(light, .92), np.quantile(light, .26)
+    for y in range(16):
+        for x in range(16):
+            if not grown[y, x]: continue
+            tone = 3 if not grown[(y + 1) % 16, x] else 2 if light[y, x] > hi else 0 if light[y, x] < lo else 1
+            out[y, x] = (*tones_[tone], 255)
+    return out
+
+
+def moss_pictures(id, tones_, grey=.34, cover=(.13, .42, .74)):
+    tones_ = [mellow(c, grey) for c in tones_]
+    for i, k in ((0, .5), (2, .45), (3, .3)): tones_[i] = tones_[i] * (1 - k) + tones_[1] * k        # tones close together: a floor must not compete with who walks on it
+    for step, share in enumerate(cover, 1):
+        for v, end in enumerate(("", "_b", "_c")): add_rgb(f"{id}_{step}{end}", cushions(500 + step * 10 + v, share, tones_))
+
+
+moss_pictures("moss", ("#2f4c3a", "#3b5e40", "#54784a", "#243a30"), .5, (.1, .34, .62))        # thin and grey where there is only bare stone
+
 SECTION[0] = "dragons"
 DRAGON = "S:scale B:scale T:scale W:scale-1 w:scale=1 b:scale+1 F:scale=1 f:scale=0 l:tan+1 L:tan h:bone H:bone=2 t:bone=4 k:#17131f y:#ffd84a E:element=4 e:element=3 D:element=2 x:#ffffff q:element=3@0.45~ d:scale=0 0:#17131f m:gore=0 M:gore=2 "
 
@@ -3032,15 +3074,17 @@ P, R = dragon(g, dy=.4, horns=2)
 g.dots("E", (29, 12), (30, 12)).dots("e", (31, 13), (30, 14)).dots("q", (31, 15), (29, 15))
 add("true_dragon", g, DR)
 
-g = G(32)
-g.poly([(15, 15), (18, 3), (30, 0), (26, 5), (27, 8), (21, 9), (21, 13)], "w").path("F", (15, 14), (18, 3), (30, 0)).path("F", (18, 3), (27, 8))
+g = G(48, 40, 9, 7)                                         # twice the wings of the one before it, and all of them full of weather
+g.poly([(15, 15), (17, 2), (25, -5), (38, -6), (32, -1), (35, 4), (28, 4), (29, 10), (22, 9), (21, 13)], "w").path("F", (15, 14), (17, 2), (25, -5), (38, -6)).path("F", (18, 2), (35, 4)).path("F", (17, 3), (29, 10))
 g.tube("T", [(12, 19), (6, 22), (2, 27), (7, 30)], 2.3, .6).poly([(6, 28), (11, 28), (8, 31.6)], "e")
 g.tube("F", [(15, 21), (18, 25), (16, 29)], 1.6, .9).rect(16, 29, 5, 1, "F")
 g.ell(14.6, 18.6, 5.6, 4.2, "S").tube("S", [(17, 17), (22, 15), (23, 11)], 2.7, 1.8).tube("l", [(17.4, 20.6), (22.6, 17.6), (25, 14)], 1, .8)
 g.poly([(21, 8.4), (25, 7), (31.6, 11), (31, 13), (22, 13.6)], "S").poly([(24, 13.4), (30, 13), (27.6, 15.4)], "B").tube("h", [(22, 8), (18, 5.6)], .9, .5).tube("h", [(21.4, 10), (17.4, 8.6)], .8, .4).rows(25, 9, "Ex").dots("t", (26, 12), (28, 12), (30, 12))
 g.tube("B", [(12, 20), (9, 24.6), (11.4, 29)], 2.4, 1).rect(10, 29, 6, 1, "B").dots("t", (13, 29), (15, 29), (20, 29))
-g.poly([(14.4, 16), (8, 2.4), (0, 1), (2.6, 6), (0, 9), (3, 11), (0.6, 16), (5, 15), (6, 20), (10, 17)], "W").path("b", (8, 2), (0, 1)).path("b", (8, 2), (0, 9)).path("b", (8, 2), (1, 16)).path("b", (8, 2), (6, 19)).tube("b", [(14.4, 16), (8, 2.4)], 1.1, .7)
-g.path("E", (3, 4), (5, 7), (3, 8), (5, 12)).path("E", (9, 8), (8, 11), (10, 12), (8, 15)).path("e", (13, 17), (15, 19), (14, 20), (17, 21)).path("E", (21, 3), (22, 5), (24, 5)).dots("E", (1, 20), (2, 22), (1, 23), (3, 24), (26, 19), (27, 21), (26, 22), (28, 24), (12, 1), (13, 3), (12, 4)).dots("q", (0, 19), (25, 18), (11, 0))
+g.poly([(15, 16), (9, 0), (0, -6), (-9, -5), (-5, 0), (-9, 5), (-4, 7), (-7, 14), (-1, 13), (0, 20), (5, 16), (8, 20), (11, 17)], "W")
+for tip in ((-8, 5), (-6, 13), (0, 19), (8, 19)): g.path("b", (8, 0), tip)
+g.tube("b", [(15, 16), (9, 0), (0, -6), (-9, -5)], 1.2, .6).dots("t", (9, -2), (9, -1))
+g.path("E", (-5, -3), (-2, 0), (-5, 2), (-1, 5), (-4, 8)).path("E", (3, -2), (2, 3), (5, 5), (2, 9), (4, 13)).path("e", (13, 17), (15, 19), (14, 20), (17, 21)).path("E", (22, -1), (25, 1), (24, 3), (28, 2)).dots("E", (-6, 20), (-5, 22), (-6, 23), (30, 19), (31, 21), (30, 22), (32, 24), (13, -5), (14, -3), (13, -2)).dots("q", (-7, 19), (29, 18), (12, -6))
 add("storm_wyvern", g, DRAGON)
 
 g = G(40)
@@ -3051,7 +3095,7 @@ g.dots("E", (36, 15), (37, 15), (38, 16)).dots("e", (38, 14), (39, 17), (37, 17)
 add("elder_dragon", g, DR)
 
 # The last form: seated like a monument, wings open, the ring of its own mana behind it.
-g = G(48)
+g = G(52, None, 2, 3)
 for i in range(16):
     a = i / 16 * math.tau
     x, y = 23.5 + 21 * math.cos(a), 19 + 18 * math.sin(a)
@@ -3164,46 +3208,45 @@ def brute(g, dx=0, dy=0, k=1.0, body="G", arm="A", hand="H", leg="g"):
 
 
 # ---- goblins
-g = G(32)
-brute(g, leg="G")
-g.ell(15.5, 7.5, 5.6, 5, "h")
-g.rows(9, 5, """
+g = G(36, None, 2, 4)                                       # it carries the ogres that argued
+g.ell(24.4, 3, 6.4, 4.2, "A").tube("A", [(28, 4), (31, 9), (30, 13)], 1.7, 1.3).ell(18.6, .6, 3.2, 2.8, "A").dots("k", (17, 0), (19, 0)).path("k", (17, 2), (20, 2)).dots("w", (17, 1), (20, 1)).path("s", (22, 5), (27, 6)).poly([(26, 0), (31, -1), (31, 4), (27, 5)], "L")
+front(g, lambda t: brute(t, leg="G"))
+front(g, lambda t: t.ell(13.5, 9, 5.4, 4.8, "h"))
+g.rows(7, 6, """
 e.hhhhhhhhhh.e
 eehhhhhhhhhhee
 .ehkkkhhkkkhe.
 ..hhyohhoyhh..
-..hrrhhhhrrh..
+..hhhhhhhhhh..
 ..hwdddddwwh..
 .wwwdddddwww..
 .ww.hhhhh.ww..
-""").rows(12, 2, "..rr.rr.\n.rr..rr.")
-g.twin(lambda t: t.ell(5, 11, 4.8, 3.2, "b").rows(2, 10, "kk.kk\nkk.kk\n..k..\nk.k.k").poly([(1, 9), (0, 3), (3.4, 8)], "w").poly([(5, 8), (6.5, 3), (8.5, 8.5)], "w"))
-g.path("r", (11, 14), (13, 16), (11, 18)).path("r", (20, 14), (18, 16), (20, 18)).path("r", (13, 20), (15, 21), (16, 21), (18, 20))
-g.rect(9, 22, 14, 2, "L").rows(12, 21, SKULL7).rect(9, 24, 3, 2, "L").rect(20, 24, 3, 2, "L")
-g.twin(lambda t: t.rect(1, 20, 6, 1, "b").rect(1, 22, 6, 1, "B").dots("w", (8, 29), (10, 29), (12, 29)))
-add("ogre_lord", g, EGOB + "h:goblin", hand=[27, 25])
+""")
+g.path("r", (9, 11), (12, 12)).path("r", (18, 11), (15, 12)).path("r", (13, 20), (15, 21), (16, 21), (18, 20))
+front(g, lambda t: t.ell(3.4, 11, 4.4, 3, "b").rows(1, 10, "kk.kk\nkk.kk\n..k..\nk.k.k").poly([(0, 9), (-1.6, 3), (3, 8)], "w").poly([(4, 8), (5.5, 4), (7, 8.5)], "w"))
+g.rect(9, 22, 14, 2, "L").rect(14, 22, 4, 3, "B").rect(9, 24, 3, 2, "L").rect(20, 24, 3, 2, "L").twin(lambda t: t.rect(1, 21, 6, 1, "b").dots("w", (8, 29), (10, 29), (12, 29)))
+add("ogre_lord", g, EGOB + "h:goblin+1 A:goblin-1 s:goblin=0 ", hand=[29, 29])
 
 # Half ogre, half mountain: peaks grow from its back, pines on its shoulders.
-g = G(40)
-g.poly([(3, 22), (11, 3), (15, 8), (20, 0), (27, 8), (31, 4), (38, 22)], "m")
-g.poly([(8.5, 9), (11, 3), (14.5, 8), (12.5, 8), (11.5, 10), (10, 8.5)], "S").poly([(16.6, 5), (20, 0), (24, 5), (22, 5), (21, 7.5), (19, 5.5)], "S").poly([(29, 6.5), (31, 4), (33, 9), (31, 8)], "S")
-brute(g, 0.4, 2.6, 1.235, body="G", arm="s", hand="s", leg="s")
-for x, y, rx, ry in ((9, 17, 4, 3), (29, 18, 4.5, 3), (12, 30, 4, 3), (27, 31, 4, 3), (20, 33, 5, 2.4)): g.ell(x, y, rx, ry, "s", only="G")
-g.ell(19.6, 13, 6.2, 5.4, "h")
-g.rows(13, 10, """
-.ssshhhhhhsss.
-sshkkkhhkkkhss
-..hhyyhhyyhh..
-..hhhhhhhhhh..
-.shwdddddwwhs.
-.wwwdddddwww..
-.ww.hhhhh.ww..
+g = G(42)                                                   # maps have been drawn wrong because it moved
+g.poly([(9, 16), (13, 4), (17, 8), (21, 0), (26, 7), (29, 3), (33, 16)], "m").poly([(18.4, 4.4), (21, 0), (24, 4.4), (22, 4.4), (21, 7), (20, 5)], "S").poly([(11.6, 8), (13, 4), (15.4, 7), (13.4, 7)], "S").poly([(27.6, 5.4), (29, 3), (30.6, 7), (29, 6.4)], "S")
+for x in (9, 24): front(g, lambda t: t.rect(x, 32, 9, 8, "s").rect(x - 1, 37, 11, 4, "s"))
+front(g, lambda t: t.poly([(8, 14), (33, 14), (34, 22), (30, 28), (31, 34), (11, 34), (12, 28), (7, 22)], "s"))
+g.ell(14, 31, 3.4, 2, "G", only="s").ell(26, 32, 4, 2, "G", only="s").path("c", (13, 24), (16, 26), (15, 30)).path("c", (29, 24), (26, 27), (28, 31))
+front(g, lambda t: t.twin(lambda u: u.ell(6.4, 17.6, 6.4, 5, "s").poly([(1, 20), (10, 20), (9.6, 29), (2, 29)], "s").poly([(0, 28), (10.4, 28), (10, 36), (6, 38.6), (1, 36)], "s")))
+g.twin(lambda t: t.ell(6.4, 14.4, 6, 2.2, "M").rows(1, 6, "..p..\n..p..\n.ppp.\n.ppp.\nppppp\n..W..").rows(6, 7, ".p.\n.p.\nppp\nppp\n.W.").path("c", (3, 22), (6, 25), (4, 28)).path("c", (3, 33), (3, 37)).path("c", (6, 33), (6, 37)).dots("E", (6, 24), (5, 26)))
+front(g, lambda t: t.ell(20.5, 15, 6.6, 5.4, "h"))
+g.rows(14, 12, """
+.sssshhhhhsss.
+sskkkkhhkkkkss
+.hhyykhhkyyhh.
+.hhhhhhhhhhhh.
+.hwdddddddwhh.
+.wwdddddddww..
+.w.hhhhhhh.w..
 """)
-g.twin(lambda t: t.rows(2, 9, "..p..\n..p..\n.ppp.\n.ppp.\nppppp\n..W..").ell(5, 16, 4.6, 1.6, "M"))
-g.rows(7, 12, ".p.\n.p.\nppp\nppp\n.W.")
-g.path("c", (3, 21), (6, 24), (4, 27)).path("c", (35, 20), (33, 24), (36, 27)).path("c", (12, 34), (14, 37)).path("c", (27, 33), (25, 37)).path("c", (15, 21), (18, 24), (16, 27))
-g.dots("E", (6, 24), (33, 24), (17, 23), (18, 24), (17, 25), (4, 26), (35, 26)).rect(9, 37, 9, 2, "s").rect(22, 37, 9, 2, "s")
-add("mountain_titan", g, EGOB + "h:goblin m:stone-1 s:stone S:white=4 p:green-1 M:green W:wood=1 c:#201c28", hand=[34, 33])
+g.path("4", (20, 21), (20, 31)).path("5", (21, 21), (21, 32)).path("4", (22, 23), (22, 31)).dots("5", (18, 32), (20, 33), (23, 33), (22, 21)).path("4", (18, 33), (24, 33))      # a waterfall that has not noticed anything
+add("mountain_titan", g, EGOB + "h:goblin m:stone-1 s:stone S:white=4 p:green-1 M:green W:wood=1 c:#201c28 4:blue=3 5:blue=4 ", hand=[35, 34])
 
 g = G(32)
 g.poly([(9, 13), (2, 20), (0, 30), (31, 30), (29, 20), (22, 13)], "C")
@@ -3523,17 +3566,17 @@ g.dots("y", (21, 15), (22, 15)).path("a", (23, 12), (25, 12), (27, 13)).path("m"
 legs(g, 19, (12, 14, 16, 18), 25)
 add("venom_lancer", g, EANT + "v:venom=4")
 
-g = G(32)
-legs(g, 21, (8, 13, 18, 22), 29, (-4, -2, 1, 3), thick=3)
-g.ell(9.5, 18, 9.2, 7, "A"); bands(g, 9.5, 18, 5, .04)
-g.ell(19, 17.6, 5.4, 6.4, "T").ell(25.4, 17, 6, 7, "H").poly([(20, 14), (23, 8.6), (30, 10), (31, 16), (26, 13)], "I").poly([(19, 19), (22, 25), (29, 24), (26, 21)], "I")
-g.rect(2, 9, 18, 5, "S").rect(4, 6, 6, 4, "S").rect(12, 4, 7, 6, "S")                                    # battlements on its back
-for x in (2, 6): g.rect(x + 2, 4, 2, 2, "S")
-for x in (12, 15, 18): g.rect(x, 2, 1 if x == 18 else 2, 2, "S")
-g.path("z", (2, 11), (19, 11)).dots("z", (5, 9), (10, 9), (15, 9), (7, 10), (12, 10), (17, 10), (4, 12), (9, 12), (14, 12), (3, 13), (13, 13)).rect(14, 6, 2, 3, "k").dots("k", (6, 7), (6, 8)).path("w", (15, 1), (15, 0)).rows(16, 0, "rrr\nrr.")
-g.poly([(0, 14), (21, 14), (19, 17), (3, 17)], "I").dots("P", (3, 16), (7, 16), (11, 16), (15, 16), (19, 16), (24, 7), (28, 8), (31, 11))
-g.dots("y", (27, 16), (28, 16), (28, 17)).path("m", (29, 21), (31, 23), (30, 26)).path("m", (26, 23), (27, 26), (29, 27)).path("M", (28, 21), (30, 23)).path("a", (27, 9), (28, 5), (31, 4)).path("a", (24, 8), (24, 4))
-add("siege_ant", g, EANT + "k:#17131f r:red=3 w:wood")
+g = G(40)
+insect_legs(g, ((22, 22, 19, 12, 17), (24, 22, 25, 12, 25), (25, 22, 29, 14, 32)), 34, 1, "9", "9")
+g.ell(9.4, 21.4, 9, 5.8, "A"); bands(g, 9.4, 21.4, 5, .04); g.rect(18, 21, 4, 2, "T").ell(22.6, 21.6, 3.4, 3.4, "T")
+g.ell(32, 24, 5.6, 5.2, "H").poly([(26.6, 22), (29, 17), (35.4, 17.4), (38, 22), (33, 20.4)], "I")
+g.rect(2, 12, 15, 6, "S").rect(3, 7, 5, 6, "S").rect(11, 4, 6, 9, "S")                                 # battlements on its back
+for x, y in ((2, 5), (6, 5), (9, 10), (10, 2), (13, 2), (16, 2)): g.rect(x, y, 2, 2, "S")
+g.path("z", (2, 15), (16, 15)).dots("z", (5, 13), (10, 13), (14, 13), (7, 14), (12, 14), (4, 16), (9, 16), (14, 16), (12, 8), (15, 10), (5, 10)).rect(13, 6, 2, 3, "k").rect(5, 8, 1, 2, "k").rect(8, 14, 3, 4, "w").path("w", (14, 1), (14, -1)).rows(15, -1, "rrrr\nrrr.\nrr..")
+g.poly([(0, 17.6), (19, 17.6), (17, 20.6), (2, 20.6)], "I").dots("P", (3, 19), (7, 19), (11, 19), (15, 19))
+g.dots("y", (34, 23), (35, 23), (35, 24)).path("m", (36, 26), (39, 29), (37, 33)).path("m", (36, 27), (38, 29)).path("m", (33, 28), (34, 32), (37, 33)).path("a", (33, 17), (34, 12), (38, 10)).path("a", (30, 17), (29, 12), (31, 9))
+insect_legs(g, ((20, 23, 14, 15, 7), (22, 23, 21, 14, 17), (24, 23, 27, 16, 27)), 37, 2)
+add("siege_ant", g, EANT.replace("l:chitin=2", "l:chitin=3") + "k:#17131f r:red=3 w:wood 9:chitin=1 0:#17131f ")
 
 g = G(32)
 g.poly([(18, 14), (2, 5), (0, 0), (8, 0), (20, 9)], "V").poly([(19, 13), (10, 4), (12, -1), (17, 0), (21, 9)], "v").poly([(18, 15), (1, 11), (0, 7), (6, 7), (18, 12)], "v").path("n", (18, 12), (9, 5), (2, 1)).path("n", (19, 11), (14, 4), (13, 0)).path("n", (17, 14), (8, 10), (2, 8))
@@ -3572,23 +3615,24 @@ def figure(g, cx, y, w, t, leg, body="D", arm="A", hand="H", legs_="L", foot="b"
 
 
 add("orc", """
-......kkkk......
-.....kOOOOk.....
-....OOOOOOOO....
-....OOOOOOOO....
-...eOOyoOOyoe...
-....OOOOeOOO....
-....wOdddddw....
-.AAAwwOOOOwwAAA.
-AAAA0LLLLLL0AAAA
-AAAA0OOOOOO0AAAA
-AAA.0OOOOOO0.AAA
-AAA.0bbBBbb0.AAA
-HHH..LLLLLL..HHH
-.....LL..LL.....
-.....OO..OO.....
-....bbb..bbb....
-""", ORC, hand=[16, 14])
+.......kkkk.........
+......kOOOOk........
+.....OOOOOOOO.......
+.....OOOOOOOO.......
+....eOOyoOOyoe......
+.....OOOOeOOO.......
+.AAA.wOdddddw.......
+AAAAAwwOOOOwwAAA....
+AAAAAA0LLLLLL0AAAA..
+AAAAA.0OOOOOO0AAAAA.
+AAAA..0OOOOOO0.AAAA.
+AAA...0bbBBbb0..AAA.
+HHH....LLLLLL...AAA.
+.HH....LL..LL...AAA.
+.......OO..OO..HHHHH
+......bbb..bbb.HHHHH
+...............HHHH.
+""", ORC.replace("O:orc A:orc H:orc", "O:orc+1 A:orc H:orc+1"), hand=[17, 15])
 
 add("orc_raider", """
 .....w..ii..w.......
@@ -3680,21 +3724,36 @@ g.rows(7, 3, "...FFFFFFF...\n..FFkFFFkFF..\n.FFFFFFFFFFF.").rows(10, 14, "t.t..t
 for x, y, s in ((0, 2, 0), (23, 3, 1), (23, 18, 1), (0, 19, 0)): g.rows(x, y, ["DDD..\nExE..\nDDD..\n.qq..\n..qq.", "..DDD\n..ExE\n..DDD\n..qq.\n.qq.."][s].replace("x", "D"))
 add("orc_spiritcaller", g, ORC + "t:bone ", hand=[24, 11])
 
-g = G(32)                                                   # upright, calm, in fine plate; the hair is long and white
-g.poly([(10, 13), (5, 29), (26, 29), (21, 13)], "c").poly([(9, 5), (7, 18), (10, 22), (12, 10)], "z").poly([(22, 5), (24, 18), (21, 22), (19, 10)], "z")
-figure(g, 15.5, 13, 5.4, 9, 7, body="J", arm="J", hand="H", legs_="J", foot="j", thick=2.3, gap=1.3, bow=.8, waist=.66)
-g.twin(lambda t: t.ell(8.6, 13, 3.2, 2.4, "J").path("g", (6, 14), (8, 15), (11, 14)).rect(6, 20, 4, 1, "g").rect(11, 25, 4, 1, "g"))
-g.rows(10, 4, "...OOOOOO...\n..OOOOOOOO..\n..OOOOOOOO..\n.eOkyOOykOe.\n..OOOeeOOO..\n..OOOOOOOO..\n..wOddddOw..\n...OOOOOO...").rows(10, 1, "....zzzz....\n..zzzzzzzz..\n.zzzzzzzzzz.\n.zzz....zzz.\n.zz......zz.\n.zg......gz.")
-g.poly([(13, 21), (18, 21), (18, 29), (15.5, 30.6), (13, 29)], "c").rect(11, 21, 10, 1, "g").rows(12, 14, "g......g\n.gg..gg.\n..gEEg..\n...gg...").rows(14, 24, "gg.g\n.gg.\ng.gg")
-add("high_orc", g, ORC + "J:steel ", hand=[24, 23])
+g = G(36)                                                   # chin up, chest out: it has read about good posture, and agreed
+g.tube("z", [(17, 3), (10, 4), (6.6, 10), (8, 19)], 2.4, .8)
+g.poly([(10, 14), (7, 33), (29, 33), (26, 14)], "c")
+figure(g, 18, 15.4, 7.4, 8.4, 7.4, body="J", arm="O", hand="H", legs_="J", foot="j", thick=2.5, gap=1.7, bow=1.6, waist=.56)
+g.poly([(12, 15), (24, 15), (22.6, 20), (18, 21.6), (13.4, 20)], "J").path("j", (18, 16), (18, 21)).path("j", (13, 20), (17, 22)).path("j", (23, 20), (19, 22))
+g.twin(lambda t: t.ell(9, 14.6, 3.8, 2.7, "J").path("g", (6, 16), (9, 17), (12, 16))).rect(13, 23, 10, 1, "g").rect(16, 23, 4, 8, "c").px(17, 23, "E").px(18, 23, "E")
+g.rect(16, 12, 4, 2, "d")
+g.rows(11, 1, """
+...zzzzzzzz...
+..zzzzzzzzzz..
+..zOOOOOOOOz..
+e.OOOOOOOOOO.e
+eeOkkkOOkkkOee
+.eOOyoOOoyOOe.
+..OOOOeeOOOO..
+..wOOOOOOOOw..
+..wwOddddOww..
+...wOOOOOOw...
+....OOOOOO....
+""")
+g.path("l", (4, 5), (4, 34)).path("b", (5, 5), (5, 34)).poly([(4.4, -1), (7.4, 4), (5.4, 8), (4, 8), (2, 4)], "i").rect(3, 8, 4, 1, "g").rows(3, 22, "HHHH\nHHHH\n.HH.")
+add("high_orc", g, ORC.replace("O:orc A:orc H:orc", "O:orc-1 A:orc-1 H:orc") + "J:steel ", hand=[29, 24])
 
-g = G(32)
+g = G(36, None, 2, 2)
 for x, s in ((4, 1), (27, -1)):
-    g.rect(x, 0, 1, 14, "l").poly([(x, 1), (x - 4 * s, 2), (x - 3 * s, 5), (x - 4 * s, 9), (x, 9)] if s > 0 else [(x + 1, 1), (x + 5, 2), (x + 4, 5), (x + 5, 9), (x + 1, 9)], "R")
+    g.rect(x, -1, 1, 15, "l").poly([(x, 0), (x - 5 * s, 1), (x - 3.6 * s, 4.6), (x - 5 * s, 9), (x, 9)] if s > 0 else [(x + 1, 0), (x + 6, 1), (x + 4.6, 4.6), (x + 6, 9), (x + 1, 9)], "R")
 brute(g, body="i", arm="A", hand="H", leg="L")
 g.twin(lambda t: t.ell(6, 11, 5, 3.4, "I").poly([(2, 10), (0, 3), (5, 9)], "w").poly([(5, 9), (5, 3.4), (8.6, 9)], "w").rect(1, 20, 6, 2, "i").rect(1, 21, 6, 1, "j").rect(8, 28, 6, 2, "b"))
 g.ell(15.5, 9, 7.4, 5.4, "0").rows(8, 3, ORCHEAD).rows(10, 0, "...hhhhhh...\n..hhhhhhhh..\n.hhhhhhhhhh.\nhhh......hhh").rows(12, 0, "..BB..BB").rows(9, 23, "tttttttttttttt\n.tkt.tkkt.tkt.\n.ttt.tttt.ttt.").rect(8, 21, 16, 2, "L").path("k", (15, 15), (15, 20)).dots("B", (12, 17), (19, 17), (12, 20), (19, 20))
-add("orc_warchief", g, ORC, hand=[27, 25])
+add("orc_warchief", g, ORC, hand=[29, 27])
 
 g = G(40)
 g.poly([(9, 14), (1, 26), (0, 39), (39, 39), (38, 26), (30, 14)], "R").twin(lambda t: t.path("n", (4, 24), (3, 38)).path("n", (8, 22), (8, 38)).dots(".", (2, 39), (5, 39), (6, 39), (9, 39)))
@@ -3828,19 +3887,29 @@ g = G(20); canine(g, .7, .2, .8, mane=False)
 g.poly([(9, 8), (12, 5), (15, 9), (13, 13), (10, 12)], "L").dots("D", (9, 6), (10, 5), (11, 4), (12, 4))
 add("wolf", g, BEAST)
 
-g = G(24); canine(g, .86, 0, .6)
-g.path("s", (14, 13), (17, 15)).path("s", (13, 14), (16, 16)).dots("r", (19, 6))
-add("dire_wolf", g, BEAST)
+g = G(28); canine(g, .94, 0, 2.2)                           # all neck and raised hair, and a mouth that is already open
+for x, y in ((4, 11), (7, 9.6), (10, 8.6), (13, 7), (15.4, 5)): g.poly([(x - 1.6, y + 3), (x - 2, y - 2.4), (x + 2.2, y + 2)], "d")
+g.ell(16.6, 12.6, 5, 5.4, "F").path("s", (14, 14), (17, 17)).path("s", (13, 16), (16, 19)).path("L", (18, 17), (20, 14))
+front(g, lambda t: t.ell(21, 9.4, 3.6, 3, "H").poly([(21, 7), (27.6, 7.4), (27.6, 9.4), (22, 10.4)], "H").poly([(19.6, 11), (22, 11.6), (26.6, 15), (24.6, 16), (19.6, 13.6)], "H").poly([(18, 7.4), (18, 2.6), (21, 6.4)], "D").poly([(20.4, 7), (21.4, 2.6), (23.4, 7)], "H"))
+g.poly([(22, 10.4), (27, 9.6), (25.6, 13.6), (22, 12)], "R").dots("w", (24, 10), (26, 10), (27, 10), (25, 13), (26, 14), (23, 12)).dots("r", (22, 8), (23, 8)).px(27, 7, "n")
+add("dire_wolf", g, BEAST + "R:gore=1 ")
 
 g = G(24); canine(g, .84, .4, .8, mane=False, ear=1.6)
 for x, y in ((0, 10), (1, 8), (3, 7), (0, 20), (4, 22), (9, 22), (14, 23), (19, 22), (2, 23), (7, 6)): g.px(x, y, "u")
 g.dots("E", (19, 6), (20, 6)).swap("k", "S")
 add("shadow_wolf", g, BEAST.replace(":pelt", ":shade") + "u:shade=2@0.5~ S:shade E:ember=4 y:ember=4 ", outline="#0b0814")
 
-g = G(28); canine(g, 1, 0, .6)
-g.ell(17.4, 13, 4.6, 6, "L").poly([(12, 9), (15, 4), (19, 6), (22, 13), (18, 19), (14, 17)], "L").tube("H", [(18, 11), (21, 8)], 3, 2.8).ell(21.6, 8, 3.3, 2.9, "H").poly([(22, 6.4), (27.8, 9), (27.4, 10.6), (22, 11.6)], "H").rows(22, 7, "yk").px(27, 9, "n").dots("w", (23, 11), (25, 11), (26, 11)).poly([(18.8, 6.2), (19.2, 1), (21.6, 5.8)], "D").poly([(21.6, 6.2), (22, 1), (24.4, 5.8)], "H")
-g.path("s", (24, 6), (22, 10)).path("s", (8, 12), (11, 14)).path("s", (8, 14), (11, 16)).dots("d", (14, 8), (13, 12), (16, 16), (19, 17), (15, 13), (17, 9))
-add("alpha_wolf", g, BEAST)
+g = G(32)                                                   # it sits on its rock. It has never had to stand up for this
+g.poly([(2, 31), (4, 27), (9, 26), (24, 26), (28, 28), (30, 31)], "S").path("z", (8, 29), (13, 30)).path("z", (20, 28), (25, 30)).dots("M", (6, 27), (7, 27), (25, 27))
+g.tube("T", [(8, 23), (4, 23.6), (1.6, 28)], 2, .9)
+g.ell(9.6, 20.6, 5, 5, "G").tube("F", [(10, 18), (15, 12)], 4, 4)
+g.tube("D", [(20.4, 15), (22, 25)], 1.4, .9)
+front(g, lambda t: t.tube("F", [(17, 14), (17.6, 25)], 2, 1)).ell(9.4, 21.4, 3.8, 4, "G")
+g.rect(17, 25, 3, 1, "F").rect(21, 25, 3, 1, "D").rect(7, 25, 6, 1, "G").dots("w", (20, 25), (24, 25), (12, 25), (13, 25))
+g.poly([(12, 8), (21, 9), (22.6, 13), (21, 17.6), (19, 21), (17, 17.6), (14.6, 18), (13.6, 14.4), (11, 14)], "4").path("5", (14, 10), (15, 15)).path("5", (18, 12), (18, 17)).path("5", (21, 12), (20, 16))
+front(g, lambda t: t.ell(17.6, 7, 3.8, 3.2, "H").poly([(19, 5), (25.6, 7.4), (25.4, 9.4), (19, 10)], "H").poly([(14, 6), (13.4, -.6), (17.4, 4)], "D").poly([(17.4, 5), (19, -.6), (20.8, 4.6)], "H"))
+g.dots(".", (13, 0), (13, 1), (14, 1), (14, 2), (12, 0)).rows(19, 6, "yk").px(25, 7, "n").path("4", (19, 9), (24, 9)).path("s", (20, 4), (18, 8))
+add("alpha_wolf", g, BEAST + "S:stone z:stone=1 M:green=2 4:#dcd4c8 5:#a8a0a0 ")
 
 g = G(28); canine(g, 1, 0, 1)
 g.swap("T", ".")
@@ -3929,10 +3998,13 @@ g.path("W", (0, 0), (11, 11), (23, 0)).path("W", (0, 12), (23, 12)).path("W", (1
 spider_legs(g, 11.5, 11, 9.4)
 g.ell(11.5, 14.6, 4.6, 5, "A").ell(11.5, 7.6, 2.4, 2.2, "H").dots("r", (10, 7), (13, 7), (11, 6), (12, 6)).path("M", (9, 12), (11, 14), (12, 14), (14, 12)).path("M", (9, 16), (11, 17), (12, 17), (14, 16)).dots("M", (11, 20), (12, 21), (11, 22))
 add("web_weaver", g, SPI)
-g = G(28)
-spider_legs(g, 13.5, 13, 13, c="U", joint="M")
-g.ell(13.5, 18, 5.6, 6.4, "U").ell(13.5, 18, 4.4, 5, "a").ell(13.5, 10, 3.6, 3.4, "H").dots("E", (11, 9), (12, 8), (15, 8), (16, 9), (12, 10), (15, 10)).path("J", (9, 14), (11, 12)).path("J", (18, 14), (16, 12)).dots("J", (13, 16), (14, 18), (12, 20), (15, 21), (8, 18), (19, 19), (13, 24)).dots("w", (12, 13), (15, 13))
-add("veil_spider", g, SPI + "a:shade=2@0.6~ U:shade=4@0.75~ J:shade=4 E:ember=4 ")
+g = G(32)                                                   # the veil is the last thing one sees, because it is what one is in
+spider_legs(g, 15.5, 14, 14, c="A", joint="J", thick=1)
+g.ell(15.5, 18, 5.4, 6, "A").ell(15.5, 9.6, 4, 3.6, "H")
+front(g, lambda t: t.twin(lambda u: u.poly([(15.6, 9.6), (11.4, 11), (8.6, 15), (6.4, 21), (3.6, 27), (6.6, 26.4), (8, 30), (10.6, 27), (12.4, 31), (15.6, 28)], "U")))
+g.twin(lambda t: t.path("u", (12, 14), (10, 20), (8, 26)).path("u", (14, 13), (13, 21), (12, 28))).path("u", (15, 13), (15, 26))
+g.poly([(12, 10.6), (19, 10.6), (20.6, 13), (10.4, 13)], "4").dots("E", (12, 9), (14, 8), (17, 8), (19, 9), (14, 10), (17, 10)).dots("w", (14, 12), (17, 12))
+add("veil_spider", g, SPI.replace("W:white=3@0.8~", "W:white=4") + "U:white-1 u:white=1 J:shade=4 E:ember=4 4:white=3 0:#17131f ")
 g = G(28)
 spider_legs(g, 13.5, 13, 13.6, thick=2)
 g.ell(13.5, 18, 8, 8, "A").ell(13.5, 8.4, 3.8, 3.4, "H").dots("r", (11, 7), (12, 6), (15, 6), (16, 7), (12, 8), (15, 8), (13, 5), (14, 5)).dots("w", (12, 11), (12, 12), (15, 11), (15, 12))
@@ -3953,19 +4025,6 @@ add("arachne", g, SPI + "S:snow_skin s:snow_skin=1 h:pale_hair W:white=4 i:dark+
 SECTION[0] = "demons"
 DEM = ("S:demon A:demon H:demon D:demon-1 d:demon=1 s:demon=0 W:demon=1 b:demon=3 0:#1d1a24 k:#17131f h:bone=3 j:bone=2 t:bone=4 y:#ffe060 r:#ff5038 R:red n:red=1 V:purple-1 v:purple=1 P:purple "
        "K:dark i:dark+1 g:gold G:gold=1 E:ember=4 e:ember=3 q:ember=3@0.4~ o:flame=4~ O:flame=3~ f:flame=2~ F:flame=2@0.5~ x:#ffffff L:leather l:leather=1 z:pale_hair m:gore=1 c:hair-1 ")
-
-
-def front(g, f):
-    """Draws something in front of what is there, with a dark line around it."""
-    t = G(g.w, g.h)
-    f(t)
-    for y in range(g.h):
-        for x in range(g.w):
-            if t.a[y][x] == "." and g.a[y][x] != "." and any(0 <= x + a < g.w and 0 <= y + b < g.h and t.a[y + b][x + a] != "." for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))): g.a[y][x] = "0"
-    for y in range(g.h):
-        for x in range(g.w):
-            if t.a[y][x] != ".": g.a[y][x] = t.a[y][x]
-    return g
 
 
 def bat_wings(g, root, wrist, tips, c="W", bone="b", claw="h"):
@@ -3996,20 +4055,16 @@ SSyoSSyoSS
 g.path("A", (11, 12), (13, 13), (14, 11), (14, 10)).dots("h", (13, 9), (15, 9), (14, 9))
 add("imp", g, DEM.replace("y:#ffe060", "y:#ffe060 o:#17131f"), hand=[12, 10])
 
-g = G(24)
-bat_wings(g, (8, 10), (3.4, 3), [(0, 6), (0, 12), (3, 16), (7, 17)])
-front(g, lambda t: figure(t, 11.5, 10, 4, 6, 5, body="S", legs_="S", foot="s", thick=1.8, gap=1, bow=1.2))
-g.rows(6, 2, """
-h..........h
-hh........hh
-.hhSSSSSShh.
-..SSSSSSSS..
-..SkySSykS..
-..SSSSSSSS..
-...SktktS...
-....SSSS....
-""").rect(8, 16, 8, 2, "L").dots("g", (11, 16), (12, 16)).path("d", (9, 11), (11, 13), (12, 13), (14, 11)).path("A", (15, 17), (19, 19), (21, 17), (21, 14)).dots("h", (20, 13), (22, 13), (21, 12))
-add("fiend", g, DEM, hand=[18, 17])
+g = G(28)                                                   # it learned manners from a wolf: a small bow, one hand on the heart
+bat_wings(g, (11, 14), (5, 4), ((-1, 9), (0, 16), (3.4, 21), (8, 20)), "W", "d")
+g.twin(lambda t: t.tube("S", [(11.6, 20), (10.6, 25)], 1.9, 1.3).rect(8, 25, 4, 2, "s").dots("t", (8, 26), (10, 26)))
+g.path("S", (19, 22), (23, 24), (25, 21)).path("S", (19, 23), (23, 25), (26, 21)).dots("h", (25, 19), (24, 20), (26, 20))
+g.poly([(9, 12.4), (18, 12.4), (17.4, 17), (17, 21.4), (10, 21.4), (9.6, 17)], "S").path("d", (11, 15), (13, 16), (14, 16), (16, 15)).rect(10, 20, 8, 2, "L").dots("g", (13, 20), (14, 20))
+g.tube("S", [(9.4, 13.4), (6.6, 16.6), (8.8, 19.6)], 1.7, 1.3).dots("t", (9, 21), (11, 20), (10, 21))        # a fist on the hip
+front(g, lambda t: t.tube("S", [(18, 13.4), (20.6, 16.4), (15.6, 17)], 1.7, 1.3).dots("t", (13, 16), (13, 17), (13, 18)))
+front(g, lambda t: t.ell(13.5, 7.4, 4, 3.8, "S").rect(12, 10, 4, 2, "S"))
+g.twin(lambda t: t.path("h", (10, 5), (8, 3), (8, 0)).path("h", (10, 4), (9, 2)).poly([(9.6, 6), (6.6, 5), (9.4, 8.6)], "S")).dots("y", (12, 8), (15, 8)).path("s", (10, 6), (12, 7)).path("s", (17, 6), (15, 7)).path("k", (12, 10), (15, 10)).dots("t", (12, 10), (15, 10))
+add("fiend", g, DEM.replace("S:demon ", "S:demon+1 ").replace("W:demon=1", "W:demon=1"), hand=[10, 21])
 
 # A lady of the night court: closed dark robe, small horns, folded wings.
 g = G(24)
@@ -4045,7 +4100,8 @@ g.tube("K", [(6.4, 15), (5, 20), (6.4, 25)], 2.1, .9).tube("K", [(17, 16), (16.4
 for x, y, h in ((18, 2, 4), (16, 5, 5), (14.4, 8, 4), (12.6, 9.6, 3)): g.poly([(x - 2.6, y - h * .4), (x - 1, y + 4), (x + 2.4, y + 3)], "f").poly([(x - 1.4, y), (x, y + 3.4), (x + 1.6, y + 2.6)], "O")
 g.dots("r", (23, 5), (24, 5)).dots("o", (27, 10), (26, 12), (27, 13)).dots("F", (27, 15), (25, 14)).path("f", (10, 12), (13, 14), (15, 12)).path("f", (7, 14), (8, 16))
 for x in (4, 8, 15, 19): g.rect(x, 25, 4, 1, "s").dots("f", (x, 24), (x + 3, 24)).dots("F", (x - 1, 23), (x + 4, 23))
-add("nightmare", g, DEM.replace("s:demon=0", "s:dark=0"))
+g.path("f", (5, 21), (6, 23)).path("f", (16, 21), (17, 23)).path("O", (5, 22), (6, 24)).path("O", (16, 22), (16, 24)).path("f", (9, 22), (10, 24)).path("f", (20, 22), (20, 24))
+add("nightmare", g, DEM.replace("s:demon=0", "s:dark=0").replace("K:dark ", "K:dark+1 "))
 
 g = G(32)
 bat_wings(g, (12, 13), (5, 4), [(0, 7), (0, 14), (3, 19), (8, 21)])
@@ -4152,21 +4208,22 @@ g.rows(10, 0, "..GG.G..\nGG....G.\n...GG...").dots("K", (3, 24), (24, 21), (1, 2
 add("fallen_angel", g, ANG.replace("H:hair d:hair=1", "H:pale_hair d:pale_hair=1"), hand=[20, 19])
 
 # Wheels within wheels, set with eyes, carried by wings.
-g = G(32)
-feathers(g, (12, 14), (7, 6), [(4, 0), (1, 3), (0, 9), (0, 15), (2, 20)]); feathers(g, (12, 19), (7, 22), [(1, 22), (2, 27), (6, 31), (10, 31)], reach=.9)
-def wheel(rx, ry, tilt, c, c2, n):
-    at = lambda a: (15.5 + rx * math.cos(a) * math.cos(tilt) - ry * math.sin(a) * math.sin(tilt), 16 + rx * math.cos(a) * math.sin(tilt) + ry * math.sin(a) * math.cos(tilt))
-    for r, ch in ((1.8, "0"), (.9, c)):
-        for i in range(140): g.ell(*at(i / 140 * math.tau), r, r, ch)
-    for i in range(n):
-        x, y = at(i / n * math.tau + .3)
-        g.dots("x", (round(x), round(y)), (round(x) + 1, round(y))).px(round(x), round(y), c2)
-
-
-wheel(10.6, 4, .75, "G", "b", 4); wheel(10.6, 4, -.75, "y", "b", 4); wheel(11.4, 11.4, 0, "g", "b", 8)
-g.ell(15.5, 16, 5.8, 4.8, "0")
-g.ell(15.5, 16, 5, 4, "Q").ell(15.5, 16, 3, 3, "e").ell(15.5, 16, 1.5, 1.8, "k").dots("x", (14, 14), (15, 14)).path("g", (11, 14), (15, 12), (16, 12), (20, 14)).path("g", (11, 18), (15, 20), (16, 20), (20, 18))
-for x, y in ((15, 0), (4, 13), (27, 13), (15, 30)): g.dots("L", (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))
+g = G(40)                                                   # one ring stands, one lies across it, and in the middle there is only looking
+c_ = 19.5
+g.twin(lambda t: t.poly([(12, 12), (0, 11), (-1, 6.6), (6, 7)], "V").poly([(11, 13), (3, 8), (-.4, 1), (7, 3), (13, 8)], "Q").poly([(12, 9), (7, 4), (8, -1), (12, 1), (15, 6)], "W")
+       .poly([(18, 30), (10, 34), (10, 38), (16, 37)], "V").poly([(17, 30), (14, 36), (16, 40), (18.6, 38)], "W")).poly([(16.6, 30), (17.6, 37), (19.5, 40), (21.4, 37), (22.4, 30)], "Q")
+def hoop(rx, ry, tilt, wide, chars):
+    """A ring seen at an angle, dark on both sides, so that it lies in front of what is behind it."""
+    pts = [(c_ + rx * math.cos(a) * math.cos(tilt) - ry * math.sin(a) * math.sin(tilt), 18.6 + rx * math.cos(a) * math.sin(tilt) + ry * math.sin(a) * math.cos(tilt), a) for a in (i / 180 * math.tau for i in range(180))]
+    for x, y, a in pts: g.ell(x, y, wide + 1, wide + 1, "0")
+    for x, y, a in pts: g.ell(x, y, wide, wide, chars[0] if math.sin(a - .7) < 0 else chars[1])
+hoop(13, 13, 0, 1.1, "yg")
+hoop(17.4, 7.4, -.3, .8, "yG")
+for i in range(8):
+    a = (i + .5) / 8 * math.tau
+    x, y = round(c_ + 13 * math.cos(a)), round(18.6 + 13 * math.sin(a))
+    front(g, lambda t: t.rect(x - (x < c_), y - 1, 2, 2, "x")).px(x - (x < c_) + (x < c_), y, "k")
+g.poly([(13.6, 18.6), (17, 14.8), (22, 14.8), (25.4, 18.6), (22, 22.4), (17, 22.4)], "x").ell(c_, 18.6, 2.9, 2.9, "e").ell(c_, 18.6, 1.4, 1.9, "k").px(18, 17, "x")
 add("throne_angel", g, ANG)
 
 g = G(40)
@@ -4185,101 +4242,194 @@ SECTION[0] = "spirits"
 SPR = "0:element=0 S:element T:element-1 L:element=3 E:element=4 D:element=1 d:element=0 q:element=3@0.4~ Q:element=3@0.2~ x:#ffffff X:#ffffff@0.7~ k:#17131f g:gold W:element=3@0.7~ "
 
 
-def wind(g, cx, y0, y1, r0, r1, c="S", dark="T", turns=2.2, phase=0.0):
-    """A body of flowing matter: discs that grow or shrink along a wave, with bands."""
-    for y in range(y0, y1 + 1):
-        k = (y - y0) / max(1, y1 - y0)
-        r = r0 + (r1 - r0) * k
-        x = cx + math.sin(k * turns * math.pi + phase) * 1.6
-        for i in range(round(x - r), round(x + r) + 1): g.px(i, y, dark if (y * 2 + i) % 7 < 2 else c)
-    return g
-
-
 g = G(16)
 g.ell(7.5, 7, 6.6, 6.6, "Q").ell(7.5, 7.4, 4.4, 4.4, "S").poly([(4.4, 6), (6, 1), (8, 3), (10, .4), (11, 6)], "S").ell(7.5, 8, 2.6, 2.6, "E").ell(7.5, 8.2, 1.3, 1.3, "x").dots("q", (6, 13), (8, 14), (7, 15), (10, 13), (2, 3), (13, 4)).dots("L", (7, 12), (8, 12))
 add("wisp", g, SPR)
-g = G(20)
-wind(g, 9.5, 12, 18, 3.6, 1, phase=.6)
-g.ell(9.5, 9.6, 5.4, 4.6, "S").tube("S", [(4.6, 9), (2, 12), (3, 15)], 1.8, 1.3).tube("S", [(14.4, 9), (17, 12), (16, 15)], 1.8, 1.3).poly([(6, 5), (7, 0), (9.5, 3), (12, 0), (13, 5)], "S").ell(9.5, 5.4, 3.4, 3, "S").rows(7, 5, "xx.xx\nE...E").ell(9.5, 10, 2, 2, "E").px(9, 10, "x").px(10, 10, "x").dots("q", (1, 5), (17, 4), (4, 18), (15, 18))
-add("elemental", g, SPR)
-g = G(28)
-g.ell(13.5, 14, 13.4, 13.4, "Q"); wind(g, 13.5, 18, 26, 5.4, 2, phase=.4)
-g.tube("T", [(6.6, 11), (2.6, 14), (3, 20)], 2.8, 2.2).tube("T", [(20.4, 11), (24.4, 14), (24, 20)], 2.8, 2.2)
-front(g, lambda t: t.ell(13.5, 13.4, 7, 6.4, "S"))
-g.ell(3, 21.4, 2.6, 2.3, "T").ell(24, 21.4, 2.6, 2.3, "T").poly([(8, 7), (7, 0), (11, 4), (13.5, -1), (16, 4), (20, 0), (19, 7)], "T")
-front(g, lambda t: t.ell(13.5, 7, 4.6, 3.8, "S"))
-g.rows(10, 6, "xx....xx\n.xx..xx.").ell(13.5, 14, 3.2, 3.2, "L").ell(13.5, 14, 2, 2, "x").path("E", (7, 12), (9, 15), (8, 18)).path("E", (20, 12), (18, 15), (19, 18)).dots("E", (1, 8), (25, 7), (5, 25), (22, 25))
-add("greater_elemental", g, SPR)
-g = G(32)
-g.ell(15.5, 15, 15.4, 14.6, "Q"); wind(g, 15.5, 20, 31, 6.4, 2.4, phase=.2)
-g.poly([(9, 11), (3, 26), (9, 24), (12, 29), (15.5, 25), (19, 29), (22, 24), (28, 26), (22, 11)], "D")
-front(g, lambda t: t.poly([(11, 11), (9, 23), (15.5, 26), (22, 23), (20, 11)], "S"))
-g.tube("S", [(9, 12), (4, 15), (3, 9)], 2.4, 1.9).tube("S", [(22, 12), (27, 15), (28, 9)], 2.4, 1.9).twin(lambda t: t.ell(8.6, 11.6, 3.4, 2.3, "L").poly([(6, 11), (4, 5), (9, 9)], "L"))
-for x in (3, 28): g.ell(x, 5.4, 2.6, 2.8, "L").ell(x, 5.4, 1.3, 1.5, "x")
-front(g, lambda t: t.ell(15.5, 7, 4.2, 4.4, "S"))
-g.poly([(11, 6), (10, 0), (13, 3), (15.5, -1), (18, 3), (21, 0), (20, 6)], "L").rows(12, 7, "xxx..xxx").path("E", (12, 13), (15, 16), (16, 16), (19, 13)).ell(15.5, 18, 2, 2.4, "E").ell(15.5, 18, 1, 1.4, "x")
-add("spirit_lord", g, SPR)
-g = G(40)
-for r_, c in ((19.6, "Q"), (16, "Q")): g.ell(19.5, 18, r_, r_ * .96, c)
-for i in range(8):
-    a = i / 8 * math.tau + .2
-    x, y = 19.5 + 17.8 * math.cos(a), 18 + 16.6 * math.sin(a)
-    g.ell(x, y, 1.9, 1.9, "L").ell(x, y, .9, .9, "x")
-wind(g, 19.5, 26, 39, 8, 3, phase=.2)
-g.poly([(12, 14), (5, 28), (3, 37), (10, 33), (13, 39), (19.5, 33), (26, 39), (29, 33), (36, 37), (34, 28), (27, 14)], "D")
-front(g, lambda t: t.poly([(14, 14), (11, 29), (19.5, 34), (28, 29), (25, 14)], "S"))
-g.poly([(17.4, 20), (16, 31), (19.5, 33), (23, 31), (21.6, 20)], "L")
-g.twin(lambda t: t.tube("T", [(12.6, 16), (7, 20), (6, 26)], 2.6, 2.1).ell(6, 27, 2.2, 2, "L").ell(11.4, 14.4, 4.4, 2.8, "L").poly([(8, 14), (4, 6), (12, 11)], "L").poly([(12, 12), (11, 6), (15, 11)], "L"))
-front(g, lambda t: t.ell(19.5, 9.4, 4.8, 5, "S"))
-g.poly([(14, 8), (12, 0), (15.6, 3.4), (17, -1), (19.5, 3), (22, -1), (23.4, 3.4), (27, 0), (25, 8), (19.5, 6)], "L").rows(16, 9, "xxx..xxx").dots("E", (19, 12), (20, 12)).path("E", (15, 16), (19, 20), (20, 20), (24, 16)).ell(19.5, 22, 2.4, 2.8, "E").ell(19.5, 22, 1.3, 1.7, "x")
-add("spirit_monarch", g, SPR)
 
-# ---- elementals: made of matter that floats together. Spirits: something with a face that is not quite there.
 g = G(16)
 g.ell(7.5, 8, 6.4, 6.2, "Q").poly([(7, 2), (11, 5), (10, 9), (5, 9), (4, 5)], "S").poly([(7, 2), (11, 5), (7.6, 6)], "L").rows(5, 6, "x..x").poly([(2, 9), (5, 11), (3, 13), (1, 11)], "T").poly([(12, 9), (14, 11), (12, 13), (10, 11)], "T").poly([(7, 11), (9, 12), (8, 15), (6, 13)], "T").dots("E", (3, 4), (13, 5), (9, 14))
 add("elemental_mote", g, SPR)
-g = G(32)
-g.ell(15.5, 16, 15.4, 15, "Q")
-for x, y, r_ in ((3.4, 10, 2.6), (27.6, 10, 2.6), (2.4, 20, 2.2), (28.6, 20, 2.2)): g.ell(x, y, r_, r_ * .9, "T").px(x - 1, y - 1, "L")
-g.poly([(9, 22), (22, 22), (24, 30), (18, 28), (15.5, 31), (13, 28), (7, 30)], "D")
-front(g, lambda t: t.poly([(7, 11), (24, 11), (22, 22), (18, 25), (13, 25), (9, 22)], "S"))
-g.poly([(3, 9), (12, 9), (10, 15), (5, 15)], "T").poly([(28, 9), (19, 9), (21, 15), (26, 15)], "T").poly([(3, 9), (12, 9), (8, 11)], "L").poly([(28, 9), (19, 9), (23, 11)], "L")
-g.tube("T", [(6, 15), (5, 20), (8, 23)], 2.2, 2.4).tube("T", [(25, 15), (26, 20), (23, 23)], 2.2, 2.4)
-front(g, lambda t: t.ell(15.5, 7, 4.4, 4, "S"))
-g.poly([(11, 5), (10, 0), (13, 2.6), (15.5, -1), (18, 2.6), (21, 0), (20, 5)], "g").rows(13, 6, "xx.xx").rows(13, 9, "ddddd").poly([(15.5, 13), (19, 17), (15.5, 21), (12, 17)], "E").poly([(15.5, 15), (17, 17), (15.5, 19), (14, 17)], "x").path("L", (10, 13), (12, 17), (11, 21)).path("L", (21, 13), (19, 17), (20, 21))
-add("elemental_prince", g, SPR)
-g = G(40)
-g.ell(19.5, 19, 19.6, 19, "Q")
-# The gate it came through stands open behind it.
-for i in range(40):
-    a = i / 40 * math.tau
-    x, y = 19.5 + 17.4 * math.cos(a), 17.5 + 16.4 * math.sin(a)
-    g.ell(x, y, 1.5, 1.5, "T" if i % 5 else "L")
-for i in range(6):
-    a = i / 6 * math.tau + .5
-    g.ell(19.5 + 17.4 * math.cos(a), 17.5 + 16.4 * math.sin(a), 1, 1, "x")
-g.poly([(12, 27), (27, 27), (31, 39), (24, 36), (19.5, 39), (15, 36), (8, 39)], "D")
-front(g, lambda t: t.poly([(10, 14), (29, 14), (27, 26), (22, 31), (17, 31), (12, 26)], "S"))
-g.twin(lambda t: t.poly([(5, 11), (15, 11), (13, 18), (7, 19)], "T").poly([(5, 11), (15, 11), (10, 13.4)], "L").tube("T", [(8, 19), (6, 25), (9, 30)], 2.8, 3.2).ell(9, 31, 3, 2.6, "S").px(8, 30, "L").poly([(6, 11), (4, 5), (9, 10)], "L"))
-front(g, lambda t: t.ell(19.5, 9.6, 5.2, 4.8, "S"))
-g.poly([(14, 7), (12, -1), (16, 3), (19.5, -2), (23, 3), (27, -1), (25, 7)], "g").rows(16, 9, "xxx.xxx\n.x...x.").rows(16, 12, "ddddddd").poly([(19.5, 16), (24, 21.5), (19.5, 27), (15, 21.5)], "E").poly([(19.5, 18.6), (22, 21.5), (19.5, 24.4), (17, 21.5)], "x").path("L", (13, 17), (15, 22), (14, 27)).path("L", (26, 17), (24, 22), (25, 27))
-add("elemental_sovereign", g, SPR)
-g = G(20)
-g.ell(9.5, 10, 8.4, 9, "Q").poly([(5, 8), (3, 16), (6, 15), (7, 19), (9.5, 16), (12, 19), (13, 15), (16, 16), (14, 8)], "D")
-front(g, lambda t: t.poly([(6, 8), (5.4, 14), (9.5, 16), (13.6, 14), (13, 8)], "S").ell(9.5, 6, 4.6, 4.4, "S"))
-g.ell(9.5, 6.6, 3, 2.8, "w").rows(8, 6, "k..k") if False else g.ell(9.5, 6.6, 3, 2.8, "x").dots("D", (8, 6), (8, 7), (11, 6), (11, 7)).dots("L", (7, 3), (9, 2), (11, 3)).tube("S", [(5.6, 10), (3.6, 13)], 1.4, 1).tube("S", [(13.4, 10), (15.4, 13)], 1.4, 1).ell(9.5, 12, 1.3, 1.5, "E").px(9, 12, "x")
-add("spirit", g, SPR)
-g = G(28)
-g.ell(13.5, 14, 13.2, 13.6, "Q")
-for i in range(12):
-    a = i / 12 * math.tau
-    g.ell(13.5 + 8.4 * math.cos(a), 7.4 + 7.4 * math.sin(a), .8, .8, "L")
-g.poly([(8, 11), (3, 24), (8, 22), (10, 27), (13.5, 23), (17, 27), (19, 22), (24, 24), (19, 11)], "D")
-front(g, lambda t: t.poly([(9, 11), (7, 21), (13.5, 24), (20, 21), (18, 11)], "S"))
-g.twin(lambda t: t.poly([(9, 11), (3, 15), (1, 21), (6, 20), (9, 17)], "T").path("L", (8, 12), (3, 16)))
-front(g, lambda t: t.ell(13.5, 7.4, 5, 5, "S"))
-g.ell(13.5, 8, 3.4, 3.4, "x").dots("D", (12, 7), (12, 8), (15, 7), (15, 8)).path("L", (11, 3), (13, 2), (16, 3)).path("E", (10, 13), (13, 16), (14, 16), (17, 13)).ell(13.5, 18, 1.7, 2, "E").ell(13.5, 18, .8, 1, "x")
-add("high_spirit", g, SPR)
+# ---- elementals: every plane sends its own matter. Pictures named <species>_<mana> are used for creatures shaped by that
+# mana, see scripts/CreatureArt.cs. The ones without an ending are for the book, and for light, dark and whatever else may come.
+PLANE = SPR + "1:flame=0 2:flame=1 3:flame=2 4:flame=3 5:flame=4 b:blue B:blue=1 c:blue=3 C:blue=4 f:white=4 F:ice=3 h:blue=0 s:earth+1 t:stone r:stone=1 R:earth=1 m:green=2 M:green=3 y:#ffd070 Z:#ffd070~ 6:element=2 Y:#e8862c~ v:#e4fff2 V:#b4e8d0 u:#86c4b0 U:#5c948c j:#d8fff0@0.4~ z:#fff0a0 n:#17131f "
+
+
+def orbit(g, cx, cy, rx, ry, n, piece, turn=0.0):
+    """Small pieces that circle something. piece(x, y, i) draws one."""
+    for i in range(n):
+        a = (i / n + turn) * math.tau
+        piece(cx + rx * math.cos(a), cy + ry * math.sin(a), i)
+
+
+def fire_body(g, k, tier):
+    c, low = (g.w - 1) / 2, g.h - 1 - 18.6 * k
+    X, Y_ = lambda x: c + (x - 9.5) * k, lambda y: low + y * k
+    def flame(s, ch, peaks, by=18.6):
+        """A flame with several tongues, s times as large as the largest."""
+        pts = [(X(9.5 - 3.4 * s), Y_(by)), (X(9.5 - 6.6 * s), Y_(by - 3.6 * s)), (X(9.5 - 6.2 * s), Y_(by - 7 * s))]
+        for i, (px, py) in enumerate(peaks):
+            pts.append((X(9.5 + px * s), Y_(by - py * s)))
+            if i + 1 < len(peaks): pts.append((X(9.5 + (px + peaks[i + 1][0]) / 2 * s), Y_(by - min(py, peaks[i + 1][1]) * s + 3.4 * s)))
+        pts += [(X(9.5 + 6.2 * s), Y_(by - 7 * s)), (X(9.5 + 6.6 * s), Y_(by - 3.6 * s)), (X(9.5 + 3.4 * s), Y_(by))]
+        g.poly(pts, ch)
+    peaks = {1: ((-5.4, 12), (-1, 17.6), (4.4, 13.4)), 2: ((-5.2, 12), (-1.6, 18), (2, 15), (5.4, 11)), 3: ((-5.6, 11.6), (-2.6, 15), (.4, 18), (3, 14.4), (5.8, 12)), 4: ((-6, 11), (-3, 15), (0, 17.6), (3, 15), (6, 11))}[tier]
+    if tier > 1:                                            # arms that are only flames as well
+        for s in (-1, 1): g.tube("2", [(X(9.5 + s * 5), Y_(12.4)), (X(9.5 + s * 8), Y_(11.6)), (X(9.5 + s * (8.6 if tier < 4 else 9)), Y_(6.4))], 1.7 * k, .3 * k).tube("3", [(X(9.5 + s * 5), Y_(12.4)), (X(9.5 + s * 7.8), Y_(11.6)), (X(9.5 + s * 8.4), Y_(8))], .9 * k, .3 * k)
+    flame(1, "2", peaks); flame(.8, "3", peaks); flame(.56, "4", peaks, 17.4); flame(.3, "5", peaks, 16.2)
+    e = max(1, round(k))
+    for s in (-1, 1):
+        x, y = round(X(9.5 + s * 2.3) - e / 2), round(Y_(11.6))
+        g.rect(x, y, e, e + 1, "n").px(x + (e if s < 0 else -1), y + 1, "n")
+    return X, Y_
+
+
+def water_body(g, k, tier):
+    c, low = (g.w - 1) / 2, g.h - 1 - 18.6 * k
+    X, Y_ = lambda x: c + (x - 9.5) * k, lambda y: low + y * k
+    P = lambda *ps: [(X(x), Y_(y)) for x, y in ps]
+    g.ell(X(9.5), Y_(17.6), 8.6 * k, 1.7 * k, "B").ell(X(9.5), Y_(17.3), 7.4 * k, 1.1 * k, "b")
+    if tier > 1: g.poly(P((.6, 17), (0, 11), (2, 8.4), (4.6, 9), (3.4, 10.6), (3.6, 13), (6, 17)), "B").path("f", *[(round(x), round(y)) for x, y in P((.4, 10.4), (2, 8.6), (4.4, 9))])
+    g.poly(P((3, 18), (2.4, 12), (3.4, 6.4), (6.6, 2.4), (11, 1), (15, 2.4), (17.4, 6), (16.6, 9.6), (15, 10.6), (14.4, 8), (12.4, 7.4), (11, 9), (11.4, 12.4), (13.6, 15.6), (17, 18)), "b")
+    g.poly(P((8.6, 17.6), (7.4, 12), (8, 7.4), (10.6, 5.4), (13, 5.8), (11.4, 7.4), (10.6, 9.4), (11, 12.6), (13, 15.6), (15.4, 17.6)), "B")
+    for a, b in (((4.4, 16.6), (4, 11.4)), ((6.2, 17), (5.6, 11.6))): g.path("c", *[(round(x), round(y)) for x, y in P(a, b, (b[0] + 1.4, b[1] - 4), (b[0] + 4, b[1] - 7 + (a[0] > 5)))])
+    foam = P((6, 2.6), (8.6, 1.2), (11.4, .7), (14.4, 1.8), (16.8, 4.4), (17.6, 7.2), (16.8, 9.8), (15.2, 10.8))
+    for i, (x, y) in enumerate(foam): g.ell(x, y, (.8 if i in (0, 7) else 1.15) * k, (.7 if i in (0, 7) else 1) * k, "f")
+    e = max(1, round(k))
+    for x in (10.4, 13.6): g.rect(round(X(x) - e / 2), round(Y_(4.2)), e, e + 1, "n")
+    g.dots("f", *[(round(x), round(y)) for x, y in P((17.6, 12.4), (15.6, 13), (2.6, 17.6), (7, 18.2), (13, 18.2), (17.4, 17.2))])
+    if tier > 1: g.dots("F", *[(round(x), round(y)) for x, y in P((18.6, 10.4), (1, 6), (18.4, 14.6), (3, 4))])
+    return X, Y_
+
+
+def rock(g, x, y, rx, ry, c, turn=0.0, moss=None, n=7):
+    """A boulder with corners."""
+    p = [(x + rx * math.cos(turn + i / n * math.tau) * (1 if i % 2 else .88), y + ry * math.sin(turn + i / n * math.tau) * (1 if i % 3 else .9)) for i in range(n)]
+    g.poly(p, c)
+    if moss: g.ell(x - .1 * rx, y - ry * .72, rx * .62, max(.8, ry * .3), moss, only=c)
+    return g
+
+
+def earth_body(g, k, tier):
+    c, low = (g.w - 1) / 2, g.h - 1 - 18.6 * k
+    X, Y_ = lambda x: c + (x - 9.5) * k, lambda y: low + y * k
+    def joint(*ps):                                         # only a few sparks between the stones: nothing else holds them together
+        for (x0, y0), (x1, y1) in zip(ps, ps[1:]):
+            n = max(2, round(math.hypot(x1 - x0, y1 - y0) * k / 1.7))
+            for i in range(n): g.px(round(X(x0 + (x1 - x0) * i / n)), round(Y_(y0 + (y1 - y0) * i / n)), "YZ"[i % 2])
+    joint((9.5, 5), (9.5, 14))
+    for q in (-1, 1): joint((9.5 + q * 3, 8), (9.5 + q * 6.6, 7.4), (9.5 + q * 7.2, 12)); joint((9.5 + q * 1.6, 12), (9.5 + q * 2.8, 16))
+    rock(g, X(9.6), Y_(9.8), 4.5 * k, 3.5 * k, "s", .3)
+    rock(g, X(9.4), Y_(3), 2.9 * k, 2.4 * k, "t", .5, "m")
+    for q, dy, r in ((-1, 0, 2.6), (1, -1, 3)):
+        rock(g, X(9.5 + q * 7), Y_(7 + dy), r * k, 2.4 * k, "t", .4 + q, "m")
+        rock(g, X(9.5 + q * 7.4), Y_(13.4 + dy * .6), (r + .1) * k, 3 * k, "s", .9 + q)
+        rock(g, X(9.5 + q * 3.1), Y_(17), 2.5 * k, 1.8 * k, "t", q * 1.0)
+    e = max(1, round(k))
+    for x in (8.4, 10.8): g.rect(round(X(x) - e / 2), round(Y_(3)), e, e, "y")
+    if tier > 1: g.path("y", *[(round(X(x)), round(Y_(y))) for x, y in ((8, 9), (9.4, 10.4), (9, 11.8))]).path("y", (round(X(9.4)), round(Y_(10.4))), (round(X(11.2)), round(Y_(9.6))))
+    return X, Y_
+
+
+def wind_body(g, k, tier):
+    c, low = (g.w - 1) / 2, g.h - 1 - 18.6 * k
+    X, Y_ = lambda x: c + (x - 9.5) * k, lambda y: low + y * k
+    n = 4 + (tier > 1)
+    for i in reversed(range(n)):                            # rings, wide above and narrow below; between them one sees the ground
+        u = i / (n - 1)
+        x, y, rx, ry = 9.5 + 1.5 * math.sin(u * 4.4 + .6), 2.6 + 14.6 * u, (7.8 - 5.8 * u ** .8), 1.9 - .9 * u
+        t = max(1, round(.8 * k))
+        arc(g, X(x), Y_(y), rx * k, ry * k, "U", 1, 2, t)
+        arc(g, X(x), Y_(y), rx * k, ry * k, "u", -.04, 1.04, t + (tier > 1))
+        arc(g, X(x), Y_(y), rx * k, ry * k, "V", .3, 1.0, t)
+        arc(g, X(x), Y_(y), rx * k, ry * k, "v", .52, .86, 1)
+    e = max(1, round(k))
+    for x in (8.4, 12.4): g.rect(round(X(x) - e), round(Y_(5.6)), e + 1, e + 1, "f").px(round(X(x)), round(Y_(5.6)) + e, "n")
+    g.path("m", (round(X(16.4)), round(Y_(9.4))), (round(X(17)), round(Y_(8.8)))).path("M", (round(X(2.4)), round(Y_(12))), (round(X(3)), round(Y_(12.4)))).px(round(X(14.6)), round(Y_(15.4)), "M")
+    g.path("j", (round(X(13)), round(Y_(17.6))), (round(X(17)), round(Y_(16.6)))).path("j", (round(X(.6)), round(Y_(8.6))), (round(X(2.6)), round(Y_(9.6))))
+    return X, Y_
+
+
+PLANES = {"fire": (fire_body, lambda g, x, y, i, r: g.poly([(x - r, y + r), (x - r * .6, y - r * .6), (x, y - r * 2), (x + r * .8, y - r * .2), (x + r, y + r)], "4" if i % 2 else "3")),
+          "water": (water_body, lambda g, x, y, i, r: g.ell(x, y, r * .9, r, "c").px(round(x - r * .4), round(y - r * .4), "f")),
+          "earth": (earth_body, lambda g, x, y, i, r: rock(g, x, y, r * 1.15, r, "s" if i % 2 else "t", i * .9, None, 5)),
+          "wind": (wind_body, lambda g, x, y, i, r: arc(g, x, y, r * 1.1, r * .8, "V", .2, 1.6).px(round(x), round(y), "v"))}
+RINGS = {"fire": (14, 16, 5), "water": (20, 16.6, 4.6), "earth": (6.6, 10, 4.4), "wind": (20, 14, 4)}
+
+
+def pale(g):                                                # the same flame in the colour of any other mana
+    for a, b in zip("2345", "D6LE"): g.swap(a, b)
+    return g
+
+
+for element_ in ("", "fire", "water", "earth", "wind"):
+    (body_, piece_), (y_, rx_, ry_) = PLANES[element_ or "fire"], RINGS[element_ or "fire"]
+    def plane(id, g): add(f"{id}_{element_}" if element_ else id, g if element_ else pale(g), PLANE)
+    for id_, size_, k_ in (("elemental", 20, 1), ("greater_elemental", 28, 1.4)):
+        g = G(size_); body_(g, k_, 1 + (k_ > 1))
+        plane(id_, g)
+    # The prince keeps a court: small pieces of itself that never stop going round.
+    g = G(40)
+    orbit(g, 19.5, y_, rx_, ry_, 7, lambda x, y, i: piece_(g, x, y, i, 1.8) if y < y_ else None, .11)
+    front(g, lambda t: body_(t, 1.66, 3)) if element_ != "wind" else body_(g, 1.66, 3)
+    orbit(g, 19.5, y_, rx_, ry_, 7, lambda x, y, i: front(g, lambda t: piece_(t, x, y, i, 2)) if y >= y_ else None, .11)
+    plane("elemental_prince", g)
+    # The sovereign has brought the gate along. It stands open behind it.
+    g = G(46)
+    g.ell(22.5, 19, 17.6, 17.2, "D").ell(22.5, 19, 16.2, 15.8, "d")
+    for r_ in (9, 13): arc(g, 22.5, 19, r_, r_, "D", 0, 2, 1, 3)
+    orbit(g, 22.5, 19, 19.4, 17.8, 13, lambda x, y, i: front(g, lambda t: piece_(t, x, y, i, 1.9)), .04)
+    front(g, lambda t: body_(t, 2.05, 4)) if element_ != "wind" else body_(g, 2.05, 4)
+    plane("elemental_sovereign", g)
+
+
+# ---- spirits are ideas, not weather. The white mask is their sign; the less of a body is left around it, the higher they stand.
+MASKED = SPR + "w:white=4 W:white=3 u:white=2 n:#1c1830 V:#110e1c h:element=2@0.55~ H:element=2 "
+
+
+def mask(g, cx, cy, k=1.0):
+    """An oval face with a pointed chin, two quiet eyes and the mark of its idea."""
+    g.poly([(cx - 3 * k, cy - 2.4 * k), (cx - 1.6 * k, cy - 4 * k), (cx + 1.6 * k, cy - 4 * k), (cx + 3 * k, cy - 2.4 * k), (cx + 2.8 * k, cy + 1.2 * k), (cx + .5, cy + 4 * k), (cx - .5, cy + 4 * k), (cx - 2.8 * k, cy + 1.2 * k)], "w")
+    g.swap("w", "W", lambda x, y: x > cx + 1.5 * k or y > cy + 2.4 * k)
+    e, h = max(1, round(.8 * k)), max(2, round(1.7 * k))
+    for s in (-1, 1): g.rect(round(cx + s * 1.5 * k - e / 2 + (.1 if s < 0 else -.1)), round(cy - .9 * k), e, h, "n")
+    g.path("H", (round(cx - .4), round(cy - 3.2 * k)), (round(cx + .4), round(cy - 3.2 * k))) if k < 1.3 else g.poly([(cx, cy - 3.7 * k), (cx + .8 * k, cy - 2.7 * k), (cx, cy - 1.5 * k), (cx - .8 * k, cy - 2.7 * k)], "H")
+    return g
+
+
+g = G(20)                                                   # a face, and a piece of cloth that has not heard yet that nobody wears it
+g.poly([(7, 7), (13.4, 7), (14.4, 11), (12.6, 14), (13, 17), (10.4, 15.6), (8.6, 19), (7, 15.6), (3.6, 17.6), (4.6, 13.6), (1.6, 12.6), (5, 10.6)], "S")
+g.path("L", (6, 11), (5, 14)).path("D", (9, 12), (8, 16)).path("D", (11, 12), (11, 15))
+front(g, lambda t: mask(t, 10, 6))
+add("spirit", g, MASKED)
+
+g = G(28)                                                   # an empty hood
+g.poly([(15.4, .4), (19.6, 5), (20.4, 10), (22.4, 16), (24.4, 24), (21, 22.6), (19, 27), (16, 23.6), (13, 27.4), (10.4, 23.6), (7, 26.4), (6, 22.6), (2.6, 23.6), (5, 16), (7, 10), (8, 5), (12, 2)], "S")
+g.path("T", (8, 15), (7, 21)).path("D", (11, 18), (10, 23)).path("D", (15, 18), (16, 23)).path("T", (19, 15), (20, 21)).path("L", (8, 7), (7, 12), (5, 18))
+g.ell(13.6, 9.6, 5.6, 6, "V").path("L", (9, 4), (12, 2), (15, 1))
+mask(g, 13.6, 9.8, 1.05)
+g.path("E", (9, 17), (13, 19), (14, 19), (18, 17))
+add("high_spirit", g, MASKED)
+
+g = G(38)                                                   # a narrow robe, wide sleeves without hands, and the mask above it all
+g.poly([(15.6, 15), (22.4, 15), (24, 22), (25.4, 34), (22.4, 32.4), (20.6, 36.6), (18.6, 33), (16, 36.6), (15, 32.4), (12.4, 34), (14, 22)], "S")
+g.path("D", (17, 21), (16, 31)).path("D", (21, 21), (22, 31)).rect(18, 18, 2, 15, "L")
+g.twin(lambda t: t.poly([(17, 14.6), (13.6, 14.8), (6, 19), (1.4, 28), (4.6, 27), (6, 30.6), (9, 26.6), (11.6, 28), (14.6, 20)], "T").poly([(2.6, 27.4), (5.4, 24.6), (10.6, 25.4), (11, 27.2), (9, 26.4), (6, 30), (4.8, 26.6)], "V").path("L", (14, 15), (7, 19), (3, 26)))
+g.rect(16, 14, 6, 1, "E").dots("E", (15, 15), (22, 15), (18, 20), (19, 20), (18, 24), (19, 24), (18, 28), (19, 28))
+arc(g, 18.5, 5.6, 8.4, 5.6, "h", .8, 2.2, 1)
+mask(g, 18.5, 5.4, 1.3)
+g.dots("h", (15, 12), (18, 13), (19, 12), (22, 12))
+add("spirit_lord", g, MASKED)
+
+g = G(46)                                                   # nothing is left but the idea and its face
+for y in range(46):
+    for x in range(46):
+        r_, a_ = math.hypot(x - 22.5, y - 22.5), math.atan2(y - 22.5, x - 22.5) / math.tau % 1
+        for r0, turn, parts, open_ in ((22, .08, 3, .3), (16.4, .3, 2, .26), (11.2, .02, 3, .36)):
+            u = (a_ - turn) * parts % 1
+            if r0 - 2.4 < r_ <= r0 and u > open_: g.px(x, y, "L" if r_ > r0 - 1 else "T")
+            elif r0 - 2 < r_ <= r0 - .6 and abs(u - open_ / 2) < .1 * parts / r0: g.px(x, y, "E")
+mask(g, 22.5, 22.6, 1.7)
+add("spirit_monarch", g, MASKED)
 
 # The signs of the concepts, small enough to float above a head.
 for id_, art in {
@@ -4383,6 +4533,7 @@ g = G(32)
 P_ = tree_giant(g, 1.14, .1, 1, ((13.5, 5, 12.6, 6), (4, 9, 5.4, 5), (23, 9, 5.4, 5)))
 g.rows(10, 14, "kkkkBBBBkkkk\nkyyyBBBByyyk\n.kkkBBBBkkk.\n...BBbbBB...\n.VVVVVVVVVV.\n.VVVVkkVVVV.\n..VVVVVVVV..\n...VVVVVV...\n....VvVV....\n.....VV.....").twin(lambda t: t.path("B", (8, 10), (5, 4), (2, 2)).path("B", (6, 6), (7, 2)))
 g.path("E", (9, 26), (11, 28)).path("E", (22, 25), (20, 28)).path("E", (4, 20), (3, 23)).path("E", (27, 20), (28, 23)).dots("v", (9, 3), (14, 1), (20, 3), (4, 8), (27, 8)).dots("u", (11, 8), (18, 8), (6, 12), (25, 13)).dots("Y", (1, 3), (30, 3), (15, 0), (2, 16), (29, 16)).dots("y", (8, 6), (23, 5), (15, 5))
+g.rect(12, 22, 7, 10, "k").rect(13, 23, 5, 9, "O").rect(14, 24, 3, 3, "y").px(17, 29, "g")      # somebody has moved in, and is still up
 add("elder_treant", g, PLA, hand=[28, 25])
 g = G(40)
 g.ell(19.5, 17, 19.6, 17, "q")
@@ -4399,21 +4550,24 @@ SECTION[0] = "constructs"
 CON = ("S:rockkind A:rockkind H:rockkind s:rockkind=1 z:rockkind=0 C:clay c:clay=1 d:clay=0 i:iron I:iron-1 j:iron=1 K:dark k:#17131f J:steel g:gold G:gold=1 E:element=4 e:element=3 D:element=1 q:element=3@0.35~ x:#ffffff 0:#1d1a24 "
        "p:green=2 P:green=3 a:mana=3 b:mana=1 m:mana=4 r:red=3 R:red n:red=1 v:#0e0b16 T:cloth t:cloth=1 L:leather Z:soul=4 V:purple-1 w:bone=4 ")
 add("clay_golem", """
-.....CCCCCC.....
-....CCCCCCCC....
-....CkkCCkkC....
-....CkkCCkkC....
-....CCCCCCCC....
-.CCC.CCkkCC.CCC.
-CCCCC.CCCC.CCCCC
-CCCCCCCCCCCCCCCC
-CCC.CCCddCCC.CCC
-CCC.CCCddCCC.CCC
-CCC.CCCCCCCC.CCC
-CCC..CCCCCC..CCC
-.....CC..CC.....
-....CCC..CCC....
-....CCC..CCC....
+.....CCCCCCC........
+....CCCCCCCCC.......
+....CkkCCCkkC.......
+....CkkCCCkkC.......
+.CCCCCCCCCCCCC......
+CCCCCCkkkkCCCCCCCC..
+CCCCCCCCCCCCCCCCCCC.
+CCCCCCCCCCCCCCCCCCCC
+CCC.CCccccCCCCC.CCCC
+CCC.CcCddCcCCCC.CCCC
+CCC.CcdCCdcCCCC.CCCC
+CCC.CcdCCdcCCC..CCCC
+CCC.CcCddCcCCC..CCCC
+....CCccccCCCC..CCCC
+....CCCCCCCCCC...CC.
+.....CCC..CCC.......
+.....CCC..CCCC......
+....CCCC..CCCC......
 """, CON)
 
 
@@ -4437,10 +4591,13 @@ g.rect(11, 3, 6, 2, "v").dots("r", (12, 4), (15, 4), (12, 3), (15, 3)).twin(lamb
 g.rect(7, 14, 14, 1, "g").ell(13.5, 11, 2.4, 2.2, "k").ell(13.5, 11, 1.5, 1.4, "r").path("j", (10, 16), (17, 16)).path("j", (10, 18), (17, 18)).path("I", (9, 1), (9, -1)).rect(12, 0, 4, 1, "g")
 add("iron_golem", g, CON, hand=[24, 21])
 g = G(28)
-golem(g, 1, 0, .6, "b", head=False)
-for x, y, h, w, l in ((4, 9, 8, 2.2, -2.4), (23, 9, 8, 2.2, 2.4), (10, 9, 6, 1.7, -1.4), (17, 9, 6, 1.7, 1.4), (13.5, 9, 8.6, 2.6, 0), (3, 17, 5, 1.8, -1.6), (24, 17, 5, 1.8, 1.6), (9, 22, 6, 2, -.6), (18, 22, 6, 2, .6), (13.5, 20, 9, 3, 0), (3, 25, 5, 2.2, 0), (24, 25, 5, 2.2, 0)): crystal(g, x, y, h, w, l, "a", "b", "m")
-g.rows(11, 6, "xx..xx").ell(13.5, 15, 2, 2.2, "x").dots("m", (1, 3), (26, 4), (6, 1), (21, 1))
-add("crystal_golem", g, CON + "b:mana=2 ", hand=[24, 22])
+for x, h, w, l in ((9.4, 6, 2.6, -.6), (17.6, 6, 2.6, .6)): crystal(g, x, 27, h, w, l, "m", "b", "x")       # legs
+for x, y, h, w, l in ((3.4, 13, 10, 2.6, -2.4), (23.6, 13, 10, 2.6, 2.4), (7, 11, 6, 1.8, -1), (20, 11, 6, 1.8, 1)): crystal(g, x, y, h, w, l, "m", "b", "x")   # shoulders
+g.poly([(8, 9.6), (19, 9.6), (20.6, 13), (18, 19.6), (9, 19.6), (6.4, 13)], "b").poly([(8, 9.6), (13.4, 9.6), (11.6, 13), (12.6, 19.6), (9, 19.6), (6.4, 13)], "a").poly([(8, 9.6), (11, 9.6), (9, 13), (6.4, 13)], "m")
+for x, l in ((3.4, -1), (23.6, 1)): crystal(g, x, 18.4, 4.4, 2.2, l, "m", "b", "x"); g.poly([(x - 3, 19.4), (x + 3, 19.4), (x + 1.6, 25), (x - 1, 25.6)], "b").poly([(x - 3, 19.4), (x + .2, 19.4), (x, 25.4), (x - 1, 25.6)], "a")
+crystal(g, 13.5, 8, 8.6, 3.4, 0, "a", "b", "x")
+g.rows(11, 5, "kk..kk\nxx..xx").ell(13.5, 14.6, 2, 2.4, "x").dots("m", (1, 3), (26, 4), (6, 1), (21, 1))
+add("crystal_golem", g, CON + "b:mana=1 ", hand=[24, 22])
 g = G(32)
 golem(g, 1.14, 0, .6)
 g.twin(lambda t: t.rect(0, 7, 8, 7, "S").poly([(1, 7), (3, 2), (6, 7)], "S").path("g", (0, 13), (7, 13)).path("e", (2, 9), (4, 9), (4, 11), (2, 11)).path("e", (2, 17), (4, 19)).path("e", (4, 17), (2, 19)).path("g", (0, 22), (6, 22)).rect(8, 25, 6, 1, "g").dots("E", (3, 24), (4, 25), (10, 28)))
@@ -4473,18 +4630,40 @@ iii..gggggg..iii
 ....iii..iii....
 """, CON, hand=[15, 13])
 g = G(24)
-g.ell(11.5, 14, 11, 9, "q").poly([(7, 9), (2, 21), (5, 20), (8, 23), (15, 23), (18, 20), (21, 21), (16, 9)], "V")
-figure(g, 11.5, 9.6, 4.6, 6.4, 5, body="K", arm="K", hand="K", legs_="K", foot="K", thick=2, gap=1.2, bow=1)
-g.twin(lambda t: t.ell(6, 9.6, 3.2, 2.3, "K").poly([(4, 9), (2, 4), (7, 8)], "K").path("Z", (3, 13), (5, 13)).dots("Z", (6, 22), (9, 21)))
-g.rows(7, 1, "..KKKKKK..\n.KKKKKKKK.\n.KKKKKKKK.\n.KvvvvvvK.\n.KvZZvZvK.\n.KKvvvvKK.\n..KvKvKv..\n...KKKK...").path("Z", (10, 11), (12, 14), (11, 17)).path("Z", (14, 12), (13, 15)).dots("q", (2, 3), (21, 5), (1, 10), (22, 11), (12, 0))
-add("haunted_armor", g, CON + "q:soul=3@0.3~ ", hand=[18, 17])
+g.ell(11.5, 12.6, 10.4, 9.6, "q").rows(0, 0, """
+.........VV.............
+.........KVVKK..........
+........KKKKKKKK........
+........KKKKKKKK........
+........KvvvvvvK........
+........KvZZvZZK........
+........KKvvvvKK........
+.........KvKKvK.........
+..........Z..Z..........
+...KKK......Z.....KKK...
+..KKKKK..........KKKKK..
+..KKKKKzKKKKKKKKzKKKKK..
+...KKK.KKKKiiKKKK.KKK...
+...zZ..KKKKiiKKKK..Zz...
+.......KKKKiiKKKK.......
+..KKK...KKKKKKKK...KKK..
+..KKKK..zZ.zz.Zz..KKKK..
+..KKKK..gggggggg..KKKK..
+...KK...KKK..KKK...KK...
+........KKK..KKK........
+........zZ....Zz........
+.......KKK....KKK.......
+......KKKK....KKKK......
+......KKKK....KKKK......
+""")                                                             # every piece floats for itself, and nobody is inside
+add("haunted_armor", g, CON.replace("Z:soul=4", "Z:soul=4~") + "K:dark+1 q:soul=2@0.14~ z:soul=3@0.6~ ", hand=[18, 17])
 g = G(28)
-g.ell(13.5, 15, 13.4, 12, "q").poly([(8, 11), (1, 26), (5, 24), (8, 27), (19, 27), (22, 24), (26, 26), (19, 11)], "R")
+g.ell(13.5, 15.6, 10.6, 11, "q").poly([(8, 11), (1, 26), (5, 24), (8, 27), (19, 27), (22, 24), (26, 26), (19, 11)], "R")
 figure(g, 13.5, 11, 5.6, 8, 6, body="K", arm="K", hand="K", legs_="K", foot="K", thick=2.5, gap=1.4, bow=1.2)
 g.twin(lambda t: t.ell(6.6, 11, 4, 2.9, "K").poly([(3, 10), (0, 3), (7, 8)], "K").path("g", (3, 12), (9, 13)).rect(3, 18, 4, 1, "g").tube("w", [(9, 5), (5, 4), (4, 0)], 1.2, .5))
 g.rows(8, 2, "...KKKKKK...\n..KKKKKKKK..\n..KKgKKgKK..\n..KggggggK..\n..KvvvvvvK..\n..KZZvvZZK..\n..KKvvvvKK..\n...KvKKvK...\n....KKKK....").path("r", (10, 13), (13, 16), (14, 16), (17, 13)).ell(13.5, 16, 1.7, 1.9, "r").px(13, 15, "x").path("Z", (10, 17), (12, 20)).path("Z", (17, 17), (15, 20)).rect(9, 19, 10, 1, "g").poly([(12, 20), (15, 20), (16, 26), (11, 26)], "n")
 g.dots("q", (3, 6), (24, 7), (1, 16), (26, 17))
-add("cursed_champion", g, CON + "q:soul=3@0.22~ ", hand=[21, 21])
+add("cursed_champion", g, CON.replace("K:dark ", "K:dark+1 ").replace("w:bone=4", "w:#fffaf0") + "q:soul=3@0.16~ ", hand=[21, 21])
 
 # ---- mimics. At rest a mimic is the very same picture as a closed chest.
 SECTION[0] = "mimics"
@@ -4592,51 +4771,66 @@ def wasp(g, k=1.0, dx=0, dy=0, body="Y", dark="K", head="Y", fat=1.0, sting=1.0,
 
 
 add("wasp_worker", """
-..WWWW..........
-.WWWnWWW....a.a.
-..WWnWWWW..a.a..
-...WWnWWW..a....
-....WWWYYYYYY...
-.....KKYYKYYoY..
-...KKK.KKKYYYYm.
-..YYK..l.l.YY...
-.KKYY.l..l..l...
-.YYKK.l...l.....
-.KKYY...........
-..YKK...........
-...s............
-....s...........
-""", INS)
-g = G(20); wasp(g, .83, .2, .8, head="K", sting=1.4)
-g.dots("Y", (16, 6), (15, 6), (15, 9)).path("m", (17, 9), (19, 10), (18, 12)).dots("m", (17, 11))
+..WWWW............
+.WWWnWWW....a.a...
+..WWnWWWW..a..a...
+...WWnWWW..a.a....
+....WWWYYY.YYY....
+.....KKYYYYYYoY...
+...KKYYKKKYYYoY...
+..YYKK.lKl..YYYm..
+.KKYY..l..l..m....
+.YYK...l...l......
+.KK....l...lPP....
+..s.....l.PPpPP...
+........lPpPPPpP..
+.........PPPpPPP..
+.........pPPPPPp..
+..........PpPPP...
+...........PPP....
+""", INS + "P:linen p:linen=1 ")
+g = G(24)                                                   # the sting comes first, then the rest of it
+g.poly([(12, 8), (5, 2), (0, 4), (3, 8)], "w").poly([(13, 8), (8, -1), (1, -1), (4, 5)], "W").path("n", (12, 7), (4, 1)).path("n", (11, 7), (4, 5))
+g.path("l", (12, 11), (9, 13), (8, 17)).path("l", (16, 11), (18, 14), (20, 15))
+g.tube("K", [(12, 9), (9, 10)], 1.4, 1.2); striped(g, [(8.4, 11), (6.6, 15), (9, 18.4), (14, 19)], 3.3, 1.7, "YK", 6)
+g.poly([(14.4, 17.4), (22.6, 18.4), (23, 19.4), (14.4, 20.6)], "b").path("B", (15, 20), (21, 19))
+g.ell(14, 8.6, 3.2, 2.8, "K").ell(14.4, 7.8, 2.2, 1.5, "Y"); front(g, lambda t: t.ell(18.6, 8, 2.8, 2.8, "Y"))
+g.path("o", (18, 6), (20, 8)).dots("r", (19, 8), (20, 9)).path("a", (18, 5), (19, 2), (22, 1)).path("a", (17, 5), (17, 2), (19, 0)).path("m", (20, 11), (22, 12), (21, 13)).px(18, 11, "m")
 add("wasp_soldier", g, INS)
 g = G(24); wasp(g, 1, 0, .4, fat=1.42, rings=7, wing=.86)
 g.rows(16, 2, "g..g\ngggg").dots("y", (13, 7), (15, 7), (4, 13))
 add("wasp_queen", g, INS)
-g = G(24); wasp(g, 1.04, -.4, .2, head="y", fat=1.24, sting=1.8, rings=5)
-g.path("m", (20, 11), (22, 12), (21, 14)).path("m", (19, 12), (20, 14)).path("k", (17, 6), (20, 7)).dots("r", (19, 9), (20, 9), (19, 8))
+g = G(26); wasp(g, 1.04, -.4, .6, head="y", fat=1.3, sting=1.8, rings=5)
+front(g, lambda t: t.ell(18.6, 10.4, 5, 4.6, "y"))          # mostly head, and most of the head is opinion
+g.path("o", (17, 6), (22, 9)).path("o", (17, 7), (20, 9)).dots("r", (19, 10), (20, 10), (21, 10), (20, 11)).path("k", (15, 13), (20, 14)).path("m", (21, 13), (24, 14), (23, 17)).path("m", (22, 13), (24, 15)).path("m", (18, 14), (20, 17)).path("a", (18, 5), (19, 2), (23, 1)).path("a", (16, 5), (15, 2), (17, 0))
 add("hornet", g, INS.replace("Y:wasp ", "Y:wasp-1 ").replace("K:dark ", "K:earth-1 "))
 g = G(24); wasp(g, .92, -.6, .2, sting=0, rings=6)           # the sting has become a lance that points forward
 g.poly([(3, 17), (6, 15.4), (23.6, 21.4), (5, 20)], "b").path("B", (6, 19), (22, 21)).dots("V", (23, 22), (21, 22)).dots("v", (22, 23), (19, 22)).rect(4, 17, 2, 3, "j")
 add("wasp_lancer", g, INS)
-g = G(28); wasp(g, 1.16, -.4, .8, dark="i", head="I", fat=1.1, sting=2, rings=6)
-g.ell(15.6, 10.4, 3.6, 3, "i").poly([(12, 9), (13, 5), (16, 8)], "i").path("g", (13, 12), (18, 12)).ell(21.4, 11, 3.2, 3, "I").rect(21, 10, 4, 1, "k").dots("r", (22, 10), (23, 10)).poly([(19, 8), (17, 3), (22, 7)], "c").poly([(18, 5), (14, 2), (20, 4)], "C").path("m", (23, 13), (26, 14), (25, 17)).path("m", (22, 14), (23, 17)).path("t", (18, 14), (22, 18), (27, 20)).path("T", (18, 15), (21, 18), (26, 21))
+g = G(34)                                                   # visor down, lance out. It has not said against whom
+g.poly([(15, 12), (6, 5), (0, 7), (4, 12)], "w").poly([(16, 11), (10, 1), (1, 0), (5, 8)], "W").path("n", (15, 11), (4, 2)).path("n", (14, 11), (4, 7))
+g.path("l", (14, 16), (12, 20), (14, 25)).path("l", (17, 17), (17, 21), (19, 25)); g.tube("i", [(14, 14), (11, 16)], 1.4, 1.2); striped(g, [(10, 16), (6, 20), (7, 26)], 4, 1.4, "Yi", 6); g.poly([(6, 25), (8.4, 25), (9, 30)], "b")
+g.ell(17, 14, 4, 3.6, "i").poly([(12, 13), (14, 9), (19, 9.6), (20, 13)], "I").path("g", (13, 14), (20, 14))
+front(g, lambda t: t.ell(23, 12, 4, 4, "I").poly([(22, 11), (28, 12), (26, 16), (21, 15)], "I")); g.path("k", (22, 11), (27, 12)).dots("r", (24, 11), (26, 12)).dots("k", (24, 14), (24, 13), (26, 14)).path("g", (20, 9), (26, 9))
+g.poly([(21, 8), (15, 3), (12, 4), (19, 1), (24, 7)], "c").path("C", (22, 7), (17, 3)).path("a", (24, 8), (25, 4), (28, 3))
+front(g, lambda t: t.poly([(8, 21.4), (8, 23), (20, 20.4), (33.4, 14.6), (20, 18)], "t")); g.poly([(17, 17), (20, 17), (21, 22), (18, 22)], "g").path("T", (10, 22), (17, 20)).path("i", (18, 16), (19, 19))
 add("hornet_knight", g, INS)
-g = G(28)
-g.ell(12, 15, 12, 10, "u")
-wasp(g, 1.12, .2, .8, fat=1.3, sting=1.8, rings=6)
-for x, y, r in ((7, 14, 1.7), (15, 9, 1.4), (8, 19, 1.3), (21, 9, 1.1)): g.ell(x, y, r, r, "v").px(round(x - .4), round(y - .4), "V")
-g.dots("v", (10, 23), (11, 25), (4, 8), (20, 20), (2, 18), (24, 17), (16, 21)).dots(".", (6, 1), (8, 3), (5, 3), (10, 2), (7, 5)).dots("V", (22, 11), (22, 10))
-add("plague_wasp", g, INS.replace("Y:wasp ", "Y:rot ").replace("y:wasp+1", "y:rot+1").replace("u:venom=2@0.35~", "u:venom=2@0.18~"))
+g = G(30)
+g.ell(12, 16, 12, 10, "u")
+wasp(g, 1.16, .4, 1.4, fat=1.6, sting=1.8, rings=6)
+for x, y, r in ((7, 15, 2), (5, 20, 1.6), (10, 13, 1.3), (16, 10, 1.6), (22, 9, 1.3)): front(g, lambda t: t.ell(x, y, r, r, "v")).px(round(x - .4), round(y - .4), "V")
+g.dots("v", (11, 25), (12, 27), (4, 9), (21, 22), (2, 19), (25, 18), (17, 23)).dots(".", (7, 2), (9, 4), (6, 4), (11, 3), (8, 6)).dots("V", (23, 12), (23, 11))
+add("plague_wasp", g, INS.replace("Y:wasp ", "Y:rot+1 ").replace("y:wasp+1", "y:rot+1").replace("u:venom=2@0.35~", "u:venom=2@0.18~"))
 g = G(28); wasp(g, 1.16, -.2, 1.6, fat=1.5, sting=1.6, rings=8)
 g.ell(16, 11.4, 4.2, 2.6, "c").ell(16, 10.4, 4.6, 1.3, "x").dots("g", (14, 13), (16, 13), (18, 13)).rows(18, 3, "g..g..g\ngg.g.gg\nggEEEgg\nggggggg").path("g", (5, 14), (9, 17)).dots("E", (22, 11), (22, 12))
 add("wasp_empress", g, INS)
-g = G(32)
-g.poly([(15, 13), (6, 6), (0, 9), (2, 14), (10, 15)], "w").poly([(16, 11), (9, 0), (0, 0), (2, 5), (11, 11)], "W").poly([(17, 10), (17, -1), (10, -1), (13, 7)], "W").path("n", (15, 10), (3, 2)).path("n", (15, 10), (13, 1)).path("n", (13, 13), (3, 10))
-for leg in (((14, 16), (12, 21), (15, 26)), ((17, 17), (18, 22), (21, 26)), ((20, 16), (23, 20), (27, 22))): g.path("l", *leg).path("L", *[(x + 1, y) for x, y in leg]).dots("m", (leg[2][0] + 1, leg[2][1] + 1))
-g.tube("K", [(14, 14), (11, 16)], 1.4, 1.1); striped(g, [(10, 16.4), (5.4, 20), (6, 26)], 4.6, 1.6, "YK", 7)
-g.poly([(5, 26), (8, 25), (15, 31), (13, 31.6)], "b").dots("V", (15, 30), (16, 31)).ell(17, 13, 4.6, 4.2, "K").ell(18, 11.6, 3.2, 2, "Y").ell(24, 12.6, 4, 3.8, "Y").poly([(22, 10), (17, 5), (15, 5), (21, 13)], "b").poly([(25, 9.4), (23, 3), (27, 9)], "b").dots("r", (25, 12), (26, 12), (25, 11)).path("m", (26, 15), (30, 16), (29, 20)).path("m", (25, 16), (27, 20)).path("M", (27, 16), (28, 19)).path("a", (26, 9), (28, 5), (31, 4)).path("g", (14, 16), (17, 17), (20, 16))
-for x, y in ((7, 13), (4, 16), (2, 19)): g.poly([(x - 1, y + 2), (x - 2, y - 2), (x + 2, y + 1)], "b")
+g = G(46, 36)                                               # head on, with all of its wings: there is no more sky behind it
+g.twin(lambda t: t.poly([(20, 14), (12, 3), (2, 0), (0, 5), (4, 11), (12, 15)], "W").poly([(20, 16), (10, 15), (1, 17), (2, 22), (9, 23), (17, 19)], "w").path("n", (19, 13), (10, 5), (2, 2)).path("n", (18, 14), (10, 10), (3, 9)).path("n", (18, 16), (3, 19)))
+g.twin(lambda t: t.path("l", (19, 20), (14, 23), (12, 30)).path("L", (20, 21), (17, 25), (17, 31)).dots("m", (12, 31), (17, 32)))
+front(g, lambda t: striped(t, [(22.5, 20), (22.5, 26), (22.5, 31)], 5.2, 1.6, "YK", 6)); g.poly([(21.4, 31), (23.6, 31), (22.5, 36)], "b")
+front(g, lambda t: t.ell(22.5, 17, 6, 4.4, "K")); g.ell(22.5, 15.6, 4.6, 2.2, "Y").path("g", (18, 19), (22, 21), (23, 21), (27, 19))
+front(g, lambda t: t.poly([(16, 6), (29, 6), (28.4, 11), (25, 15), (20, 15), (16.6, 11)], "Y"))
+g.twin(lambda t: t.poly([(15.4, 6), (19.4, 6.4), (19.6, 10), (17.6, 11)], "k").dots("r", (17, 8), (18, 9)).path("m", (20, 15), (18, 17), (20, 19)).poly([(17, 6), (13, 0), (19, 4.6)], "b").path("a", (21, 5), (19, 1), (16, -1))).poly([(20.6, 6), (21, 0), (22.5, 3), (24, 0), (24.4, 6)], "b").rect(21, 12, 4, 1, "k").px(22, 8, "K").px(23, 8, "K")
 add("sky_tyrant", g, INS)
 
 
@@ -4700,7 +4894,9 @@ def centipede(g, way, n, r0, r1, plate="A", dark="s", leg="l", reach=2.4):
 def fangs(g, x, y, c="m"): return g.path("a", (x + 1, y - 2), (x + 3, y - 4)).path("a", (x, y - 2), (x + 1, y - 5)).dots(c, (x + 2, y + 1), (x + 3, y + 2), (x + 2, y + 3), (x + 3, y), (x + 1, y + 3)).dots("o", (x + 1, y - 1))
 
 
-CEN = INS.replace("A:beetle", "A:centipede") + "h:centipede+1 "
+DARK_CEN = INS.replace("A:beetle", "A:centipede") + "h:centipede+1 "
+# Legs in the colour of the animal: dark ones cannot be seen on the stone it lives on.
+CEN = DARK_CEN.replace("l:dark=2", "l:centipede=3").replace("a:dark=3", "a:centipede=4").replace("s:dark=1", "s:centipede=0")
 g = G(20)
 centipede(g, lambda t: (2.4 + 13 * t, 11 + 4.4 * math.sin(t * 5.4 + 2.4)), 11, 1.4, 2, reach=1.8)
 g.ell(15.4, 15.2, 2.3, 2.1, "h"); fangs(g, 15, 14)
@@ -4738,16 +4934,10 @@ def moth(g, k=1.0, dx=0, dy=0, up="F", low="d", body="f"):
     g.twin(lambda t: t.path("a", *R((10.6, 5), (9, 2.4), (7, 1.4))).dots("a", *R((8, 1), (6.6, 2.6))))
 
 
-add("moth_larva", """
-.......f...f....
-......FFF.FFF...
-..f..FFFFdFFFff.
-.FFFdFFFFdFFFFF.
-FFFFdFFFFdFFkFFa
-FFFFdFFFFdFFFFF.
-dFFddFFFddFFFFm.
-.d.d.d.d.d.d.d..
-""", INS)
+g = G(20)                                                   # five round pieces of appetite, and every one glows a little
+for i, (x, y) in enumerate(((2.8, 12.6), (5.8, 10), (9.4, 8.8), (12.8, 10.2))): front(g, lambda t: t.ell(x, y, 2.5, 2.8, "F")); g.dots("d", (round(x), round(y + 3)), (round(x) + 1, round(y + 3))).rect(round(x), round(y) - 1, 1, 2, "E").px(round(x) - 1, round(y) - 1, "y")
+front(g, lambda t: t.ell(16, 12.6, 2.5, 2.5, "k")); g.dots("x", (16, 12), (18, 12)).dots("m", (18, 14), (17, 14)).path("d", (15, 10), (14, 7)).path("d", (17, 10), (18, 7)).dots("y", (14, 7), (18, 7))
+add("moth_larva", g, INS.replace("k:#17131f", "k:earth") + "E:ember=4 0:#17131f x:#ffffff y:#fff4c0 ")
 g = G(24); moth(g, 1, 0, .4)
 g.ell(11.5, 17.6, 4.4, 4.4, "q").ell(11.5, 17.4, 2.4, 2.6, "e").ell(11.5, 17.4, 1.3, 1.5, "x").twin(lambda t: t.ell(4.4, 7.6, 1.6, 1.6, "e").px(4, 7, "x").path("d", (1, 10), (4, 13)).dots("E", (6, 17), (7, 18))).dots("k", (10, 6), (13, 6))
 add("lantern_moth", g, INS + "e:ember=3 E:ember=4 q:ember=3@0.35~ ")
@@ -4760,9 +4950,9 @@ add("moon_moth", g, INS.replace("F:moth ", "F:mana ").replace("d:moth=1", "d:man
 g = G(32)
 for r, c in ((15.6, "q"), (12, "q")): g.ell(15.5, 14, r, r * .9, c)
 moth(g, 1.34, .1, 1, up="V", low="v", body="H")
-g.twin(lambda t: t.poly([(6, 24), (3, 31), (8, 29), (11, 23)], "v").ell(6, 10, 3.4, 3.2, "0").ell(6, 10, 2.7, 2.5, "E").ell(6, 10, 1.4, 1.5, "k").px(5, 9, "x").ell(8, 21.6, 1.9, 1.8, "0").ell(8, 21.6, 1.2, 1.2, "E").path("w", (1, 6), (7, 6), (13, 10)).path("w", (2, 15), (8, 16), (13, 14)).path("y", (3, 27), (8, 26)).dots("y", (1, 9), (3, 13), (11, 16), (5, 5)))
+g.twin(lambda t: t.poly([(6, 24), (3, 31), (8, 29), (11, 23)], "v").ell(6, 10, 3.4, 3.2, "0").ell(6, 10, 2.7, 2.5, "E").ell(6, 10, 1.4, 1.5, "k").px(5, 9, "x").ell(8, 21.6, 1.9, 1.8, "0").ell(8, 21.6, 1.2, 1.2, "E").path("w", (1, 6), (7, 6), (13, 10)).path("w", (2, 15), (8, 16), (13, 14)).path("y", (3, 27), (8, 26)).dots("y", (1, 9), (3, 13), (11, 16), (5, 5)).path("b", (14, 9), (8, 5), (1, 5)).path("b", (0, 6), (0, 12)).path("b", (8, 28), (11, 25)))
 g.rows(12, 1, "y..yy..y\nyy.EE.yy\n.yyyyyy.").dots("k", (14, 8), (17, 8)).dots("E", (1, 24), (30, 24), (0, 17), (31, 17), (2, 1), (29, 1))
-add("dream_moth", g, INS.replace("V:venom=4", "V:shade").replace("v:venom=3", "v:shade-1").replace("w:white=3@0.45~", "w:shade=4").replace("y:wasp+1", "y:gold=3") .replace("H:moth=4", "H:white") + "E:element=4 q:element=3@0.16~ ")
+add("dream_moth", g, INS.replace("V:venom=4", "V:shade").replace("v:venom=3", "v:shade-1").replace("w:white=3@0.45~", "w:shade=4").replace("y:wasp+1", "y:gold=3") .replace("H:moth=4", "H:white").replace("b:bone B", "b:gold=4 B") + "E:element=4 q:element=3@0.16~ ")
 
 
 # ---- mantises
@@ -4787,13 +4977,18 @@ add("blade_mantis", g, INS)
 g = G(28); mantis(g, 1.16, 0, 1.2, blade="x")
 g.swap("Q", "L").dots("e", (17, 5), (21, 5), (16, 5), (22, 5)).dots("L", (3, 23), (1, 21), (6, 26), (22, 22), (12, 26), (0, 17), (24, 15), (26, 9)).path("Z", (6, 18), (12, 15)).path("Z", (3, 19), (9, 17)).poly([(21, 15), (24, 11), (27, 2), (26, 13), (22, 17)], "x")
 add("ghost_mantis", g, INS.replace("P:mantis p:mantis+1 Q:mantis=1 J:mantis-1", "P:white=3@0.85 p:white=4 Q:white=2 J:white=2@0.6") + "L:white=3@0.6~ Z:white=4@0.8 r:soul=4 e:soul=4 ")
-g = G(32)                                                   # stands like a monk, the blades lowered
-g.ell(15.5, 8, 8, 7.4, "h").ell(15.5, 8, 6.6, 6, ".")
-g.twin(lambda t: t.poly([(12, 13), (6, 18), (3, 30), (9, 28), (13, 31), (15, 20)], "J").path("Q", (11, 16), (7, 21), (5, 29)).path("Q", (12, 18), (10, 24), (9, 27)))
-g.poly([(12.4, 12), (11, 22), (12.6, 31), (18.4, 31), (20, 22), (18.6, 12)], "P").poly([(14, 13), (13, 30), (18, 30), (17, 13)], "c").path("g", (14, 14), (13, 30)).path("g", (17, 14), (18, 30)).rect(11, 20, 10, 1, "g").dots("E", (15, 16), (16, 16), (15, 17), (16, 17))
-g.twin(lambda t: t.tube("P", [(11.4, 13), (7, 15), (6, 19)], 1.7, 1.2).poly([(4.6, 18), (7.4, 18.6), (6, 25), (2.6, 31.6), (4, 24)], "t").path("T", (6, 20), (5, 25), (3, 30)).dots("g", (5, 18), (6, 18), (7, 18)))
-g.poly([(9, 4), (22, 4), (18, 11.6), (13, 11.6)], "P").poly([(12, 4), (19, 4), (17, 8), (14, 8)], "p").twin(lambda t: t.ell(10.4, 5.4, 1.5, 1.7, "k").px(10, 5, "x").path("a", (13, 3), (11, 0), (7, 0))).dots("Q", (14, 10), (17, 10)).rows(12, 1, "g..gg..g\n.gggggg.")
-add("mantis_saint", g, INS + "h:gold=4@0.5~ ")
+g = G(36)                                                   # the blades are folded like hands in prayer. They are still blades
+g.ell(17.5, 8.6, 9.4, 8, "h").ell(17.5, 8.6, 8, 6.6, ".")
+g.twin(lambda t: t.path("P", (14, 31), (13, 35), (10, 35)).path("P", (13, 31), (12, 34)))
+g.poly([(14, 13.6), (10, 17), (9.4, 22), (7, 33), (10, 31.6), (13.4, 33.6), (17.5, 32), (21.6, 33.6), (25, 31.6), (28, 33), (25.6, 22), (25, 17), (21, 13.6)], "U")
+for x0, x1 in ((12, 10), (15, 14), (20, 21), (23, 25)): g.path("j", (x0, 23), (x1, 30))
+g.rect(10, 22, 16, 1, "g").poly([(15, 23), (20, 23), (20.4, 30), (17.5, 31.6), (14.8, 30)], "c")
+g.twin(lambda t: t.poly([(12, 14.4), (7.4, 18.6), (9, 22), (14, 21.4), (15.4, 18)], "U").path("j", (9, 21), (13, 21)))
+front(g, lambda t: t.twin(lambda u: u.poly([(17.4, 9.6), (17.4, 23), (15.2, 21.6), (14.6, 17), (16, 12)], "t")))
+g.path("T", (17, 11), (17, 21)).path("T", (20, 17), (19, 21)).path("0", (17, 22), (18, 22)).twin(lambda t: t.path("P", (13, 20), (15, 21)))
+front(g, lambda t: t.poly([(10, 3), (25, 3), (21, 8), (18.6, 11.4), (16.4, 11.4), (14, 8)], "P"))
+g.twin(lambda t: t.ell(10.8, 4, 1.7, 1.9, "k").px(10, 3, "x").path("a", (15, 2), (13, 0), (8, -1), (4, 1))).dots("Q", (16, 9), (19, 9)).path("g", (15, 3), (17, 5), (18, 5), (20, 3)).px(17, 4, "E").px(18, 4, "E")
+add("mantis_saint", g, INS + "h:gold=4@0.5~ U:linen j:linen=1 0:#17131f ")
 
 # ---- materials
 SECTION[0] = "materials"
@@ -4877,7 +5072,7 @@ FF........FFFFF.
 
 # ================================================================ creatures from the book of ideas
 SECTION[0] = "strange"
-STR = ("h:troll=4 S:troll A:troll H:troll s:troll=1 z:troll=0 0:#1d1a24 k:#17131f x:#ffffff m:green=1 M:green=2 n:green=3 g:gold G:gold=1 y:gold=4 w:bone=4 b:bone B:bone=2 L:leather l:leather=1 W:wood v:wood=1 V:wood=4 r:red=3 R:red u:red=1 i:iron I:iron-1 j:iron=1 "
+STR = ("h:troll=4 S:troll+1 A:troll+1 H:troll+1 s:troll=1 z:troll=0 0:#1d1a24 k:#17131f x:#ffffff m:green=1 M:green=2 n:green=3 g:gold G:gold=1 y:gold=4 w:bone=4 b:bone B:bone=2 L:leather l:leather=1 W:wood v:wood=1 V:wood=4 r:red=3 R:red u:red=1 i:iron I:iron-1 j:iron=1 "
        "K:dark c:cloth C:cloth-1 t:linen T:linen=1 o:stone O:stone=1 Q:stone=4 E:ember=4 e:ember=3 q:ember=3@0.3~ p:purple P:purple-1 d:earth D:earth=1 a:tan f:#ffd890 ")
 
 # ---- trolls: they sit, wide and patient, one palm open
@@ -4903,7 +5098,7 @@ def troll(g, k=1.0, dx=0, dy=0, belly="S", palm=True):
 g = G(24); troll(g, .86, 0, -.2)
 for x, y, r in ((3, 7, 2.6), (20, 7, 2.6), (6, 5, 1.6), (17, 5, 1.4)): g.ell(x, y, r, r * .62, "M")
 g.dots("n", (2, 6), (4, 6), (19, 6), (21, 6), (6, 4)).dots("m", (3, 10), (20, 10), (8, 15), (13, 18)).path("z", (13, 14), (14, 16), (13, 18)).dots("M", (10, 2), (12, 2), (13, 2)).dots("n", (11, 1), (12, 1))
-add("toll_troll", g, STR)
+add("toll_troll", g.swap("h", "5"), STR + "5:#e6dcc4 ")          # the open hand is the first thing one should see
 g = G(28); troll(g, 1, 0, .4, belly="g")
 for x, y in ((9, 15), (12, 18), (16, 15), (17, 20), (10, 21), (13, 14), (14, 22), (5, 12), (3, 16), (22, 12), (24, 15), (7, 10), (20, 9), (6, 24), (20, 24)): g.dots("y", (x, y), (x + 1, y)).dots("G", (x, y + 1), (x + 1, y + 1))
 g.path("g", (9, 12), (13, 14), (18, 12)).rows(18, 14, "..y.\n.gyg\ngGgG").dots("y", (11, 5), (15, 4), (13, 3)).rows(10, 0, "y..y..y\nyy.y.yy\nggggggg").ell(3, 26, 2.6, 1.2, "g").ell(25, 26, 2.4, 1.1, "g").dots("y", (2, 25), (25, 25))
@@ -4914,7 +5109,7 @@ g.ell(13.5, 19.6, 1.2, 1.4, "z").path("s", (6, 22), (13, 25), (21, 22)).path("s"
 add("mountain_belly", g, STR)
 g = G(28); troll(g, 1, 0, .4, palm=False)
 g.rect(7, 13, 13, 11, "l").path("0", (7, 13), (20, 13)).dots("r", (9, 16), (12, 19), (16, 17), (11, 22), (17, 21), (14, 15)).dots("u", (10, 17), (13, 20), (15, 22), (8, 20)).ell(7, 21.6, 2.8, 2.4, "R").ell(20, 21.6, 2.8, 2.4, "R").path("r", (7, 24), (7, 26)).px(20, 25, "r").poly([(19, 5), (27, 3), (27.6, 13), (21, 13.6)], "o").path("Q", (21, 13), (27, 12)).path("r", (22, 12), (26, 11)).rect(22, 13, 2, 9, "v").ell(23, 21, 2, 1.8, "R").dots("r", (11, 7), (16, 7))
-add("gate_butcher", g, STR.replace(":troll", ":troll-1").replace("s:troll-1=1", "s:troll=1").replace("z:troll-1=0", "z:troll=0").replace("E:ember=4", "E:red=4"))
+add("gate_butcher", g, STR.replace("E:ember=4", "E:red=4"))
 g = G(32); troll(g, 1.14, 0, .6)
 def book(x, y, c, w=4, h=5): g.rect(x, y, w, h, c).rect(x + w - 1, y + 1, 1, h - 2, "t").px(x + 1, y + 1, "g")
 def lantern(x, y0, y): g.path("l", (x, y0), (x, y)).rect(x - 1, y, 3, 1, "j").rect(x - 1, y + 1, 3, 3, "f").px(x, y + 2, "x").rect(x - 1, y + 4, 3, 1, "j")
@@ -4954,14 +5149,15 @@ g.path("g", (9, 11), (13, 13), (18, 11))
 add("many_face", g, MASK, hand=[22, 22])
 # At first sight a person like any other. One eye sits too low, and the smile is a little too wide.
 person("perfect_copy", HUMAN.replace("....SSSoSSoS....\n....SSSSSSSS....\n.....SSssSS.....", "....SSSoSSSS....\n....SSSSSSoS....\n....rrrrrrrr...."), 4, NOBEARD, 2, legend=BODY + "r:#5c2430 ", body="perfect_copy", hand=[13, 14])
-g = G(32)                                                   # a father, a mother and a child with one and the same face
+g = G(32)                                                   # a father, a mother and two children with one and the same face
 g.ell(15.5, 28.6, 15, 2.6, "n")
 def member(x, y, h, w, c, hair, long=False):
     front(g, lambda t: (t.poly([(x - w, y + 6), (x - w - 1, y + h), (x + w + 1, y + h), (x + w, y + 6)], c), t.rect(round(x - 2.5), round(y), 6, 7, "S"), t.rect(round(x - 3), round(y - 1), 7, 3, hair), long and t.rect(round(x - 4), round(y), 2, 9, hair).rect(round(x + 4), round(y), 2, 9, hair)))
     X, Y = round(x - 2.5), round(y)
     g.dots("k", (X + 1, Y + 3), (X + 4, Y + 3)).path("r", (X, Y + 5), (X + 5, Y + 5)).dots("x", (X + 2, Y + 5), (X + 3, Y + 5))
-member(7, 4, 24, 4, "c", "h"); member(24, 6, 22, 4, "T", "H", True); member(15.5, 14, 14, 3, "C", "h")
-g.path("S", (11, 18), (12, 21), (13, 22)).path("S", (20, 18), (19, 21), (18, 22)).path("F", (8, 27), (12, 30), (15, 28)).path("F", (24, 27), (20, 30), (16, 28)).path("f", (15, 28), (16, 30)).dots("f", (12, 30), (20, 30))
+member(7, 4, 24, 4, "c", "h"); member(24, 6, 22, 4, "T", "H", True); member(13, 15, 13, 3, "C", "h"); member(20.4, 19, 9, 2.4, "c", "H")
+g.dots("S", (19, 22), (22, 22)).dots("k", (20, 22), (23, 22)).path("S", (18, 24), (23, 24)).path("r", (20, 24), (21, 24))       # the smaller one is looking at you
+g.path("F", (8, 27), (12, 30), (15, 28)).path("F", (24, 27), (20, 30), (16, 28)).path("f", (15, 28), (16, 30)).dots("f", (12, 30), (20, 30))
 add("household", g, MASK)
 
 # ---- worms that think for others
@@ -5008,7 +5204,7 @@ g.poly([(11.4, 11), (15.6, 11), (15, 23), (13.5, 27.6), (12, 23)], "t").path("T"
 add("relic_moth", g, INS.replace("F:moth ", "F:iron ").replace("d:moth=1", "d:iron=1").replace("f:moth+1", "f:iron+1") + "l:leather=2 L:iron=1 y:gold=4 ")
 
 # ---- crabs that live in what others leave behind
-CRB = STR.replace("S:troll A:troll H:troll s:troll=1 z:troll=0", "S:crab A:crab H:crab s:crab=1 z:crab=0") + "N:#ffd98a F:flame=3 "
+CRB = STR.replace("S:troll+1 A:troll+1 H:troll+1 s:troll=1 z:troll=0", "S:crab A:crab H:crab s:crab=1 z:crab=0") + "N:#ffd98a F:flame=3 "
 def crab(g, k=1.0, dx=0, dy=0, claw=1.0):
     """Legs, claws and stalked eyes, for a canvas of 28 pixels. The shell is drawn afterwards."""
     P_, R_ = places(k, dx, dy)
@@ -5169,19 +5365,32 @@ def great_bird(g, body, wing, tip, crest, eye="k"):
 
 
 BIR = "A:stone B:stone-1 b:stone+1 g:gold G:gold=1 k:#17131f E:ember=4 e:ember=3 o:flame=4 O:flame=3 f:flame=2 F:flame=1 x:#ffffff q:flame=3@0.35~ Q:flame=4@0.5~ 0:#1d1a24 K:dark "
-g = G(32); great_bird(g, "A", "A", "B", "e")
-for x, y in ((6, 8), (25, 8), (3, 14), (28, 14), (13, 17), (17, 14), (12, 29), (19, 29), (9, 13), (22, 13)): g.px(x, y, "e").px(x, y + 1, "f")
-g.dots("b", (1, 24), (4, 27), (29, 25), (27, 28), (2, 3), (30, 21)).px(18, 4, "E")
-add("ashbird", g, BIR)
+g = G(34)                                                   # tired: the wings hang, and half of the tail is on the floor already
+front(g, lambda t: t.poly([(17, 21), (12, 29), (14, 32), (17, 30), (20, 32), (22, 29)], "B"))
+g.twin(lambda t: t.poly([(14, 11), (8, 9), (4, 13), (1.6, 21), (1, 29), (4, 26), (5, 31), (8, 26), (9.6, 29), (12, 22)], "A").path("B", (8, 13), (5, 20), (4, 26)).path("B", (10, 14), (8, 21), (8, 26)).path("e", (3, 22), (3, 24)).path("e", (7, 19), (7, 21)))
+front(g, lambda t: t.ell(16.5, 16, 4.4, 6.4, "A").tube("A", [(16.5, 12), (17.4, 9), (20, 8.4)], 2.4, 2.2))
+g.poly([(21.4, 7.6), (26, 10.6), (21, 10.6)], "g").path("k", (19, 8), (20, 8)).path("e", (16, 7), (13, 5)).path("e", (17, 6), (15, 3)).path("f", (15, 14), (14, 18)).dots("e", (18, 16), (16, 20), (18, 13), (15, 17))
+g.dots("b", (12, 32), (16, 32), (21, 32), (9, 32), (25, 31), (14, 33), (23, 33), (18, 33), (7, 33), (28, 33)).dots("e", (19, 32), (11, 33)).dots("f", (26, 33))
+add("ashbird", g, BIR.replace("A:stone B:stone-1", "A:stone+1 B:stone").replace("b:stone+1", "b:stone=4~"))
 g = G(32); great_bird(g, "O", "O", "f", "o", "x")
 g.twin(lambda t: t.path("o", (12, 13), (6, 6), (3, 2)).path("o", (10, 15), (2, 13)).dots("Q", (1, 21), (0, 5), (5, 24), (9, 26), (8, 1))).ell(15.5, 15, 2, 3, "o").dots("x", (15, 14), (16, 14)).path("o", (15, 22), (15, 31))
 add("sunbird", g, BIR)
-g = G(32); great_bird(g, "K", "K", "N", "m", "m")
-g.twin(lambda t: t.dots("x", (4, 5), (2, 10), (7, 9), (5, 15), (9, 18), (3, 2), (10, 12)).dots("m", (6, 12), (1, 6), (8, 4)).dots("u", (0, 20), (2, 24), (6, 26))).ell(15.5, 15, 1.7, 2, "m").ell(16.2, 14.6, 1.4, 1.6, "K").dots("x", (13, 28), (18, 29), (15, 25), (16, 19))
+g = G(38, 28)                                               # gliding, seen from the side: a hole in the evening with stars in it
+g.poly([(12, 15), (4, 14), (-1, 17), (3, 18), (0, 22), (6, 20), (13, 19)], "N")
+g.poly([(16, 14), (13, 7), (6, 1), (15, 2), (22, 6), (25, 13)], "N").path("m", (7, 1), (14, 3), (21, 7))
+g.ell(19, 16, 8, 3.6, "K").tube("K", [(25, 15), (29, 12)], 2.8, 2.3).ell(30, 11.4, 3, 2.6, "K")
+g.poly([(32, 10), (37.4, 12.4), (32, 13)], "g").px(31, 11, "m").path("m", (28, 9), (25, 6)).path("m", (29, 8), (27, 4)).path("m", (30, 8), (30, 5))
+front(g, lambda t: t.poly([(23, 14), (21, 19), (14, 26), (5, 27), (8, 24.4), (4, 23.6), (9, 21.6), (7, 19.6), (13, 18), (14, 14)], "K").path("m", (22, 18), (15, 25), (7, 26)))
+g.dots("x", (12, 5), (18, 7), (16, 11), (4, 16), (9, 17), (18, 18), (14, 21), (11, 24), (17, 15), (22, 16), (26, 15), (9, 21)).ell(19.4, 20, 1.5, 1.7, "m").px(20, 20, "K").px(20, 19, "K")
+g.dots("u", (1, 25), (35, 20), (30, 24), (33, 4), (3, 8))
 add("nightbird", g, BIR + "K:shade-1 N:shade=1 m:white=4 u:shade=4@0.6~ ")
-g = G(32); great_bird(g, "R", "R", "r", "y")
-g.twin(lambda t: t.path("y", (12, 14), (6, 7), (4, 2)).path("y", (11, 17), (3, 16)).dots("y", (3, 6), (2, 11), (6, 18))).ell(15.5, 16, 2.6, 3.8, "t").dots("T", (15, 14), (16, 16), (15, 18)).path("y", (13, 11), (18, 11)).dots("Q", (2, 24), (29, 24), (10, 28), (21, 28)).path("y", (15, 23), (15, 30))
-add("hearthbird", g, BIR + "R:leather+1 r:leather t:tan=4 T:tan=2 y:gold=3 ")
+g = G(28)                                                   # was fed bread, and has never left
+g.poly([(6, 14), (0, 11), (1, 15), (-1, 18), (3, 18), (2, 21), (8, 20)], "r").path("y", (1, 12), (5, 15)).path("y", (1, 18), (5, 17))
+g.ell(12.6, 17, 8.6, 7.2, "R").ell(16, 18.6, 5.6, 5.2, "t").path("T", (14, 17), (15, 18)).path("T", (18, 18), (19, 19)).path("T", (15, 21), (16, 22)).dots("T", (13, 20), (18, 21), (17, 16))
+front(g, lambda t: t.poly([(5, 12), (11, 12), (14, 17), (11, 21), (4, 22), (6, 19), (3, 18), (5, 16)], "R")); g.path("y", (6, 13), (10, 14), (12, 17)).path("r", (6, 19), (10, 18)).path("r", (6, 21), (10, 20))
+front(g, lambda t: t.ell(18.4, 9, 4.6, 4.2, "R")); g.ell(20, 10, 2.2, 2, "t").px(20, 8, "k").px(21, 8, "k").poly([(22, 8.4), (26, 9.4), (22, 11.6)], "g").path("y", (17, 5), (14, 1)).path("y", (18, 4), (17, 0)).path("y", (19, 4), (21, 1)).rows(25, 10, "aa\naa").dots("a", (24, 21), (26, 24), (21, 25))
+g.path("g", (11, 24), (11, 26), (14, 26)).path("g", (15, 24), (15, 26), (18, 26))
+add("hearthbird", g, BIR + "R:leather+1 r:leather t:tan=4 T:tan=2 y:gold=3 a:bone=4 ")
 SECTION[0] = "items"
 add("item_ash", """
 ................
@@ -5409,7 +5618,7 @@ hare(g, 1.14, 0, 1.4, .72)
 g.ell(16, 19, 4.6, 3.6, "l").poly([(13, 13), (4, 14), (1, 23), (8, 24), (12, 18)], "R").path("w", (12, 13), (8, 15), (4, 14)).path("w", (1, 23), (8, 24)).rows(17, 5, "g..g..g\ngg.g.gg\nggrgrgg").rows(16, 20, ".OO\nOOO.\n.fO").dots("m", (18, 19), (19, 18), (17, 19))
 add("burrow_king", g, RAB + "O:flame=3 f:flame=2 ")
 g = G(32); hare(g, 1.3, .2, 3.6, .95)
-g.path("L", (6, 19), (10, 16), (15, 18)).path("L", (9, 22), (13, 20)).path("g", (18, 24), (22, 24)).path("g", (20, 18), (24, 19)).ell(20.6, 21, 1.5, 1.6, "g").px(20, 21, "x").path("g", (24, 10), (28, 11)).dots("x", (23, 11), (8, 17), (12, 14), (25, 3), (20, 2)).path("L", (24, 8), (26, 3)).swap("w", "x")
+g.path("L", (6, 19), (10, 16), (15, 18)).path("L", (9, 22), (13, 20)).path("g", (18, 24), (22, 24)).path("g", (20, 18), (24, 19)).ell(20.6, 21, 1.5, 1.6, "g").px(20, 21, "x").path("g", (24, 10), (28, 11)).dots("x", (23, 11), (8, 17), (12, 14), (25, 3), (20, 2)).path("L", (24, 8), (26, 3)).swap("w", "x").ell(21, 20, 2.6, 4, "L", only="FGHlD").ell(15, 26, 5, 1.6, "L", only="FGHlD").path("r", (18, 15), (21, 17), (25, 16)).path("r", (20, 18), (19, 22)).path("r", (22, 18), (23, 21)).dots("g", (19, 23), (23, 22), (21, 17))
 for x, y in ((3, 8), (10, 4), (29, 22), (1, 28), (15, 9), (30, 6)): g.rows(x, y, ".u.\nuxu\n.u.")
 add("jade_hare", g, RAB.replace(":coney", ":jade").replace("k:#17131f", "k:#1c4438"))
 
@@ -5560,7 +5769,7 @@ add("nine_tailed_fox", g, FOX.replace("w:white=4", "w:white"))
 
 
 # ---- bats, seen from the front with open wings
-def bat(g, k=1.0, dx=0, dy=0, span=1.0, wing="W", bone="B", body="F"):
+def bat(g, k=1.0, dx=0, dy=0, span=1.0, wing="W", bone="B", body="F", belly=None):
     """For a canvas of 24 pixels."""
     P_, R_ = places(k, dx, dy)
     c = 11.5
@@ -5568,11 +5777,12 @@ def bat(g, k=1.0, dx=0, dy=0, span=1.0, wing="W", bone="B", body="F"):
     g.twin(lambda t: t.poly(P_((9.6, 10), (X(5.6), 4), (X(1), 6), (X(-.4), 13), (X(3), 11.6), (X(4.6), 15.6), (X(7), 13), (9, 16.4), (11, 14)), wing)
            .path(bone, *R_((9.6, 10), (X(5.6), 4), (X(1), 6))).path(bone, *R_((X(5.6), 4), (X(.4), 12))).path(bone, *R_((X(5.6), 4), (X(4.6), 14.6))).path(bone, *R_((X(5.6), 4), (8.8, 15))).px(*R_((X(5.6), 3))[0], "b"))
     front(g, lambda t: t.ell((g.w - 1) / 2, dy + 13 * k, 2.7 * k, 3.7 * k, body).ell((g.w - 1) / 2, dy + 8.6 * k, 2.9 * k, 2.6 * k, body).twin(lambda u: u.poly(P_((9, 8), (8.2, 2.6), (11, 6.4)), body)))
+    if belly: g.ell((g.w - 1) / 2, dy + 14.4 * k, 1.9 * k, 2.3 * k, belly)
     g.twin(lambda t: t.px(*R_((10.2, 8.2))[0], "r").px(*R_((10.6, 10.6))[0], "w").path("n", *R_((10.4, 16.4), (10, 18))).px(*R_((9.2, 5.4))[0], "e"))
     return P_, R_
 
 
-BAT = coat("batfur").replace("W:white=2", "W:batfur=1").replace("B:bone=2", "B:batfur=3")
+BAT = coat("batfur").replace("W:white=2", "W:batfur=2").replace("B:bone=2", "B:batfur=3") + "5:bone=3 9:element=4@0.9~ "       # 5: a pale belly, the one bright spot of a grey animal
 add("bat", """
 ................
 ..F..........F..
@@ -5582,19 +5792,18 @@ add("bat", """
 WWWWBFrFFrFBWWWW
 WWBWWBFFFFBWWBWW
 WWBWWBFwwFBWWBWW
-WB.WWBFFFFBWW.BW
-W...WWFllFWW...W
-.....WFllFW.....
-......FFFF......
+WB.WWBF55FBWW.BW
+W...WW5555WW...W
+.....W5555W.....
+......F55F......
 ......n..n......
 """, BAT)
-g = G(20); bat(g, .84, 0, 1.4)
+g = G(20); bat(g, .84, 0, 1.4, belly="5")
 g.dots("w", (8, 11), (11, 11), (8, 10), (11, 10)).dots("r", (8, 12), (11, 13), (8, 14)).ell(9.5, 13, 1.6, 1.6, "R")
 add("blood_bat", g, BAT)
-g = G(24); bat(g, .9, 1.15, 5, .92)
-g.twin(lambda t: t.poly([(9, 13), (4, 3), (6, 2), (11, 10)], "F").path("e", (6, 4), (9, 11)))
-for r in (3, 5.4, 7.8): arc(g, 11.5, 19, r * 1.2, r * .5, "q", .12, .88)
-g.dots("k", (10, 12), (13, 12))
+g = G(28); bat(g, .95, 2.6, 3.4, belly="5")
+g.twin(lambda t: t.poly([(12.6, 10), (9, 9), (6.6, 4.6), (7, .6), (10, .6), (12.4, 4)], "F").poly([(11.4, 7), (9.4, 6.4), (8, 3.6), (8.4, 1.8), (9.8, 2.2), (11.2, 4.6)], "e")).rect(12, 13, 4, 2, "k")
+for r in (7, 9.6, 12.2): arc(g, 13.5, 14.6, r, r, "9", .3, .7)
 add("echo_bat", g, BAT)
 g = G(28); bat(g, 1.14, .4, 2.6, wing="N", bone="K")
 front(g, lambda t: t.poly([(13.5, 14), (9, 17), (8, 26), (13.5, 23.6), (19, 26), (18, 17)], "R"))
@@ -5602,8 +5811,8 @@ g.path("w", (12, 16), (13, 18), (14, 18), (15, 16)).rect(13, 19, 2, 2, "g").px(1
 add("night_duke", g, BAT)
 g = G(28); bat(g, 1.14, .4, 2)
 g.twin(lambda t: t.path("E", (10, 13), (6, 9), (7, 13), (2, 9), (3, 14)).path("x", (8, 11), (6, 9)).path("E", (3, 16), (1, 19), (3, 20), (1, 24)).dots("a", (5, 19), (0, 5), (4, 3))).dots("E", (11, 11), (16, 11)).path("E", (13, 14), (14, 17), (13, 20))
-add("storm_wing", g, BAT.replace("F:batfur", "F:dark").replace("W:batfur=1", "W:blue=1").replace("B:batfur=3", "B:blue=2"))
-g = G(36); bat(g, 1.5, .2, 3, 1)
+add("storm_wing", g, BAT.replace("F:batfur", "F:dark").replace("W:batfur=2", "W:blue=1").replace("B:batfur=3", "B:blue=2"))
+g = G(36); bat(g, 1.5, .2, 3, 1, belly="5")
 g.twin(lambda t: t.path("g", (9, 9), (2, 12)).dots("g", (8, 7), (2, 11)).tube("b", [(13, 9), (10, 5), (11, 1)], 1, .5)).rows(14, 6, "g..gg..g\ngg.gg.gg\nggrEErgg")
 front(g, lambda t: t.poly([(17.5, 19), (13, 22), (11, 34), (17.5, 31), (24, 34), (22, 22)], "K"))
 g.path("g", (13, 23), (17, 26), (18, 26), (22, 23)).ell(17.5, 24, 1.6, 1.7, "r").px(17, 23, "x").dots("w", (16, 18), (19, 18), (16, 19), (19, 19))
@@ -6012,22 +6221,33 @@ g.ell(3, 9, 2.2, 2.4, "D").ell(3, 9, 1.2, 1.3, "E").ell(36, 9, 2.2, 2.4, "D").el
 g.rows(13, 7, BSKULL).rows(12, 1, "..g....gg....g..\n..gg...gg...gg..\ng.gg.g.gg.g.gg.g\ngggggggggggggggg\n.gGggGgEEgGggGg.\n..gggggEEggggg..").rows(16, 18, "gBkBBkBg\n.BkBBkB.\n.kBkkBk.\n..EDDE..\n..EDDE..\n...EE...").dots("x", (3, 8), (36, 8))
 add("arch_lich", g, DEATH + "P:purple+1 W:purple-1 V:purple 1:soul=3@0.4~ E:soul=4 ", hand=[36, 14])
 
-g = G(32)
-g.rows(8, 0, """
-....BBBBBBB.....
-...BBBBBBBBB....
-..BBBBBBBBBBB...
-..BkkkkBkkkkB...
-..BkEEkBkEEkB...
-..BBkkBkBkkBB...
-...BBBkkkBBB....
-...wBkBkBkBw....
-..w.BkBkBkB.w...
+g = G(36, None, 2, 2)                                       # not everything in it is from the same giant. This one has several arms
+g.rows(8, -1, """
+..BBBBBBBBBB....
+.BBBBBBBBBBBB...
+.BBBBBBBBBBBBBB.
+.BkkkBBBkkkBBBBB
+.BkEkBBBkEkBBBBB
+.BBBBBkBBBBBBkBB
+..BBBkkBBBBBBBB.
+....BBBBBBBBBB..
+...wBwBwBwBwBw..
+....kkkkkkkkk...
+...KBKBKBKBKB...
 """)
-g.twin(lambda t: t.ell(5, 11, 4.2, 2.8, "B").tube("B", [(4.4, 13), (3.6, 19)], 1.9, 1.4).tube("K", [(3.4, 20), (3, 25)], 1.4, 1.2).ell(3.6, 26.6, 3, 1.9, "B").dots("k", (2, 27), (4, 27), (6, 27)).tube("B", [(12, 23), (11, 26)], 1.9, 1.5).rect(9, 27, 4, 2, "B").rect(8, 29, 6, 2, "B").dots("k", (9, 30), (11, 30)).poly([(2, 10), (1, 5), (5, 9)], "K"))
-ribs(g, 15.4, 10, 5, 8)
-g.rect(14, 9, 3, 13, "B").ell(15.5, 22, 5.4, 2.4, "B").dots("k", (12, 22), (19, 22), (13, 22), (18, 22)).ell(15.5, 15, 1.8, 2.2, "D").ell(15.5, 15, 1, 1.3, "E")
-add("bone_giant", g, DEATH, hand=[28, 26])
+g.poly([(8, 1), (4, -2), (5, 3), (8, 5)], "w").poly([(22, 0), (27, -2), (27, 3), (23, 4)], "K")
+def bones_(c, w, *pts):
+    front(g, lambda t: [t.tube(c, [a, b], w, w * .8).ell(b[0], b[1], w * 1.35, w * 1.25, c) for a, b in zip(pts, pts[1:])])
+bones_("K", 1.3, (25, 14), (31, 12), (33, 5)); g.dots("K", (31, 2), (33, 1), (35, 3), (32, 3), (34, 4), (33, 2))      # one arm too many
+bones_("B", 1.9, (6, 12), (3, 18), (3, 25)); bones_("B", 1.9, (24, 13), (28, 19), (27.6, 25))
+for x in (0, 2, 4): g.path("B", (x, 27), (x, 29))
+for x in (25, 27, 29): g.path("B", (x, 27), (x, 29))
+bones_("K", 1.7, (12, 22), (10, 26), (10.4, 30)); bones_("B", 1.9, (19, 22), (20, 26), (20, 30)); g.rect(7, 31, 6, 2, "K").rect(17, 31, 7, 2, "B").dots("k", (9, 32), (11, 32), (19, 32), (21, 32))
+g.rect(6, 10, 19, 2, "B").rect(14, 11, 3, 12, "B").ell(15.4, 22.4, 6, 2.2, "B").dots("k", (12, 22), (19, 22), (13, 22), (18, 22))
+for i, y in enumerate((13, 16, 19)):                         # the ribs of a horse, or of something that ate horses
+    g.path("B", (14, y), (8 + i, y + 1), (9 + i, y + 3)).path("B", (16, y), (22 - i, y + 1), (21 - i, y + 3))
+g.ell(15.5, 16, 2, 2.4, "D").ell(15.5, 16, 1, 1.4, "E")
+add("bone_giant", g, DEATH.replace("B:bones ", "B:bones+1 "), hand=[29, 28])
 
 g = G(40)                                                   # a giant made of the fallen
 brute(g, 0.4, 2.6, 1.235, body="R", arm="Z", hand="Z", leg="R")
@@ -6071,6 +6291,7 @@ def gear(id, *parts):
 
 
 def art(x, y, text): return lambda g: g.rows(x, y, text)
+def face_free(x, y, w, h): return lambda g: g.rect(x, y, w, h, ".")      # here one sees who is inside
 def pair(f): return lambda g: g.twin(f)
 def cape(c, w=3, bottom=22, top=15): return pair(lambda t: t.poly([(11, top - 1.6), (9 - w * .3, top - 1.2), (8.2 - w * .5, top + 1), (9.5 - w, bottom - 1), (10.2 - w, bottom + .5), (10.8, bottom + .5)], c))
 def plate(c, legs=None): return lambda g: g.rect(10, 15, 8, 4, c).rect(9, 16, 1, 2, c).rect(18, 16, 1, 2, c).rect(11, 19, 6, 1, c).rect(11, 20, 2, 2, legs or c).rect(15, 20, 2, 2, legs or c)
@@ -6116,7 +6337,7 @@ helm = lambda c: art(8, 6, HELM.replace("I", c))
 hood = lambda c, d: art(8, 5, HOOD.replace("D", d).replace("C", c))
 
 # ---- tier 2
-gear("class_knight", cape("C", 2), plate("J"), shoulders("J", 2.6), helm("J"), art(12, 1, "..CC..\n.CCCC.\nCCCDC.\nCD.CC.\n....C."), art(12, 15, "CCCC\nCggC\nCggC\nCCCC\nCCCC\n.CC."), spots("g", (8, 14), (19, 14), (13, 13), (14, 13)))
+gear("class_knight", cape("C", 2), plate("J"), shoulders("J", 2.6), helm("J"), face_free(12, 10, 6, 3), art(12, 1, "..CC..\n.CCCC.\nCCCDC.\nCD.CC.\n....C."), art(12, 15, "CCCC\nCggC\nCggC\nCCCC\nCCCC\n.CC."), spots("g", (8, 14), (19, 14), (13, 13), (14, 13)))
 gear("class_berserk", art(7, 13, ".FF........FF.\nFFFFF....FFFFF\nfFFFFFffFFFFFf\n.fFfFf..fFfFf."), line("r", (12, 17), (15, 19)), line("r", (15, 16), (13, 19)), art(8, 5, "w..........w\nww.IIIIII.ww\n.wIIIIIIIIw.\n..IIIbbIII..\n..bbbbbbbb.."), art(9, 18, "R........R\nR.LLggLL.R"), art(10, 19, "..LLLLLL\n.FLFLFLF.\n.f.FF.f."), spots("L", (11, 21), (12, 21), (15, 21), (16, 21)))
 gear("class_swordmaster", line("a", (3, 9), (8, 14)), line("a", (4, 9), (9, 14)), line("g", (3, 12), (6, 9)), line("L", (1, 7), (3, 9)), robe("C", 1), line("T", (12, 15), (13, 18), (13, 22)), line("T", (15, 15), (14, 18), (14, 22)), spots(".", (13, 21), (14, 21), (13, 22), (14, 22), (13, 20)), art(9, 18, ".RRRRRRRR."), art(7, 18, "RR\nR.\nRR\n.R"), hem("T"), art(9, 9, "TTTTTTTTTT"), art(5, 9, "..TT\nTTT.\nT..."))
 gear("class_spellblade", robe("C", 0), art(13, 15, "JJJJJJ\nJJJJJJ\nJJJJJ.\n.JJJJ."), lambda g: g.ell(18.6, 14.6, 2.8, 2.4, "J"), line("e", (15, 16), (16, 17), (15, 18)), spots("E", (18, 14), (19, 15), (18, 16)), art(10, 18, "gggggggg"), line("e", (10, 20), (11, 22)), line("e", (12, 19), (13, 22)), hem("e"), art(9, 9, "gg.ggEg.gg"), art(4, 12, ".E.\nEeE\n.E.\n...\ne.."), pair(lambda t: t.rect(9, 13, 2, 2, "D")))
@@ -6157,7 +6378,7 @@ iCCCgCCCi
 iCCCCCCCi
 .iCCCCCi.
 ..iiiii..
-"""), spots("a", (1, 11), (9, 11), (2, 20), (8, 20)), art(12, 18, "gggggg"))
+"""), spots("a", (1, 11), (9, 11), (2, 20), (8, 20)), art(12, 18, "gggggg"), face_free(11, 10, 7, 2), line("I", (10, 9), (18, 9)))
 gear("class_warbringer", cape("R", 5, 23), pair(lambda t: t.dots(".", (5, 23), (7, 23), (6, 22), (9, 23))), plate("K"), shoulders("K", 3.4), spikes("a", 2, 13), helm("K"), pair(lambda t: t.poly([(9, 9), (4, 8), (3, 2), (6, 5.6), (9.6, 6)], "w")), spots("r", (10, 10), (11, 10), (12, 10), (14, 10), (15, 10), (16, 10), (17, 10)), art(11, 15, "r....r\n.r..r.\n..rr.."), art(11, 18, ".wwww.\nwkwwkw\n.wwww."), line("m", (10, 17), (12, 16)))
 gear("class_blade_saint", line("a", (4, 14), (1, 3)), line("a", (23, 14), (26, 3)), line("I", (5, 14), (2, 3)), line("I", (22, 14), (25, 3)), line("g", (3, 14), (6, 13)), line("g", (21, 13), (24, 14)), line("C", (5, 15), (5, 17)), line("C", (22, 15), (22, 17)), robe("W", 2), line("C", (12, 15), (13, 17), (13, 22)), line("C", (15, 15), (14, 17), (14, 22)), art(9, 18, ".CCCCCCCC."), art(16, 19, "CC\n.C\n.C\n.CC"), hem("C"), pair(lambda t: t.rows(6, 15, ".WWW\nWWWW\nWWW.\nVVV.")), art(9, 9, "WWWWWWWWWW"), art(4, 8, "..WWW\nWWW..\n..WW.\nWW..."), spots("X", (13, 0), (3, 1), (24, 1), (8, 3), (19, 3)))
 gear("class_rune_knight", cape("n", 4), plate("K"), shoulders("K", 3.2), helm("K"), art(10, 10, "EEEEEEEE"), art(12, 3, "..ee\n.eEe\n.eEe\n.eEe"), pair(lambda t: t.dots("E", (7, 14), (8, 15), (7, 16), (9, 16)).dots("e", (5, 21), (7, 20), (6, 18), (8, 22))), art(11, 15, "e.EE.e\n.eEEe.\n..EE..\n.e..e."), line("e", (11, 20), (12, 21)), line("e", (16, 20), (15, 21)), art(1, 9, ".e.\neEe\n.e.\n.e."), art(24, 9, "e.e\n.E.\ne.e"), art(1, 17, "ee.\n.E.\n.ee"), art(24, 16, ".ee\n.E.\nee."), spots("q", (3, 14), (24, 13)))
@@ -6366,7 +6587,7 @@ gear("class_goldmaker", robe("P", 3), lambda g: [g.px(x, y, "g") for y in range(
 gear("class_horizon_lancer", *[line(c, a, b) for c, a, b in (("4", (12, 17), (1, 2)), ("4", (14, 17), (7, 1)), ("4", (10, 19), (0, 9)))], *[spots("a", *p) for p in (((0, 0), (1, 1), (0, 1), (1, 0), (1, 2)), ((6, 0), (7, 1), (7, 0), (6, 1)), ((0, 8), (0, 7), (1, 8)))], shape("U", (10, 13.4), (18, 13.4), (27.6, 18.4), (-.6, 18.4)), shape("R", (4, 16.4), (24, 16.4), (27.6, 19), (27.6, 20.4), (-.6, 20.4), (-.6, 19)), lambda g: g.rect(0, 20, 28, 1, "O").rect(1, 21, 26, 1, "Y").rect(3, 22, 22, 1, "y"), pair(lambda t: t.dots("x", (6, 16), (4, 17), (8, 15), (3, 18))), hole(11, 20, 16, 23), plate("K", "K"), pair(lambda t: t.ell(8.8, 14.8, 2.6, 1.8, "g")), line("g", (11, 15), (13, 18)), line("g", (16, 15), (14, 18)), art(12, 15, ".yy.\n.yy."), block("g", 10, 18, 8, 1), art(11, 21, "gg..gg"),
      art(8, 5, "...KKKKKK...\n..KKKKKKKK..\n..KKKggKKK..\n..KKKggKKK..\n..gggggggg..\n..Kyy..yyK..\n..KK....KK..\n..KKK..KKK.."), pair(lambda t: t.poly([(10, 9), (4, 6), (8, 7), (5, 2.6), (10, 6)], "g")), art(13, 1, "RR\nRR\nOO\nOO"))
 gear("class_last_gate", lambda g: g.ell(13.5, 11.4, 13.6, 11.6, "S").rect(0, 11, 28, 13, "S").ell(13.5, 12, 9.6, 8.4, "h").rect(4, 12, 20, 12, "h"), pair(lambda t: [t.path("k", a, b) for a, b in (((0, 13), (3, 13)), ((0, 17), (3, 17)), ((0, 21), (3, 21)), ((1, 7), (4, 9)), ((5, 2), (7, 5)), ((10, 0), (11, 3)))]), pair(lambda t: t.poly([(3.6, 9), (7.6, 6), (7.6, 24.6), (3.6, 23)], "4").path("M", (6, 8), (6, 23)).rect(4, 12, 4, 1, "I").rect(4, 19, 4, 1, "I").dots("g", (7, 15), (7, 16))), art(12, 0, "gggg\ngEEg\n.gg."), plate("K"), shoulders("i", 2.4), line("E", (13, 15), (13, 20)), line("E", (14, 15), (14, 20)), pair(lambda t: t.path("g", (12, 15), (12, 19)).rect(11, 21, 2, 1, "g")),
-     art(9, 6, "..KKKKKK..\n.KKKKKKKK.\n.KKKEEKKK.\n.KKKEEKKK.\n.KEEEEEEK.\n.KKKEEKKK.\n.KKKEEKKK.\n..KKEEKK.."), art(9, 5, "g.g.gg.g.g\n.gggggggg."), lambda g: g.rect(4, 23, 20, 1, "S"))
+     art(9, 6, "..KKKKKK..\n.KKKKKKKK.\n.KKKEEKKK.\n.KKKEEKKK.\n.KEEEEEEK.\n.KKKEEKKK.\n.KKKEEKKK.\n..KKEEKK.."), art(9, 5, "g.g.gg.g.g\n.gggggggg."), lambda g: g.rect(4, 23, 20, 1, "S"), face_free(11, 9, 6, 4))
 
 # ---- tier 5
 gear("class_worldpillar", pair(lambda t: t.rect(2, 9, 5, 14, "W").rect(1, 8, 7, 1, "g").rect(1, 22, 7, 2, "g").path("V", (3, 10), (3, 21)).path("V", (5, 10), (5, 21))), lambda g: g.rect(0, 6, 28, 2, "S").rect(1, 5, 26, 1, "P").rect(3, 4, 22, 1, "p"), art(2, 0, "..WW.....................\n.WSSW...PP..........PP...\n.SSSS..PPPP...RRR..PPPP..\nSSSSSS.PPPP..RRRRR.PPPP..\nSSSSSSS.M.....AkA...M....\n".replace("AkA", "AkA")), spots("y", (17, 4)), pair(lambda t: t.dots("M", (4, 8), (10, 8)).dots("S", (3, 8), (11, 8))), cape("n", 1, 22), plate("g"), shoulders("W", 2.8), pair(lambda t: t.path("g", (7, 15), (10, 16))), art(10, 15, "gWWyyWWg\nWWyxxyWW\nWWyxxyWW\ngWWyyWWg"), art(11, 19, "NNNNNN\nNN..NN"), pair(lambda t: t.rect(11, 21, 2, 1, "W")), art(8, 8, "..gggggggg..\n..gWgEEgWg..\n..g......g.."), pair(lambda t: t.dots("H", (8, 11), (8, 18), (0, 10), (0, 14), (0, 18))))
@@ -6795,18 +7016,19 @@ VVVvvvvvvVVV
 .....ww.....
 """, "V:coney v:coney+1 w:white=4 ")
 add("mat_rabbit_foot", """
-....gggg....
-...g....g...
-....gggg....
-....GGGG....
-....VVVV....
-...VVVVV....
-...VVVVV....
-...VVVVV....
-...VVVVVVV..
+..g.g.......
+.g...g......
+..g.g.......
+..GGG.......
+..GgGG......
+..VVVV......
+.VVVVVV.....
+.VVVVVVV....
+.VVVVVVVV...
 ..VVVVVVVVV.
-..VVvVvVvVV.
-...wwwwwww..
+...VVVVVVwww
+....VvwVvwww
+.....wwwwww.
 """, ITEM + "V:coney v:coney=1 w:white=4 ")
 add("mat_boar_hide", """
 .d.dd.dd.d..
@@ -7769,13 +7991,17 @@ class P:
         x0, y0, x1, y1 = max(0, x), max(0, y), min(self.w, x + w), min(self.h, y + h)
         if x1 <= x0 or y1 <= y0: return self
         part = self.a[y0:y1, x0:x1]
+        if alpha >= 1: part[:] = (*rgb(c), 255.0); return self
         old = part[..., 3:] / 255
         both = alpha + old * (1 - alpha)
         part[..., :3] = (np.array(rgb(c), float) * alpha + part[..., :3] * old * (1 - alpha)) / both
         part[..., 3:] = both * 255
         return self
 
-    def px(self, x, y, c, alpha=1.0): return self.rect(x, y, 1, 1, c, alpha)
+    def px(self, x, y, c, alpha=1.0):
+        if alpha < 1: return self.rect(x, y, 1, 1, c, alpha)
+        if 0 <= x < self.w and 0 <= y < self.h: self.a[y, x] = (*rgb(c), 255.0)
+        return self
     def dots(self, c, *pts, alpha=1.0):
         for x, y in pts: self.px(x, y, c, alpha)
         return self
@@ -7833,6 +8059,7 @@ def speckle(w, h, base, spread, seed, soft=1):
     return np.clip(np.array(rgb(base), float)[None, None] + r[..., None] * spread, 0, 255)
 
 
+@functools.lru_cache(None)
 def shift(c, k):
     """k above 0: towards white, below 0: towards black."""
     v = rgb(c)
@@ -7855,10 +8082,7 @@ def over(dst, src, x, y, alpha=1.0):
 SECTION[0] = "biomes"
 
 
-def biome_moss(tone):
-    """The three moss pictures in the colours of another landscape. tone: dark, middle, light, shadow."""
-    leg = f"a:{tone[0]} b:{tone[1]} c:{tone[2]} d:{tone[3]} "
-    return {c.split(":")[0]: c.split(":")[1] for c in leg.split()}
+Canvas = P  # the short name is used for other things further down
 
 
 def biome_ground(id, floor, weights, detail, colors, wall, rock, moss, floor_fn=None):
@@ -7869,14 +8093,7 @@ def biome_ground(id, floor, weights, detail, colors, wall, rock, moss, floor_fn=
         add_rgb(f"biome_{id}_floor_{v}", a, ground=True)
         add_rgb(f"biome_{id}_wall_{v}", stones(300 + v + sum(map(ord, id)), wall, 2), ground=True)
         add_rgb(f"biome_{id}_rock_{v}", stones(400 + v + sum(map(ord, id)), rock, 2), ground=True)
-    names = {rgb(c): k for k, c in biome_moss(("#2f4c3a", "#3b5e40", "#54784a", "#243a30")).items()}
-    new = biome_moss(moss)
-    for i in (1, 2, 3):
-        old = FILES[SPRITES[f"moss_{i}"]["layers"][0]["file"]].copy()
-        for color, k in names.items():
-            hit = (old[..., 0] == color[0]) & (old[..., 1] == color[1]) & (old[..., 2] == color[2])
-            old[hit, :3] = rgb(new[k])
-        add_rgb(f"biome_{id}_moss_{i}", old)
+    moss_pictures(f"biome_{id}_moss", moss)
 
 
 def slabs(v):
@@ -7886,8 +8103,8 @@ def slabs(v):
     for row in range(2):
         for col in range(3):
             x0 = [[0, 6, 11], [0, 4, 10]][row][col]; x1 = [[6, 11, 16], [4, 10, 16]][row][col]
-            a[row * 8:row * 8 + 8, x0:x1] = rgb(["#514b48", "#4b4644", "#554e4a", "#4e4846"][(row * 3 + col + v) % 4])
-            a[row * 8, x0:x1] = rgb("#625b56"); a[row * 8 + 7, x0:x1] = rgb("#2f2b2c"); a[row * 8:row * 8 + 8, x1 - 1] = rgb("#36312f")
+            a[row * 8:row * 8 + 8, x0:x1] = rgb(["#4f4946", "#4b4643", "#524b48", "#4d4745"][(row * 3 + col + v) % 4])
+            a[row * 8, x0:x1] = rgb("#59524e"); a[row * 8 + 7, x0:x1] = rgb("#3a3533"); a[row * 8:row * 8 + 8, x1 - 1] = rgb("#3f3937")
     for _ in range(9):
         y, x = r.integers(1, 15, 2)
         a[y, x] = np.clip(a[y, x] * r.choice([0.86, 1.12]), 0, 255)
@@ -8360,7 +8577,7 @@ def sheet_biomes(path):
                 kind = "floor" if d < 5.6 else "wall" if d < 6.9 else "rock"
                 part.paste(pic(f"biome_{id}_{kind}_{r.integers(3)}"), (x * 16, y * 16))
                 if kind == "floor" and f"biome_{id}_pool" in SPRITES and x > 8: part.paste(pic(f"biome_{id}_pool"), (x * 16, y * 16)); continue
-                if kind == "floor" and x < 5: part.alpha_composite(pic(f"biome_{id}_moss_{1 + r.integers(3)}"), (x * 16, y * 16))
+                if kind == "floor" and x < 5: part.alpha_composite(pic(f"biome_{id}_moss_{1 + r.integers(3)}" + ("", "_b", "_c")[r.integers(3)]), (x * 16, y * 16))
         for i, p in enumerate((decor[id] + " " + decor[id]).split()):
             q = compose(f"prop_{p}_{i // 2}"); part.alpha_composite(q, (int([5, 7, 4, 7][i] * 16 - q.width / 2 + 8), int([3, 3, 5, 5][i] * 16 - q.height / 2 + 8)))
         part = part.resize((part.width * big // 2, part.height * big // 2), Image.NEAREST)
@@ -9189,7 +9406,7 @@ g.dots("M", (4, 10), (7, 8), (11, 7), (14, 5), (9, 10), (17, 7)).dots("V", (6, 1
 g.rect(6, 4, 1, 4, "w").rows(4, 2, ".RRR.\nRRwRR").rect(11, 3, 1, 3, "w").rows(10, 1, "RR.\nRwR").dots("y", (14, 8), (4, 12)).path("v", (9, 6), (8, 3)).path("v", (15, 4), (16, 1)).dots("M", (8, 2), (16, 0), (17, 2))
 add("moss_bear", g, coat("fur").replace("w:white=4", "w:bone=4"))
 
-g = G(28)                                                   # rears up and claps
+g = G(32, None, 2, 3)                                       # rears up and claps
 g.tube("D", [(10, 20), (8.6, 25)], 3, 2.6).tube("D", [(17, 20), (18.4, 25)], 3, 2.6).rect(5, 25, 7, 2, "D").rect(16, 25, 7, 2, "D")
 g.ell(13.5, 17, 7.4, 8, "F").ell(13.5, 18.4, 4.6, 5.8, "L")
 g.twin(lambda t: t.tube("G", [(7.6, 12), (3, 10), (4, 4)], 2.9, 2.6).ell(4.4, 3.4, 2.7, 2.4, "G").dots("w", (2, 0), (4, 0), (6, 0)))
@@ -9299,7 +9516,7 @@ g = G(28)                                                   # one can watch its 
 row = centipede(g, lambda t: (4 + 18.6 * t, 13 - 8 * math.sin(t * 6.4 + .4)), 14, 2.1, 2.9, plate="Z", dark="Y", leg="a", reach=3)
 for i, (x, y) in enumerate(row[:-1]): g.px(round(x - .8), round(y - .9), "x").px(round(x), round(y), "R" if i in (5, 6) else "E" if i % 3 == 0 else "n")
 g.ell(row[-1][0], row[-1][1], 3.6, 3.2, "Z").ell(row[-1][0], row[-1][1], 1.8, 1.6, "e"); fangs(g, round(row[-1][0]), round(row[-1][1]), "x"); g.dots("x", (3, 5), (24, 5), (9, 24), (15, 2))
-add("glass_centipede", g, CEN.replace("a:dark=3", "a:mana=3") + "Z:mana=4@0.85 Y:mana=1@0.9 n:mana=3 ")
+add("glass_centipede", g, DARK_CEN.replace("a:dark=3", "a:mana=3") + "Z:mana=4@0.85 Y:mana=1@0.9 n:mana=3 ")
 
 g = G(28)                                                   # every joint is a little oven door
 row = centipede(g, lambda t: (3.6 + 17 * t, 14.4 - 8 * math.sin(t * 5.2 + .9)), 12, 2.5, 3.4, plate="S", leg="l", reach=2.4)
@@ -9519,16 +9736,17 @@ g.dots("q", (0, 6), (39, 7), (3, 3), (36, 2), (19, 1), (20, 2))
 add("wolf_at_the_door", g, BEAST.replace(":pelt", ":dark").replace("L:dark+1", "L:dark+1") + "E:ember=4 ")
 
 # ---- ants
-g = G(40)                                                   # nobody moved out of the nest; the nest moved out
-legs(g, 30, (10, 15, 22, 27), 38, (-5, -2, 2, 4), thick=3)
-g.poly([(0, 28), (5, 15), (9, 5), (12, 1), (15, 4), (19, 13), (25, 28)], "O").ell(12, 28.6, 13, 4, "O")
-g.path("Q", (3, 21), (8, 18), (15, 18), (20, 17)).path("Q", (6, 12), (11, 11), (17, 10)).path("Q", (1, 26), (9, 24), (17, 25), (24, 24)).path("Q", (9, 5), (14, 5))
-for x, y in ((11, 7), (7, 14), (15, 14), (5, 20), (12, 21), (19, 21), (8, 26), (16, 28)): g.ell(x, y, 1.6, 1.8, "k").px(x, y, "F").px(x, y + 1, "f")
-for x, y in ((3, 18), (10, 13), (17, 17), (9, 21), (20, 25), (14, 8), (4, 24)): g.dots("s", (x, y), (x + 2, y)).px(x + 1, y, "A")
-g.rect(12, -1, 1, 3, "w").rect(13, -1, 4, 2, "r").rows(1, 25, "p.p\nppp").rows(18, 11, ".p.\nppp")
-g.ell(24.6, 26, 4.6, 5.4, "T").ell(32, 24, 7, 7.4, "H").poly([(25, 20), (28, 14), (36, 15), (39, 22), (33, 18)], "I").dots("P", (28, 16), (32, 16), (36, 17))
-g.ell(35, 23, 1.7, 1.9, "k").px(35, 22, "y").px(36, 23, "y").path("a", (33, 15), (34, 9), (38, 7)).path("a", (29, 15), (28, 9), (31, 6)).tube("m", [(36, 29), (39, 31), (37, 35)], 1.2, .8).tube("m", [(31, 31), (32, 34), (35, 36)], 1.2, .8)
-add("marching_city", g, EANT + "O:earth Q:earth=1 k:#17131f F:flame=4 f:flame=3 r:red=3 w:wood p:green=2 ")
+g = G(44)                                                   # nobody moved out of the nest; the nest moved out
+insect_legs(g, ((26, 28, 23, 17, 21), (28, 28, 29, 16, 29), (29, 28, 34, 18, 37)), 39, 1, "9", "9")
+g.poly([(0, 29), (4, 17), (8, 7), (11, 2), (14, 5), (18, 13), (23, 28)], "O").ell(11.4, 29, 11.6, 4, "O")
+g.path("Q", (3, 22), (8, 19), (14, 19), (19, 18)).path("Q", (6, 13), (10, 12), (16, 11)).path("Q", (1, 27), (8, 26), (16, 27), (22, 26)).path("Q", (8, 7), (13, 7))
+for x, y in ((10, 9), (7, 15), (14, 15), (4, 22), (11, 22), (17, 22), (7, 28), (15, 29)): g.ell(x, y, 1.6, 1.8, "k").px(x, y, "F").px(x, y + 1, "f")
+for x, y in ((3, 19), (10, 14), (15, 18), (8, 22), (18, 26), (13, 10), (4, 26)): g.dots("s", (x, y), (x + 2, y)).px(x + 1, y, "A")
+g.rect(11, 0, 1, 3, "w").rect(12, 0, 4, 2, "r").rows(0, 27, "p.p\nppp").rows(16, 12, ".p.\nppp")
+g.rect(22, 27, 4, 3, "T").ell(27.4, 27.6, 3.8, 4, "T").ell(37, 29.6, 6, 5.8, "H").poly([(31, 27), (33, 21), (40, 21), (43, 27), (38, 25)], "I").dots("P", (33, 22), (37, 22), (41, 23))
+g.ell(39.6, 28.4, 1.7, 1.9, "k").px(39, 27, "y").px(40, 28, "y").path("a", (38, 21), (39, 15), (42, 13)).path("a", (35, 21), (34, 15), (37, 12)).tube("m", [(40, 34), (43, 36), (41, 40)], 1.2, .8).tube("m", [(37, 34), (38, 38), (41, 40)], 1.2, .8)
+insect_legs(g, ((25, 29, 19, 20, 8), (26, 29, 25, 18, 20), (29, 29, 32, 21, 32)), 42, 2)
+add("marching_city", g, EANT.replace("l:chitin=2", "l:chitin=3") + "O:earth Q:earth=1 k:#17131f F:flame=4 f:flame=3 r:red=3 w:wood p:green=2 9:chitin=1 0:#17131f ")
 
 # ---- bats
 g = G(40)                                                   # there used to be a sky here
@@ -9540,16 +9758,22 @@ g.twin(lambda t: t.poly([(17, 8), (15, 3), (18.6, 7)], "R").dots("E", (17, 11), 
 add("night_itself", g, BAT.replace("K:dark", "K:blue=1").replace("F:batfur", "F:dark") + "e:mana=3 y:#ffe898 E:#ffe898 b:blue=3 ")
 
 # ---- beetles
-g = G(40)                                                   # somebody has to push it up every morning
+g = G(48)                                                   # somebody has to push it up every morning, backwards, as beetles do
+g.poly([(1, 42), (4, 39.4), (44, 30), (46.6, 32), (45, 36), (38, 40), (27, 43), (12, 45), (3, 44.6)], "u").path("t", (4, 40), (43, 31)).dots("u", (2, 45), (16, 46), (34, 42), (41, 39), (0, 43)).dots(".", (45, 35), (39, 39), (28, 43), (13, 45))
+for x, y in ((8, 43), (20, 41), (33, 38), (40, 35)): g.path("t", (x, y), (x + 3, y))
 for i in range(20):
-    a = math.pi * i / 10; g.path("q", (round(26 + 13 * math.cos(a)), round(14 + 13 * math.sin(a))), (round(26 + (17 if i % 2 else 15) * math.cos(a)), round(14 + (17 if i % 2 else 15) * math.sin(a))))
-g.ell(26, 14, 12.6, 12.6, "f").ell(26, 14, 11, 11, "O").ell(25, 12.6, 8, 8, "o").ell(24, 11, 4.4, 4.4, "x").path("O", (20, 18), (25, 20), (31, 17)).path("f", (30, 22), (35, 17)).path("f", (19, 22), (23, 24))
-for q in (((6, 33), (3, 36), (1, 39)), ((10, 34), (10, 37), (13, 39)), ((5, 29), (9, 25), (14, 22))): g.tube("k", list(q), 1.3, 1)
-front(g, lambda t: t.poly([(1, 34), (3, 24), (11, 23), (17, 29), (17, 36), (5, 38)], "A").ell(9, 31, 8.4, 6.6, "A").ell(18, 32, 4, 4.4, "K"))
-front(g, lambda t: t.tube("K", [(18, 30), (18, 24), (22, 24)], 1.5, 1.2).tube("K", [(20, 33), (25, 31), (28, 27)], 1.6, 1.2))
-g.path("0", (3, 28), (10, 28), (15, 33)).path("g", (2, 34), (8, 37), (15, 36)).path("g", (4, 26), (10, 25), (15, 29)).ell(9, 32.6, 1.8, 1.8, "o").px(9, 32, "x").dots("g", (6, 31), (12, 32), (7, 34)).rows(19, 32, ".K.K\nKKKK\n.KKK").dots("r", (20, 31))
-g.dots("o", (2, 5), (8, 12), (38, 32), (5, 17), (32, 37)).path("t", (0, 39), (39, 39))
-add("sun_roller", g, INS + "O:flame=3~ o:flame=4~ f:flame=2~ q:flame=4@0.4~ t:tan=1 ")
+    a = math.pi * i / 10; g.path("q", (round(32 + 14 * math.cos(a)), round(16.4 + 14 * math.sin(a))), (round(32 + (18 if i % 2 else 16) * math.cos(a)), round(16.4 + (18 if i % 2 else 16) * math.sin(a))))
+g.ell(32, 16.4, 13.6, 13.6, "f").ell(32, 16.4, 12, 12, "O").ell(31, 15, 8.6, 8.6, "o").ell(30, 13.4, 4.8, 4.8, "x").path("O", (26, 20), (31, 22), (37, 19)).path("f", (36, 25), (41, 19)).path("f", (25, 25), (29, 27))
+def leg_(*pts):
+    front(g, lambda t: t.tube("K", list(pts), 1.4, .9))
+leg_((10, 34), (7, 31), (4, 38)); leg_((14, 35), (12, 38), (8, 41)); leg_((20, 32), (22, 34), (20, 38))
+front(g, lambda t: t.poly([(6, 38.6), (4, 34), (8, 32), (13, 34), (12, 39)], "K"))                      # head down
+g.dots("r", (6, 35), (7, 35)).path("K", (5, 38), (3, 36)).path("K", (4, 35), (2, 32))
+front(g, lambda t: t.tube("K", [(12, 33), (14, 31)], 4.6, 5).ell(18, 25.6, 8.4, 8.4, "A").poly([(10, 27), (13, 33.6), (24, 31), (26.4, 24), (20, 28)], "A"))
+g.path("0", (11, 30), (17, 25), (24, 18)).path("0", (12, 31), (18, 26), (25, 19)).path("g", (13, 24), (18, 20), (22, 18)).path("g", (15, 33), (22, 30), (26, 25)).ell(20.6, 27.4, 1.7, 1.7, "o").px(20, 27, "x").dots("g", (17, 30), (24, 25), (12, 29), (15, 28))
+leg_((22, 24), (24, 19), (21, 14)); leg_((24, 27), (28, 29), (27, 25))                                 # the hind legs against the sun
+g.dots("o", (3, 8), (10, 14), (44, 40), (6, 22), (16, 6))
+add("sun_roller", g, INS + "O:flame=3~ o:flame=4~ f:flame=2~ q:flame=4@0.4~ t:tan=1~ u:earth=2~ ")
 
 # ---- boars
 g = G(40); boar(g, 1.62, 0, 4.6, 1, bristle="Q")            # the valley is its footprint
@@ -9594,6 +9818,4047 @@ front(g, lambda t: t.poly([(14, 4), (25, 4), (24, 10), (19.5, 13.4), (15, 10)], 
 g.twin(lambda t: t.ell(16, 7.4, 1.5, 2.1, "R").px(16, 6, "r").path("a", (17, 4), (15, 0), (11, -1)).path("m", (18, 11), (16, 13), (18, 15)).dots("m", (9, 8), (13, 25))).rows(15, 0, "g...gg...g\ngg.gEEg.gg\n.gggggggg.").path("o", (19, 7), (19, 10)).path("o", (20, 7), (20, 10))
 add("black_summer", g, INS.replace("K:dark ", "K:earth-1 ") + "w:white=3@0.6~ ")
 
+
+# ================================================================ special places and moods
+# The centrepieces of the special rooms (data/places) stand on 3 x 3 tiles: place_<id>, and place_<id>_1 for those that move a
+# little. placefloor_<kind>_0..2 is the ground of such rooms, mood_<id> the small sign of a mood (data/moods).
+SECTION[0] = "places"
+INK = "#17131f"
+ROW = {k: ["#%02x%02x%02x" % c for c in v] for k, v in RAMPS.items()}
+ROW.update({k: v.split() for k, v in {
+    "old":    "#332d2e #524a47 #756b64 #958a7f #bbae9e",             # the warm stone of the ruins
+    "slate":  "#26252f #3c3c4a #585968 #787a8a #a4a7b4",
+    "moss":   "#22361f #37562c #51763a #749a4c #a6c26a",
+    "teal":   "#26403f #3d625e #5d8880 #86b0a4 #bcdccc",
+    "brass":  "#3a2618 #6c4a26 #a07a3c #cda958 #f0dc98",
+    "wine":   "#2e1018 #541d26 #803038 #a84c4c #d08070",
+    "plum":   "#251a38 #413060 #654c8c #8f74b4 #c4b0dc",
+    "root":   "#2a1d18 #493428 #6c503a #907050 #bc9c74",
+    "hide":   "#4a3527 #745640 #9c7a5a #c2a27c #e6d0aa",
+    "sand":   "#5a4630 #80684a #a08560 #bfa57a #dcc89c",
+    "wax":    "#7a6a58 #b8a688 #dccda8 #f2e8c8 #fffbe8",
+    "silk":   "#4c4656 #837c90 #b2abbc #d8d2dc #f8f4f4",
+    "door":   "#1c3028 #31503f #4b7459 #6f9a78 #a4c8a0",
+    "coal":   "#0c0a12 #1c1922 #2e2a36 #47424f #6a6472"}.items()})
+
+
+class Stage:
+    """A picture made of lit bodies. The light comes from the upper left, and everything solid gets an outline at the end."""
+
+    def __init__(self, w=48, h=None):
+        self.w, self.h = w, h or w
+        self.y, self.x = np.mgrid[0:self.h, 0:self.w].astype(float)
+        self.a = np.zeros((self.h, self.w, 4))
+        self.solid = np.zeros((self.h, self.w), bool)
+
+    def lay(self, mask, tone, row, ink=None):
+        """Colours the mask by tone (a number or an array, 0 dark to 4 light). ink: a line around it where something else is behind."""
+        if ink: self.a[beside(mask) & self.solid, :3] = rgb(ink)
+        colors = np.array([rgb(c) for c in (ROW[row] if row in ROW else [row] * 5)], float)
+        t = np.clip(np.round(np.broadcast_to(tone, mask.shape)), 0, 4).astype(int)
+        self.a[mask, :3] = colors[t][mask]
+        self.a[mask, 3] = 255
+        self.solid |= mask
+        return self
+
+    def disc(self, cx, cy, rx, ry): return ((self.x - cx) / rx) ** 2 + ((self.y - cy) / ry) ** 2 <= 1
+    def area(self, x, y, w, h): return (self.x >= x) & (self.x < x + w) & (self.y >= y) & (self.y < y + h)
+    def vault(self, cx, top, r, ry, low): return self.disc(cx, top + ry, r, ry) & (self.y < top + ry) | (np.abs(self.x - cx) < r) & (self.y >= top + ry) & (self.y < low)
+
+    def shape(self, pts):
+        """The inside of a polygon."""
+        inside = np.zeros((self.h, self.w), bool)
+        for (x1, y1), (x2, y2) in zip(pts, pts[-1:] + pts[:-1]):
+            if y1 != y2: inside ^= ((y1 > self.y) != (y2 > self.y)) & (self.x < (x2 - x1) * (self.y - y1) / (y2 - y1) + x1)
+        return inside
+
+    def ball(self, cx, cy, rx, ry, row, ink=INK, base=2.0, k=1.9, only=None):
+        m = self.disc(cx, cy, rx, ry)
+        return self.lay(m if only is None else m & only, base - k * (.5 * (self.x - cx) / rx + .78 * (self.y - cy) / ry), row, ink)
+
+    def limb(self, pts, r0, r1, row, ink=INK, base=2.0, k=1.7):
+        """A round, bent thing that may grow thinner."""
+        best, light = np.full((self.h, self.w), 9.0), np.zeros((self.h, self.w))
+        far = [0.0]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]): far.append(far[-1] + math.hypot(x1 - x0, y1 - y0))
+        for i, ((x0, y0), (x1, y1)) in enumerate(zip(pts, pts[1:])):
+            l = max(far[i + 1] - far[i], 1e-6)
+            t = np.clip(((self.x - x0) * (x1 - x0) + (self.y - y0) * (y1 - y0)) / l ** 2, 0, 1)
+            r = r0 + (r1 - r0) * (far[i] + t * l) / far[-1]
+            dx, dy = (self.x - x0 - t * (x1 - x0)) / r, (self.y - y0 - t * (y1 - y0)) / r
+            d = np.hypot(dx, dy)
+            light = np.where(d < best, -.55 * dx - .83 * dy, light)
+            best = np.minimum(best, d)
+        return self.lay(best <= 1, base + k * light, row, ink)
+
+    def slab(self, x, y, w, h, row, top=0, ink=INK, face=2):
+        """A block: the first `top` rows are its upper side."""
+        X, Y, m = self.x, self.y, self.area(x, y, w, h)
+        t = np.full(m.shape, float(face))
+        t[X == x] += 1; t[X == x + w - 1] -= 1; t[Y == y + h - 1] -= 1; t[Y == y + top] = face + 1
+        if top: t[Y < y + top] = face + 1; t[Y == y] = face + 2; t[(X == x + w - 1) & (Y < y + top)] = face
+        return self.lay(m, t, row, ink)
+
+    def rim(self, mask, row, light=4, dark=1):
+        """A lit edge at the upper left of a flat thing and a dark one at the lower right."""
+        m = np.pad(mask, 1)
+        return self.lay(mask & (~m[1:-1, 2:] | ~m[2:, 1:-1]), dark, row).lay(mask & (~m[1:-1, :-2] | ~m[:-2, 1:-1]), light, row)
+
+    def rect(self, x, y, w, h, row, tone=2): return self.lay(self.area(x, y, w, h), tone, row)
+
+    def dots(self, c, *pts):
+        for x, y in pts:
+            if 0 <= x < self.w and 0 <= y < self.h: self.a[int(y), int(x)] = (*rgb(c), 255); self.solid[int(y), int(x)] = True
+        return self
+
+    def line(self, c, *pts):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            n = int(max(abs(x1 - x0), abs(y1 - y0), 1))
+            self.dots(c, *((round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)) for i in range(n + 1)))
+        return self
+
+    def art(self, x, y, text, colors):
+        for j, r in enumerate(text.strip("\n").split("\n")):
+            for i, ch in enumerate(r):
+                if ch not in ". ": self.dots(colors[ch], (x + i, y + j))
+        return self
+
+    def veil(self, mask, color, alpha):
+        """Something one can see through: glow, steam, shadow. It gets no outline."""
+        old = self.a[..., 3] / 255
+        both = alpha + old * (1 - alpha)
+        new = (np.array(rgb(color), float) * alpha + self.a[..., :3] * (old * (1 - alpha))[..., None]) / np.maximum(both, 1e-6)[..., None]
+        self.a[mask, :3], self.a[mask, 3] = new[mask], both[mask] * 255
+        return self
+
+    def glow(self, cx, cy, rx, ry, color, alpha=.12, rings=3, only=None):
+        for i in range(rings): self.veil(self.disc(cx, cy, rx * (1 - i / rings), ry * (1 - i / rings)) & (True if only is None else only), color, alpha)
+        return self
+
+    def wisp(self, pts, color="#ffffff", alpha=.45):
+        """A thread of steam, silk or wind."""
+        m = np.zeros((self.h, self.w), bool)
+        for x, y in pts:
+            if 0 <= x < self.w and 0 <= y < self.h: m[int(y), int(x)] = True
+        return self.veil(m, color, alpha)
+
+    def done(self, id, shadow=(), outline=INK):
+        self.a[beside(self.solid)] = (*rgb(outline), 255)
+        under = Stage(self.w, self.h)                       # what lies on the ground is laid under everything else
+        for s in shadow: under.a[under.disc(*s)] = (12, 10, 18, 82)
+        over(under.a, self.a, 0, 0)
+        add_rgb(id, under.a)
+
+
+def beside(mask):
+    m = np.pad(mask, 1)
+    return (m[:-2, 1:-1] | m[2:, 1:-1] | m[1:-1, :-2] | m[1:-1, 2:]) & ~mask
+
+
+def candle(s, x, y, h, f):
+    """A candle that stands on (x, y)."""
+    s.slab(x, y - h + 1, 2, h, "wax").glow(x + .5, y - h - 1.5, 5.4, 5.4, "#ffc860", .09)
+    return s.art(x, y - h - 3, (".y\nyw\n.o", "y.\nwy\no.")[f % 2], {"y": "#ffc84c", "w": "#fff6c8", "o": "#e8782c"})
+
+
+def bricks(s, x, y, w, h, row, bw, bh, seed, only):
+    """Joints of masonry over a surface that is there already."""
+    r = np.random.default_rng(seed)
+    for j in range(h):
+        for i in range(w):
+            if not only[y + j, x + i]: continue
+            if j % bh == bh - 1 or (i + j // bh % 2 * (bw // 2)) % bw == bw - 1: s.a[y + j, x + i, :3] = rgb(ROW[row][1])
+            elif j % bh == 0 and r.random() < .55: s.a[y + j, x + i, :3] = rgb(ROW[row][3])
+    return s
+
+
+def blades(s, *pts):
+    for x, y in pts: s.line(ROW["moss"][3], (x, y), (x - 1, y - 3)).line(ROW["moss"][4], (x + 1, y), (x + 2, y - 2)).dots(ROW["moss"][1], (x, y + 1))
+    return s
+
+
+def daisy(s, *pts):
+    for x, y, c in pts: s.dots(c, (x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)).dots("#c98a3a", (x, y))
+    return s
+
+
+def lichen(s, *pts):
+    for x, y in pts: s.dots(ROW["moss"][3], (x, y), (x + 1, y)).dots(ROW["moss"][2], (x, y + 1), (x + 2, y + 1), (x + 1, y + 1))
+    return s
+
+
+# ---------------------------------------------------------------- the places. Each gives its picture and the shadows on the ground
+def warm_spring(f):
+    s = Stage()
+    water = s.disc(23.5, 31, 18.6, 11)
+    s.lay(water, 2, "#2f7088").lay(water & s.disc(24.5, 33, 18.6, 10.6), 2, "#4a9bb0").lay(water & s.disc(23, 32.6, 11.6, 6), 2, "#62b3c2").lay(water & s.disc(21.6, 32.4, 6.4, 3), 2, "#84cad0")
+    for x, y, n in ((12, 29, 3), (29, 36, 4), (17, 38, 3), (33, 30, 3)) if f == 0 else ((14, 30, 3), (27, 37, 4), (19, 38, 2), (35, 31, 3)): s.line("#c4ecec", (x, y), (x + n, y))
+    r = np.random.default_rng(4)
+    ring = [(23.5 + 20 * math.cos(math.tau * i / 17 + .1), 31 + 12.2 * math.sin(math.tau * i / 17 + .1), r.uniform(3.1, 4.3), i) for i in range(17)]
+    for x, y, k, i in sorted(ring, key=lambda p: p[1]): s.ball(x, y, k, k * .8, ("old", "slate", "old")[i % 3], base=2.2)
+    lichen(s, (5, 27), (9, 41), (43, 32), (14, 20))
+    # somebody has left a bucket and a towel
+    s.slab(35, 35, 7, 6, "wood").line(ROW["iron"][3], (35, 38), (41, 38)).lay(s.disc(38, 35, 3.6, 1.5), 1, "wood").lay(s.disc(38, 35.2, 2.2, .7), 1, "#62b3c2")
+    s.slab(7, 34, 8, 4, "linen", top=2).line("#b0605c", (7, 36), (14, 36))
+    for x, y, n, p in ((14, 28, 5, 0), (24, 25, 7, 2), (33, 28, 5, 4)):
+        puffs = np.zeros(s.x.shape, bool), np.zeros(s.x.shape, bool)
+        for i in range(n):
+            at, up, k = x + 2.4 * math.sin(i * 1.1 + p + f * .9), y - i * 3.4 - f * 1.6, 1.3 + 1.5 * math.sin(math.pi * (i + .6) / n)
+            puffs[0][s.disc(at, up, k + .8, k + .4)] = True; puffs[1][s.disc(at - .4, up - .4, k * .6, k * .5)] = True
+        s.veil(puffs[0], "#eef8fc", .3).veil(puffs[1], "#ffffff", .36)
+    return s, [(25, 34, 22.6, 13.4)]
+
+
+def truce_stone(f):
+    s = Stage()
+    s.ball(23.5, 42, 21, 5, "moss", base=1.6, k=1.2)
+    body = s.shape([(6, 43), (4, 30), (6, 14), (12, 5), (20, 4), (29, .6), (36, 3), (41, 13), (43, 28), (40, 43)])
+    edge = body & ~s.shape([(9, 43), (7, 30), (8.6, 15), (13, 8), (20.6, 7), (29, 3.4), (34.6, 5.4), (38.4, 14), (40, 28), (37, 43)])
+    s.lay(body, np.where(edge, np.where(s.x > 34, 1, np.where(s.x + s.y * .7 < 38, 3.4, 2)), 2), "old", INK)
+    r = np.random.default_rng(12)
+    for _ in range(50):
+        x, y = r.integers(8, 39), r.integers(6, 42)
+        if body[y, x] and not edge[y, x]: s.dots(ROW["old"][int(r.choice([1, 3]))], (x, y), *([(x + 1, y)] if r.random() < .4 else []))
+    s.line(ROW["old"][0], (30, 4), (28, 7), (30, 10)).line(ROW["old"][1], (10, 36), (13, 39), (12, 42))
+    hollow = s.disc(23.6, 24, 15, 12)                       # a smooth round field, and in it a wolf with somebody asleep on top
+    s.lay(hollow, 1, "old").lay(hollow & s.disc(24.2, 24.8, 14.6, 11.6), 2, "#a2968a").lay(hollow & ~s.disc(23, 23.2, 14.8, 11.8), 4, "old")
+    s.art(12, 16, """
+.......W..W.............
+.......WW.WW............
+........WWWW.......K..K.
+...WWWWWWWkWW......KK.KK
+..WWWWWWWWWW.......KKKKK
+.WWWWWWWWWW.......KKKgKKK
+WWWWWWWWWWW.....KKKKKKKKK
+wwWwwwWWwwwKKKKKKKKKKKkk.
+KKKKKKKKKKKKKKKKKKKK.....
+KKKKKKKKKKKKKKKKKKKKK....
+KKKKKKKKKKKKKKKKKKKKK....
+KKKKKKKKKKKKKKKKKKKKKKKK.
+KKKKkkkkkKKKKKkkkkKKKKKKK
+.KKKK......kkkk..........
+""", {"W": "#fbf4e6", "w": "#c8bcac", "K": "#2c2632", "k": "#17131f", "g": "#f0c050"})
+    blades(s, (8, 40), (14, 43), (33, 43), (39, 40), (26, 44), (20, 42))
+    daisy(s, (5, 40, "#f2ead6"), (11, 45, "#e8c95c"), (30, 45, "#f2ead6"), (42, 42, "#d98ab8"), (36, 45, "#e8c95c"))
+    return s, [(26, 43, 21, 4.4)]
+
+
+def sunken_library(f):
+    s = Stage()
+    wet = s.disc(23.5, 41.6, 22.4, 5)
+    s.lay(wet, 2, "#35607a").lay(wet & s.disc(23, 42.4, 19, 3.4), 2, "#447890").line("#9cc8d4", (6, 41), (10, 41)).line("#9cc8d4", (35, 44), (39, 44))
+    s.slab(3, 1, 42, 38, "root").slab(1, 0, 46, 3, "root", top=1, face=3)
+    r = np.random.default_rng(21)
+    colors = ["#84464a", "#4f7278", "#957440", "#665c80", "#6c7c4c", "#a8946c", "#485f80", "#7c5038"]
+    for y, hole in ((4, 31), (14, 12), (24, 60)):
+        s.rect(5, y, 38, 9, "coal", 1).rect(5, y + 8, 38, 1, "root", 3).rect(5, y + 9, 38, 1, "root", 1)
+        x = 5
+        while x < 42:
+            w, h = min(int(r.integers(2, 4)), 43 - x), int(r.integers(5, 8))
+            if hole <= x < hole + 5: x += 1; continue
+            c = colors[r.integers(len(colors))]
+            s.rect(x, y + 8 - h, w, h, c).rect(x, y + 8 - h, 1, h, shift(c, .28)).rect(x + w - 1, y + 8 - h, 1, h, shift(c, -.35))
+            if h > 5 and w > 2: s.dots("#d8bc74", (x + 1, y + 10 - h))
+            x += w
+    s.line(colors[0], (33, 11), (36, 5)).line(shift(colors[0], .3), (32, 11), (35, 5)).line(colors[1], (12, 21), (15, 21)).line(colors[2], (12, 20), (16, 20)).line(shift(colors[5], .2), (13, 19), (16, 19))
+    s.rect(23, 4, 1, 28, "root", 2).rect(24, 4, 1, 28, "root", 1)
+    for x, y0, y1, d in ((8, 12, 14, 1), (8, 22, 25, 1), (39, 12, 16, 1), (39, 23, 26, 1), (28, 22, 25, -1)): s.line("#7fb4c8", (x, y0), (x, y1 + f * d))
+    s.slab(7, 36, 3, 8, "wood", face=1).slab(38, 36, 3, 8, "wood", face=1).slab(5, 30, 38, 6, "wood", top=4).slab(17, 36, 14, 3, "wood", face=1).dots(ROW["brass"][4], (24, 37))
+    s.art(16, 27, "..wwwww.wwwww..\n.wllllwkwllllw.\nwwwwwwwkwwwwwww\nwllllwwkwwllllw\nbbbbbbbkbbbbbbb", {"w": "#f0e6cc", "l": "#b8a888", "k": "#8a7658", "b": "#6c3c34"})
+    s.slab(34, 28, 7, 2, "#4f7278").slab(35, 26, 6, 2, "#957440")
+    candle(s, 9, 31, 5, f)
+    s.art(27, 43, ".rrrr\nrwwwr", {"r": "#84464a", "w": "#e0d4b8"})
+    return s, []
+
+
+def old_arena(f):
+    s = Stage()
+    cx, cy = 23.5, 25
+    top = s.disc(cx, cy, 23.4, 16.4)
+    wall = s.disc(cx, cy + 5, 23.4, 16.4) | top
+    s.lay(wall, 1, "old").lay(wall & ~top & (s.y > 19) & (s.x % 5 > 1) & (s.x % 5 < 4), 0, "old")     # the outer wall with its arches
+    for rx, ry, down in ((23.4, 16.4, 0), (20.6, 13.9, 1), (17.8, 11.5, 2)):
+        ring = s.disc(cx, cy + down, rx, ry)
+        s.lay(ring, np.where(s.y < cy, 2, 3), "old").lay(ring & ~s.disc(cx, cy + down + 1.1, rx, ry), 4, "old").lay(ring & s.disc(cx, cy + down + 1.4, rx - 1.7, ry - 1.3) & ~s.disc(cx, cy + down + 1.6, rx - 2.4, ry - 2), 1, "old")
+    for a in (.13, .3, .5, .7, .87, 1.2, 1.8):                   # the stairs between the seats
+        for k in range(9): s.dots(ROW["old"][1 if k % 2 else 3], (round(cx - (22.6 - k) * math.cos(math.pi * a)), round(cy + k * .25 - (15.6 - k * .8) * math.sin(math.pi * a))))
+    pit = s.disc(cx, cy + 3, 15, 9)
+    s.lay(pit, 0, "old").lay(pit & s.disc(cx, cy + 5.4, 14.4, 7.6), 3, "sand")
+    for k in (11, 6): s.lay(s.disc(cx, cy + 5.6, k, k * .46) & ~s.disc(cx, cy + 5.6, k - 1, k * .46 - .7), 2, "sand")
+    s.slab(20, 38, 8, 8, "old").rect(22, 40, 4, 6, "coal", 0).line(ROW["iron"][2], (23, 40), (23, 45)).line(ROW["iron"][2], (25, 40), (25, 45))
+    s.line(ROW["steel"][4], (24, 24), (24, 30)).line(ROW["steel"][2], (25, 25), (25, 30)).line(ROW["brass"][3], (22, 23), (27, 23)).line(ROW["wood"][2], (24, 20), (24, 22)).line(ROW["wood"][1], (25, 20), (25, 22)).line(ROW["sand"][1], (26, 31), (29, 32))
+    for x, y in ((7, 4), (23, 0), (39, 4)):
+        s.line(ROW["wood"][2], (x, y), (x, y + 11)).lay(s.shape([(x + .5, y - .5), (x + 6.5, y + 1.5 + f), (x + .5, y + 4.5)]), np.where(s.y > y + 2, 2, 3), "wine", INK)
+    return s, [(25, 32, 23, 15)]
+
+
+def mirror_hall(f):
+    s = Stage()
+    s.slab(7, 41, 34, 5, "plum", top=2).slab(12, 38, 5, 4, "brass").slab(31, 38, 5, 4, "brass")
+    frame_, glass = s.vault(23.5, 1, 13.4, 14, 42), s.vault(23.5, 4.6, 9.8, 10.4, 38)
+    s.lay(frame_, 2, "brass", INK).rim(frame_, "brass").lay(beside(glass), 0, "brass").lay(glass, 2, "#7fa2bc")
+    s.lay(glass & (s.y < 15), 2, "#94b6cc").lay(glass & (s.y > 28), 2, "#6488a6").lay(glass & (~s.disc(24.5, 16.4, 9.8, 10.4) & (s.y < 16) | (s.x < 15) & (s.y > 14)), 2, "#4c6c8c")
+    # somebody who stands in it, and does not always stand still
+    up = f * 2
+    body = s.disc(23.5, 20 - up, 3.4 + f * .4, 3.9 + f * .4) | s.shape([(17 - f, 38), (17.6 - f, 28 - up), (21, 24.6 - up), (26, 24.6 - up), (29.4 + f, 28 - up), (30 + f, 38)])
+    s.lay(glass & body, 2, "#46607e").dots("#e8f6ff", (22, 20 - up), (25, 20 - up))
+    for d in (0, 1, 2, 5): s.veil(glass & (np.abs(s.x + s.y - (31 + d + f * 9)) < .6), "#ffffff", .42 if d == 5 else .6)
+    s.veil(glass & (np.abs(s.x + s.y - (59 + f * 5)) < 1.2), "#ffffff", .3)
+    s.lay(s.disc(23.5, 2.4, 3, 2.4), 3, "brass", INK).dots("#bfe4f4", (23, 2), (24, 2)).dots("#ffffff", (23, 1))
+    for x in (10, 36): s.ball(x, 16, 2, 2, "brass").ball(x, 33, 2, 2, "brass")
+    return s, [(26, 44, 20, 3.4)]
+
+
+def wishing_well(f):
+    s = Stage()
+    side = s.disc(23.5, 41, 15, 5.4) | s.area(9, 30, 30, 12)
+    s.lay(side, 2.3 - (s.x - 20) / 11, "old", INK)
+    for j, y0 in enumerate((34, 38, 42)):
+        for x in range(9, 39):
+            y = round(y0 + 4.2 * math.sqrt(max(0, 1 - ((x - 23.5) / 15) ** 2)) - 2.4)
+            for k in range(4 if (x + j * 3) % 6 == 0 else 1):
+                if y - k >= 32 and side[min(47, y - k), x]: s.dots(ROW["old"][1 if x < 32 else 0], (x, y - k))
+    s.lay(s.disc(23.5, 30.6, 16, 6), np.where(s.disc(24.4, 31.4, 16, 6), 3, 4), "old", INK).lay(s.disc(23.5, 30.2, 12.4, 3.9), 0, "coal").lay(s.disc(23.5, 30.2, 12.4, 3.9) & ~s.disc(23.5, 31.6, 12.4, 3.9), 1, "old")
+    for a in np.linspace(.05, .95, 8): s.dots(ROW["old"][1], *((round(23.5 + (12.6 + k) * math.cos(math.pi * a)), round(30.3 + (4.3 + k * .55) * math.sin(math.pi * a))) for k in range(4)))
+    s.slab(9, 12, 3, 18, "wood").slab(36, 12, 3, 18, "wood").slab(10, 15, 28, 2, "wood").ball(23.5, 16, 3.4, 2, "wood", base=2.4)
+    s.line(ROW["tan"][3], (23, 17), (23, 19)).line(ROW["tan"][2], (22, 15), (22, 17)).line(ROW["tan"][2], (25, 15), (25, 17)).slab(20, 22, 7, 6, "wood", face=3).line(ROW["iron"][3], (20, 24), (26, 24)).line(ROW["iron"][3], (20, 21), (23, 19), (26, 21)).line(ROW["iron"][1], (38, 16), (42, 16), (42, 19), (44, 19))
+    roof = s.shape([(23.5, -1), (45, 13.5), (45, 15.5), (2, 15.5), (2, 13.5)])
+    s.lay(roof, np.where(s.x < 23.5 + (s.y - 4) * .4, 3, 2), "teal", INK)
+    for j, y in enumerate((5, 8, 11, 14)):
+        s.lay(roof & (s.y == y), 1, "teal").lay(roof & ((s.x + j * 2) % 4 == 0) & (s.y > y - 3) & (s.y < y), 1, "teal")
+    s.line(ROW["teal"][4], (21, 1), (4, 12)).slab(21, 0, 6, 2, "wood", face=3)
+    for x, y in ((8, 45), (12, 46), (35, 46), (40, 44)): s.dots("#e4b84c", (x, y), (x + 1, y)).dots("#fff0b0", (x, y))
+    lichen(s, (10, 36), (33, 43), (13, 32))
+    return s, [(27, 43, 17, 4.6)]
+
+
+def hungry_altar(f):
+    s = Stage()
+    s.slab(4, 40, 40, 6, "coal", top=2, face=3)
+    for x in (5, 37): s.slab(x, 27, 6, 14, "coal", face=3)
+    s.slab(9, 27, 30, 14, "coal", face=3)
+    # it keeps count
+    for x, n in ((11, 5), (26, 3)):
+        for k in range(min(n, 4)): s.line("#d85c60", (x + k * 3, 31), (x + k * 3, 37)).line(ROW["coal"][0], (x + k * 3 + 1, 32), (x + k * 3 + 1, 38))
+        if n == 5: s.line("#f09080", (x - 1, 36), (x + 10, 32))
+    s.slab(2, 17, 44, 11, "wine", top=8).lay(s.area(5, 18, 38, 6), 2.4, "wine")
+    for y in (19, 22): s.line(ROW["wine"][1], (5, y), (17, y)).line(ROW["wine"][1], (30, y), (42, y))
+    s.line(ROW["wine"][1], (23, 24), (23, 28)).line(ROW["wine"][0], (24, 24), (24, 29))
+    s.ball(23.5, 19, 8, 5, "brass").lay(s.disc(23.5, 16.6, 7.4, 2.8), 3, "brass").lay(s.disc(23.5, 16.8, 6, 1.9), 2, "#3c0c14").line("#a03038", (20, 17), (24 + f, 17)).dots("#e07068", (20 + f * 5, 16))
+    s.limb([(4, 18), (1.6, 12), (4, 5)], 2.2, .7, "coal", base=2.6).limb([(43, 18), (45.4, 12), (43, 5)], 2.2, .7, "coal", base=2.6)
+    for i, (x, h) in enumerate(((8, 7), (12, 4), (34, 5), (38, 8))): candle(s, x, 20, h, f + i)
+    return s, [(26, 44, 21, 3.6)]
+
+
+def bone_chapel(f):
+    s = Stage()
+    s.slab(3, 42, 42, 5, "old", top=2)
+    hall = s.vault(23.5, 3, 17, 21, 43)
+    s.lay(hall, 0, "coal").lay(hall & s.disc(23.5, 30, 11, 13), 1, "coal")
+
+    def ribs(k, y, r0, base, low):
+        for d in (-1, 1): s.limb([(23.5 + d * (px - 23.5) * k, y + (py - 24) * k) for px, py in ((40, 24 + (low - y) / k), (43, 34), (43, 22), (38, 11), (30, 4), (24.5, .6))], r0, r0 * .6, "bone", base=base)
+
+    ribs(.42, 29, 1.2, .9, 38); ribs(.64, 27, 1.5, 1.4, 40)
+    s.slab(18, 34, 12, 6, "old", top=2).glow(23.5, 29, 9, 9, "#ffc860", .1)
+    candle(s, 23, 34, 4, f); candle(s, 19, 34, 2, f + 1); candle(s, 27, 34, 2, f + 1)
+    ribs(1, 24.6, 2.2, 2.2, 43)
+    for x in (3, 43.4): s.ball(x, 41.6, 3, 3.2, "bone")
+    s.art(18, 0, """
+..bbbbbbbb..
+.bbbbbbbbbb.
+bbbbbbbbbbbB
+bkkkbbbkkkbB
+bkkkbbbkkkBB
+.bbbbkbbbBB.
+..bBbBbBbB..
+..b.b.b.b...
+""", {"b": ROW["bone"][3], "B": ROW["bone"][2], "k": "#241c2c"}).line(ROW["bone"][4], (20, 1), (24, 1))
+    return s, [(26, 45, 21, 2.8)]
+
+
+def cocoon_hall(f):
+    s = Stage()
+    s.limb([(3, 46), (5, 38), (3, 28), (5, 16), (12, 7), (24, 4), (36, 5), (46, 2)], 3.4, 1, "root").limb([(24, 4), (32, 1), (38, 0)], 1.2, .6, "root").limb([(4, 22), (1, 14), (3, 8)], 1.4, .6, "root").limb([(3, 44), (9, 46)], 1.8, .8, "root").limb([(30, 5), (38, 9), (45, 10)], 1.2, .6, "root")
+    for (x0, y0), (x1, y1) in (((6, 16), (17, 12)), ((8, 12), (17, 16)), ((5, 24), (16, 19)), ((13, 8), (6, 30))): s.wisp([(round(x0 + (x1 - x0) * i / 24), round(y0 + (y1 - y0) * i / 24)) for i in range(25)], "#f4f0f8", .5)
+
+    def pod(x, y0, cy, rx, ry, lit, turn):
+        s.line(ROW["silk"][3], (x, y0), (x, round(cy - ry)))
+        m = s.disc(x, cy, rx, ry) | s.disc(x, cy - ry * .8, rx * .5, ry * .5) | s.disc(x, cy + ry * .8, rx * .42, ry * .42)
+        core = s.disc(x + .4, cy + 1, rx * .56, ry * .56) & lit
+        s.lay(m, 2.4 - 1.7 * (.6 * (s.x - x) / rx + .55 * (s.y - cy) / ry), "silk", INK)
+        for k in range(-int(ry), int(ry) + 1, 4):            # the threads wound around it
+            for i in range(-int(rx), int(rx) + 1):
+                y = round(cy + k + turn * i * .5 + .06 * i * i)
+                if 0 <= y < 48 and m[y, x + i]: s.a[y, x + i, :3] = rgb(ROW["silk"][1 if i > rx * .3 else 2])
+        if lit:                                              # somebody in there turns over
+            s.lay(core, 2, "#c49ad0").lay(core & s.disc(x + .4, cy + 1 - f, rx * .42, ry * .44), 2, "#e8b8e4" if f else "#d8a8dc").glow(x, cy, rx + 5, ry + 5, "#d8a0e0", .07 + .03 * f, only=~m)
+            s.dots("#6c4080", *((x + dx, cy + dy - f) for dx, dy in ((-1, -1), (0, 0), (1, 1), (0, 2), (-1, 2), (0, -1))))
+
+    pod(15, 7, 25, 6.4, 11.4, False, 1); pod(29, 6, 28, 7, 13, True, -1); pod(41, 10, 20, 4.4, 7.6, False, 1)
+    for x, y in ((7, 44), (13, 46), (36, 45)): s.dots(ROW["silk"][3], (x, y), (x + 1, y), (x + 2, y)).dots(ROW["silk"][2], (x + 1, y + 1))
+    return s, [(15, 43, 6, 2), (30, 45, 7, 2.2), (42, 41, 4.4, 1.6), (6, 46, 6, 1.6)]
+
+
+def cold_forge(f):
+    s = Stage()
+    s.slab(9, 0, 12, 14, "old").slab(7, 0, 16, 3, "old", top=1)
+    body = s.shape([(1, 43), (1, 24), (5, 14), (10, 9), (20, 9), (26, 14), (30, 24), (30, 43)])
+    s.lay(body, 2.6 - (s.x - 8) / 17, "old", INK)
+    bricks(s, 1, 9, 30, 34, "old", 8, 5, 5, body)
+    bricks(s, 9, 3, 12, 6, "old", 6, 3, 6, s.solid)
+    mouth, arch = s.vault(15, 18, 8.2, 8, 39), s.vault(15, 15, 11, 11, 39)
+    s.lay(arch, 3, "old").lay(arch & (((np.arctan2(s.y - 26, s.x - 15) * 5).astype(int) % 2 == 0) & (s.y < 26) | (s.y >= 26) & (s.y % 4 == 0)), 1, "old")
+    s.lay(mouth, 0, "coal", INK).ball(15, 38.6, 7.4, 4.4, "slate", ink=None, base=1.8, only=mouth).dots("#9a9ca8", (11, 37), (15, 35), (18, 36)).dots(ROW["coal"][0], (13, 37), (17, 38))
+    s.wisp([(8 + i, 20 + i) for i in range(6)] + [(8 + i, 26 - i) for i in range(8)] + [(8, 23), (9, 23), (12, 19), (12, 20)], "#d8d4e0", .45)     # a spider has moved in
+    s.slab(0, 39, 32, 6, "old", top=3)
+    s.line(ROW["wood"][3], (12, 41), (21, 41)).line(ROW["wood"][1], (12, 42), (21, 42)).slab(7, 38, 5, 6, "iron", top=2)          # the hammer lies there as if for a moment
+    s.slab(30, 38, 15, 9, "wood", top=3).line(ROW["iron"][2], (30, 43), (44, 43)).line(ROW["iron"][1], (30, 44), (44, 44))
+    s.lay(s.shape([(33, 34.5), (42, 34.5), (44.5, 38.5), (30.5, 38.5)]), np.where(s.y < 36, 2, 1), "iron", INK).slab(34, 29, 7, 6, "iron", face=1)
+    s.lay(s.shape([(22, 24.5), (30, 23.5), (47, 23.5), (47, 27.5), (43, 30.5), (32, 30.5), (27, 28)]), np.where(s.y < 25.6, 3, np.where(s.y < 28, 2, 1)), "iron", INK).line(ROW["iron"][4], (31, 24), (42, 24)).dots(ROW["iron"][0], (44, 25), (45, 25))
+    return s, [(18, 44, 18, 3), (37, 46.4, 10, 1.6)]
+
+
+def wall_of_names(f):
+    s = Stage()
+    s.slab(0, 40, 48, 6, "slate", top=2).slab(2, 6, 44, 35, "slate").slab(0, 2, 48, 5, "slate", top=2)
+    r = np.random.default_rng(8)
+    for i, x0 in enumerate((4, 18, 32)):
+        s.rect(x0, 9, 12, 29, "slate", 1).rect(x0 + 1, 10, 11, 28, "#6a6c7c")
+        for k, y in enumerate(range(11, 37, 3)):
+            if i == 2 and k > 5: break
+            c, x = "#d8dae6" if i == 2 and k == 5 else "#2c2c38", x0 + 2          # the last one is still fresh
+            for w in ((3, 5), (4, 3), (2, 6), (5, 3), (3, 4))[int(r.integers(5))]:
+                n = min(w, x0 + 11 - x)
+                if n > 0: s.line(c, (x, y), (x + n - 1, y))
+                if n > 2: s.dots(c, (x + int(r.integers(1, n)), y - 1))
+                x += w + 1
+    s.line(ROW["slate"][0], (44, 7), (42, 11), (43, 14), (41, 17)).line(ROW["slate"][4], (45, 8), (43, 12))
+    for i, (x, h) in enumerate(((4, 4), (8, 2), (39, 5), (43, 3))): candle(s, x, 43, h, f + i)
+    for x, y, c in ((14, 42, "#f2ead6"), (17, 43, "#d98ab8"), (20, 42, "#e8c95c"), (30, 43, "#f2ead6")): s.line(ROW["moss"][2], (x, y), (x + 3, y + 1)).dots(c, (x, y - 1), (x - 1, y), (x + 1, y - 1), (x, y))
+    s.dots(ROW["moss"][2], (2, 38), (3, 39), (2, 39), (46, 5), (45, 5), (1, 5))
+    return s, [(25, 45, 23, 2.6)]
+
+
+def mushroom_ring(f):
+    s = Stage()
+    s.veil(s.disc(23.5, 29, 22.6, 16) & ~s.disc(23.5, 28, 14.6, 9), "#4c7038", .4).glow(23.5, 28, 14, 8.4, "#f0b8d0", .05 + .03 * f)
+    caps = [(23.5 + 18.6 * math.cos(math.tau * (i + .25) / 11), 32 + 12 * math.sin(math.tau * (i + .25) / 11), k, c) for i, (k, c) in enumerate(((4.6, "wine"), (3.4, "red"), (5.2, "wine"), (3.8, "earth"), (4.4, "wine"), (5, "red"), (3.2, "wine"), (4.8, "wine"), (3.6, "earth"), (5.2, "wine"), (3.8, "red")))]
+    for x, y, k, c in sorted(caps, key=lambda p: p[1]):
+        x, y, w = round(x), round(y), 2 if k < 4 else 3
+        s.slab(x - 1, y - 2, w, round(k * .9) + 2, "wax")
+        y -= 2
+        cap = s.disc(x, y - 1, k, k * .95) & (s.y <= y)
+        s.lay(cap, 2.3 - 1.8 * (.5 * (s.x - x) / k + .8 * (s.y - y + k * .45) / k), c, INK).lay(cap & (s.y == y), 1, "wax")
+        for dx, dy in ((-.45, -.45), (.3, -.62), (.5, -.2), (-.1, -.25))[:w + 1]: s.dots("#f6ecd8", (round(x + dx * k), round(y - 1 + dy * k)))
+    for x, y in ((3, 34), (12, 45), (31, 46), (45, 30), (20, 20), (36, 21)): s.dots(ROW["moss"][3], (x, y), (x + 2, y)).dots(ROW["moss"][2], (x + 1, y + 1), (x, y + 1))
+    for x, y in ((17, 26), (24, 23), (30, 28), (22, 31)) if f == 0 else ((19, 24), (27, 24), (28, 30), (18, 30)): s.glow(x, y, 2.2, 2.2, "#ffe8a0", .2, 2).veil(s.disc(x, y, .5, .5), "#fffbe0", .95)
+    return s, []
+
+
+def forgotten_vault(f):
+    s = Stage()
+    s.slab(1, 43, 46, 4, "old", top=2)
+    s.lay(s.vault(23.5, 1, 21, 20, 44), 2.4 - (s.x - 20) / 20, "old", INK)
+    for i in range(12):
+        a = math.pi * (1 + i / 11)
+        s.line(ROW["old"][1], (round(23.5 + 15 * math.cos(a)), round(21 + 14 * math.sin(a))), (round(23.5 + 21 * math.cos(a)), round(21 + 20 * math.sin(a))))
+    for y in (27, 33, 39): s.line(ROW["old"][1], (3, y), (8, y)).line(ROW["old"][0], (39, y), (44, y))
+    hole = s.vault(23.5, 6.4, 15.4, 14.6, 43)
+    leaf = hole & (s.x < 35)
+    s.lay(hole, 0, "coal").lay(hole & (s.x > 35), 3, "gold").lay(leaf, 2.2 - (s.x - 20) / 16 - (s.y > 40), "iron", INK).rim(leaf, "iron", dark=1)
+    for y in (13, 23, 33):                                   # three locks, all of them open
+        s.lay(leaf & (s.y >= y) & (s.y < y + 5), np.where(s.y == y, 3, np.where(s.y == y + 4, 1, 2)), "brass").lay(leaf & (s.y == y + 5), 0, "iron")
+        for x in (11, 16, 32):
+            if leaf[y + 2, x]: s.dots(ROW["brass"][4], (x, y + 2)).dots(ROW["brass"][0], (x + 1, y + 3))
+        s.art(21, y - 2, ".iiiii.\niikkkii\nik...ki", {"i": ROW["iron"][4], "k": INK}).slab(20, y + 1, 9, 6, "gold").art(23, y + 2, "kkk\nkkk\n.k.\n.k.", {"k": "#1a1016"})
+    s.dots(ROW["iron"][4], (12, 20), (12, 30), (12, 40), (33, 20), (33, 30), (33, 40), (17, 40), (28, 40))
+    s.ball(37, 45, 6.4, 3.4, "gold", base=2.4).ball(42, 46, 3.4, 2, "gold").dots("#fff6c0", (34, 43), (38, 42), (41, 45), (36, 45)).dots(ROW["gold"][1], (35, 44), (39, 44), (40, 46), (37, 46), (33, 46)).dots("#d05048", (39, 43))
+    return s, [(26, 45, 22, 2.6)]
+
+
+def throne_hall(f):
+    s = Stage()
+    s.slab(1, 40, 46, 7, "slate", top=3).slab(6, 35, 36, 7, "slate", top=3)
+    s.lay(s.shape([(17, 38), (31, 38), (33, 47), (15, 47)]), np.where(s.y == 42, 1, 2), "wine", INK).line(ROW["brass"][3], (17, 38), (15, 46)).line(ROW["brass"][2], (30, 38), (32, 46))
+    back = s.shape([(12, 34), (11, 10), (12, 3), (15, 8), (19, 5.6), (23.5, -1), (28, 5.6), (32, 8), (35, 3), (36, 10), (35.6, 34)])
+    s.lay(back, 2.2 - (s.x - 20) / 18, "brass", INK).rim(back, "brass")
+    s.lay(s.vault(23.5, 8.4, 8.6, 7.6, 28), 2.4 - 1.2 * ((s.x - 23.5) / 9 + (s.y - 18) / 12), "plum", INK)
+    for x, y in ((20, 14), (27, 14), (23, 18), (20, 22), (27, 22)): s.dots(ROW["plum"][0], (x, y), (x + 1, y)).dots(ROW["plum"][4], (x, y - 1))
+    s.ball(23.5, 5, 2.4, 2.4, "red", base=2.6).dots("#fff0e0", (22, 4))
+    s.slab(13, 27, 21, 9, "brass").slab(14, 25, 19, 6, "plum", top=4)
+    for x in (8, 34): s.slab(x, 22, 6, 14, "brass", top=3).ball(x + 2.5, 21.6, 3.2, 2.4, "brass", base=2.4).dots(INK, (x + 1, 22), (x + 4, 22)).line(ROW["brass"][1], (x + 2, 27), (x + 2, 33))
+    for x in (12.5, 34.5): s.ball(x, 3, 1.8, 1.8, "brass", base=3)
+    return s, [(25, 45, 23, 2.6)]
+
+
+def wrong_door(f):
+    s = Stage()
+    s.slab(8, 41, 31, 5, "old", top=2).slab(9, 1, 29, 41, "wood", face=3).slab(7, 0, 33, 4, "wood", top=1, face=3)
+    s.rect(13, 6, 21, 36, INK).rect(14, 6, 19, 36, "#ffeaa4").rect(26, 6, 7, 14, "#d4ecf0").rect(26, 20, 7, 6, "#f8f4d0").rect(29, 30, 4, 12, "#ffd878")
+    if f: s.lay(s.disc(31.6, 19, 3.6, 4) & (s.x > 28) & (s.x < 33) | s.area(29, 23, 4, 19), 2, "#5a4a62").dots("#fff6d0", (30, 19), (32, 19))        # somebody looks out, and is as surprised as you
+    leaf = s.shape([(13.5, 5.6), (27.5, 8.6), (27.5, 45.4), (13.5, 41.4)])
+    v = s.y - (s.x - 13.5) * .23
+    s.lay(leaf, 2, "door", INK).lay(leaf & (s.x < 16), 3, "door").lay(leaf & (s.x == 27), 4, "door")
+    for a, b in ((8.5, 21.5), (26.5, 38.5)):
+        panel = leaf & (s.x > 16) & (s.x < 26) & (v > a) & (v < b)
+        s.lay(panel, 1, "door").lay(panel & ((s.x == 25) | (v > b - 1.1)), 3, "door").lay(panel & ((s.x == 17) | (v < a + 1.1)), 0, "door")
+    s.ball(24.6, 26.4, 1.7, 1.7, "gold", base=2.8)
+    for y in (10, 34): s.rect(13, y, 3, 2, "brass", 3)
+    s.line(ROW["wood"][1], (34, 5), (34, 41)).art(20, 1, "wwwwwww\nwkwkkww", {"w": "#e8dcb8", "k": "#5a4030"})
+    lichen(s, (9, 40), (36, 40))
+    s.veil(s.shape([(28, 41), (33, 41), (47, 47.6), (31, 47.6)]) & ~leaf & (s.y > 40), "#fff0b0", .42)
+    return s, [(22, 44.6, 15, 2.8)]
+
+
+def lamp_garden(f):
+    s = Stage()
+    lamps = [(9, 17, 4.4), (23, 9, 5.4), (38, 15, 4.8), (31, 28, 3.8), (15, 31, 3.4)]
+    for i, (x, y, k) in enumerate(lamps): s.glow(x, y + 1, k * 2.1, k * 2.1, "#ffd860", .1 + .04 * ((i + f) % 2))
+    for p in ([(25, 44), (26, 32), (27, 22), (31, 22)], [(22, 44), (20, 34), (18, 27), (15, 26)], [(23, 45), (22, 30), (17, 14), (18, 3), (23, 2)], [(21, 44), (15, 32), (6, 20), (5, 11), (9, 10)], [(26, 44), (32, 32), (42, 22), (43, 10), (38, 8)]): s.limb(p, 1.25, .8, "moss", base=2.4)
+    for d, x, y, far, up in ((-1, 20, 44, 17, 0), (1, 26, 44, 17, 0), (-1, 22, 43, 10, 7), (1, 25, 43, 10, 7)):
+        s.lay(s.shape([(x, y + 1.5), (x + d * far * .5, y - 7 - up), (x + d * far, y - 1 - up * .8), (x + d * far * .5, y - 1)]), 2.6 if d < 0 else 1.8, "moss", INK).line(ROW["moss"][4 if d < 0 else 3], (x + d * 2, y - 1), (x + d * int(far * .8), round(y - 2 - up * .7)))
+    for i, (x, y, k) in enumerate(lamps):
+        bright = (i + f) % 2
+        v = np.clip((s.y - y + k * 1.1) / (k * 2), 0, 1)     # narrow above, open below
+        bell = (np.abs(s.x - x) <= k * (.45 + .55 * np.sin(v * 1.5) + np.maximum(0, v - .8))) & (s.y >= y - k * 1.1) & (s.y <= y + k * .9)
+        s.lay(bell, 2.4 - 1.4 * (.6 * (s.x - x) / k + .3 * (s.y - y) / k), "gold", INK)
+        s.lay(bell & s.disc(x, y + k * .3, k * .62, k * .66), 2, "#ffe98c" if bright else "#ffdf74").lay(bell & s.disc(x, y + k * .35, k * .34, k * .36), 2, "#fffbe0")
+        low = round(y + k * .9)
+        for dx in range(-int(k), int(k) + 1, 2): s.dots("#ffd45c", (x + dx, low))
+        s.lay(s.disc(x, y - k * 1.1, k * .55, k * .36), 2.6 - (s.x - x) * .4, "moss", INK).lay(s.disc(x, low, 1.1, 1.4), 2, "#fff6c0")
+    for x, y, c in ((8, 45, "#fff0a0"), (39, 45, "#fff0a0"), (31, 46, "#ffd860")): s.dots(c, (x, y)).dots(ROW["moss"][3], (x, y + 1), (x - 1, y + 1))
+    return s, [(24, 45, 14, 2.6)]
+
+
+def star_window(f):
+    s = Stage()
+    cx, cy = 23.5, 25
+    rim = s.disc(cx, cy, 23.2, 18.6)
+    s.lay(s.disc(cx, cy + 2, 23.2, 18.6), 1, "slate").lay(rim, 2.2 - 1.3 * ((s.x - cx) / 23 * .6 + (s.y - cy) / 18 * .8), "slate").lay(rim & ~s.disc(cx + .8, cy + 1.1, 23.2, 18.6), 4, "slate")
+    for i in range(18):
+        a = math.tau * (i + .5) / 18
+        s.line(ROW["slate"][1], (round(cx + 18.6 * math.cos(a)), round(cy + 14.2 * math.sin(a))), (round(cx + 22.4 * math.cos(a)), round(cy + 17.8 * math.sin(a))))
+    ring, sky = s.disc(cx, cy, 19, 14.6), s.disc(cx, cy, 17.6, 13.4)
+    s.lay(ring, 1, "brass").lay(ring & s.disc(cx + .6, cy + .9, 19, 14.6), 3, "brass")
+    s.lay(sky, 2, "#141636").lay(sky & s.disc(cx + 1, cy + 3, 15.6, 10.6), 2, "#1c2050").lay(sky & ~s.disc(cx, cy + 2.4, 17.6, 13.4), 2, "#0a0a1c")
+    band = np.abs((s.y - cy) + (s.x - cx) * .45 + 1.5 * np.sin(s.x * .5))
+    s.lay(sky & (band < 4.4), 2, "#2c2f70").lay(sky & (band < 2.2), 2, "#4a4498").lay(sky & (band < .8) & (s.x % 3 != 0), 2, "#7a68c0")
+    s.lay(sky & s.disc(31, 19, 3.6, 3.2), 2, "#e8dcb0").lay(sky & s.disc(32.4, 18, 3.2, 2.9), 2, "#1c2050").dots("#a89cd8", (31, 18))
+    for i, p in enumerate(((12, 20), (17, 16), (21, 14), (27, 15), (35, 24), (38, 28), (29, 33), (23, 36), (15, 34), (10, 27), (20, 28), (33, 31), (19, 21), (13, 30), (28, 22))):
+        if (i + f) % 4: s.dots(("#8c94dc", "#ffffff", "#c8d0ff")[i % 3], p)
+    for i, (x, y) in enumerate(((16, 24), (26, 29), (14, 17), (34, 33), (21, 32))):
+        s.dots("#ffffff", (x, y))
+        if (i + f) % 2 == 0: s.dots("#aab8ff", (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+        if (i + f) % 2 == 0 and i < 2: s.dots("#5c68c0", (x - 2, y), (x + 2, y), (x, y - 2), (x, y + 2))
+    s.line(ROW["brass"][2], (23, 12), (23, 38)).line(ROW["brass"][2], (6, 25), (41, 25)).line(ROW["brass"][1], (24, 12), (24, 38)).line(ROW["brass"][1], (6, 26), (41, 26)).ball(23.5, 25.4, 2.2, 2, "brass", base=2.6)
+    return s, []
+
+
+def stone_maze(f):
+    s = Stage()
+    plan = ["###########", "#...#.....#", "#.#.#.###.#", "#.#...#...#", "#.#####.#.#", "#...#...#.#", "###.#.###.#", "#...#.....#", "#####.#####"]
+    at = lambda i, j: not (0 <= j < 9 and 0 <= i < 11) or plan[j][i] == "."
+    cells = [(i, j, 2 + i * 4, 8 + j * 4) for j in range(9) for i in range(11)]
+    s.slab(0, 5, 48, 42, "old", face=1).rect(1, 6, 46, 39, "#3a3433")
+    for i, j, x, y in cells:
+        if at(i, j):
+            s.rect(x, y, 4, 4, "#443c3a")
+            if (i * 7 + j * 5) % 3 == 0: s.dots("#554b47", (x + 1, y + 2))
+    for i, j, x, y in cells:
+        if at(i, j): continue
+        s.rect(x, y - 4, 4, 4, "old", 3)
+        if at(i, j + 1): s.rect(x, y, 4, 4, "old", 1).rect(x, y + 3, 4, 1, "old", 0).rect(x, y - 1, 4, 1, "old", 2)
+        if at(i, j - 1): s.rect(x, y - 4, 4, 1, "old", 4)
+        if at(i - 1, j): s.rect(x, y - 4, 1, 4, "old", 4)
+        if at(i + 1, j): s.rect(x + 3, y - 4, 1, 4, "old", 2)
+    for x, y in ((3, 5), (4, 5), (3, 6), (30, 12), (31, 12), (31, 13), (12, 21), (13, 21), (13, 22), (43, 28), (44, 28), (44, 29), (8, 36), (9, 36), (36, 36), (37, 37)): s.dots(ROW["moss"][3 if (x + y) % 2 else 2], (x, y))
+    for x, y in ((23, 43), (24, 37), (29, 37), (36, 37), (40, 34), (40, 28), (40, 21), (39, 14)): s.dots("#f0d8a0", (x, y)).dots("#b08850", (x + 1, y))         # bread
+    s.slab(23, 3, 2, 20, "wood", face=3)
+    for y, d in ((3, 1), (9, -1)):
+        pts = [(20, y - .5), (28, y - .5), (31.5, y + 1.5), (28, y + 3.5), (20, y + 3.5)]
+        s.lay(s.shape(pts if d > 0 else [(47 - x, y_) for x, y_ in pts]), np.where(s.y == y, 4, np.where(s.y >= y + 3, 2, 3)), "wood", INK).line(ROW["wood"][1], (22, y + 1), (26, y + 1))
+    return s, []
+
+
+def nursery(f):
+    s = Stage()
+    cx, cy = 23.5, 28
+    r = np.random.default_rng(31)
+    s.ball(cx, cy + 1, 22, 16, "moss", base=1.8, k=1.3)
+
+    def around(n, k0, k1, ry):
+        out = [(math.tau * (i + r.uniform(-.3, .3)) / n, r.uniform(k0, k1)) for i in range(n)]
+        return sorted(((cx + 21 * d * math.cos(a), cy + 1 + ry * d * math.sin(a)) for a, d in out), key=lambda p: p[1])
+
+    for x, y in around(46, .8, 1, 15): s.ball(x, y, r.uniform(2.2, 3.4), r.uniform(1.8, 2.6), "moss", ink=None, base=2.3 - (x - cx) / 30)
+    s.lay(s.disc(cx, cy, 16.4, 11), 2, "hide", INK)
+    for x, y in around(30, .68, .76, 14): s.ball(x, y, 2.6, 2, "hide", ink=None, base=3 - (x - cx) / 40 + (.4 if y > cy else -.5))       # combed fur, thickest at the edge
+    for kx, ky, base in ((13, 8.4, 1.9), (9.6, 5.8, 1.5), (6, 3.2, 1.2)): s.lay(s.disc(cx + .6, cy + .6, kx, ky), base + 1.1 * ((s.x - cx) / kx * .5 + (s.y - cy) / ky * .8), "hide")
+    for i in range(34):                                     # and it lies around the dent like water around a stone
+        a, d = math.tau * i / 34 + r.uniform(-.1, .1), (.42, .6, .74)[i % 3]
+        t = int(np.clip(round(2.2 + 1.3 * (math.cos(a) * .5 + math.sin(a) * .8)) + (1 if i % 2 else -1), 0, 4))
+        for k in range(4): s.dots(ROW["hide"][t], (round(cx + 16 * d * math.cos(a) - k * math.sin(a)), round(cy + .6 + 10.6 * d * math.sin(a) + k * .7 * math.cos(a))))
+    blades(s, (6, 22), (12, 42), (40, 37), (34, 14), (18, 13), (42, 24), (28, 43))
+    s.line("#fbf6ea", (28, 27), (34, 23)).line("#d8cebe", (29, 28), (34, 24)).dots("#8a7868", (27, 28))
+    daisy(s, (4, 32, "#f2ead6"), (37, 41, "#e8c95c"))
+    return s, [(25, 32, 22, 14.6)]
+
+
+def battlefield(f):
+    s = Stage()
+
+    def sword(x0, y0, x1, y1, hilt="brass"):                 # the point is at (x1, y1)
+        l = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / l, (y1 - y0) / l
+        s.limb([(x0 + ux * 4, y0 + uy * 4), (x1, y1)], 1.5, 1.1, "steel", base=2.6, k=2)
+        s.limb([(x0 + ux * 4 - uy * 3.4, y0 + uy * 4 + ux * 3.4), (x0 + ux * 4 + uy * 3.4, y0 + uy * 4 - ux * 3.4)], .8, .8, hilt).limb([(x0, y0), (x0 + ux * 3, y0 + uy * 3)], .9, .9, "leather").ball(x0, y0, 1.2, 1.2, hilt)
+
+    def helmet(x, y, k, row="iron", horn=False):
+        for d in (-1, 1) if horn else (): s.limb([(x + d * k, y - 1), (x + d * (k + 3), y - 3), (x + d * (k + 2.6), y - 7)], 1.4, .5, "bone")
+        m = s.disc(x, y, k, k * 1.05) & (s.y <= y + k * .7)
+        s.lay(m, 2.3 - 1.8 * (.55 * (s.x - x) / k + .75 * (s.y - y) / k), row, INK).lay(m & (np.abs(s.y - y - .5) < 1) & (np.abs(s.x - x) < k * .75), 0, "coal").lay(m & (np.abs(s.x - x) < .6) & (s.y > y - 2), 3, row)
+
+    s.limb([(25, 40), (27, 1)], 1.2, 1, "wood", base=2.6).ball(27, 1.6, 1.6, 1.6, "brass")
+    wave = np.sin((s.x - 27) * .35 + f * 1.8) * 1.3 * np.minimum(1, (s.x - 27) / 6)
+    torn = np.array([{35: 5, 36: 5, 34: 3, 41: 3, 45: 7, 46: 7}.get(x, 0) - 2 * (x % 5 == 0) for x in range(48)])
+    v = s.y - wave
+    flag = (s.x > 27) & (s.x < 47) & (v >= 3) & (v <= 18 - (s.x - 28) * .22 - torn) & (((s.x - 39) / 1.6) ** 2 + ((v - 8) / 2) ** 2 > 1)
+    light = 2 + .9 * np.cos((s.x - 27) * .35 + f * 1.8)
+    s.lay(flag, light, "wine", INK).lay(flag & (v >= 8) & (v < 10), light, "sand")
+    sword(10, 10, 16, 40); sword(38, 22, 30, 42); sword(3, 24, 13, 42, "iron")
+    s.ball(23.5, 41.4, 22, 6.2, "earth", base=1.7, k=1.3)
+    s.limb([(36, 38), (45, 25)], .7, .6, "wood", base=3).art(43, 22, "..w.\n.wrw\nwrw.\n.w..", {"w": "#e8e0d0", "r": "#b0544c"})
+    s.ball(37, 39.6, 6, 5.4, "wood", base=2.2).lay(s.disc(37, 39.6, 6, 5.4) & ~s.disc(37, 39.6, 4.8, 4.2), 2, "iron").ball(37, 39.6, 1.8, 1.7, "iron", base=2.8).line(ROW["wood"][0], (39, 36), (37, 38))
+    helmet(23, 34, 5.6, horn=True); helmet(10, 40, 4.6, "slate"); helmet(27, 43, 4, "brass")
+    s.line(ROW["bone"][3], (15, 45), (20, 44)).dots(ROW["bone"][3], (14, 44), (14, 46), (21, 43), (21, 45))
+    for x, y in ((4, 42), (32, 46), (43, 43), (18, 40)): s.dots(ROW["earth"][3], (x, y), (x + 1, y)).dots(ROW["earth"][0], (x, y + 1))
+    return s, [(26, 43.4, 21.4, 4)]
+
+
+def singing_cave(f):
+    s = Stage()
+    s.ball(23.5, 42, 22.6, 5, "teal", base=1.2, k=1)
+    for x, top in ((4, 3), (10.5, 7), (17, 12), (23.5, 17), (30, 21), (36.5, 26), (43, 30)):
+        s.limb([(x, top + 3), (x, 42)], 2.7, 3, "teal", base=1.9, k=1.9)
+        s.lay(s.disc(x, top + 1.4, 3, 1.7), 4, "teal", INK).lay(s.disc(x, top + 1.5, 1.9, .9), 0, "coal")
+        s.lay(s.disc(x, top + 9, 2.2, 2.4), 4, "teal").lay(s.disc(x, top + 9.2, 1.4, 1.8), 0, "coal")
+        for y in range(top + 15, 40, 7): s.lay((np.abs(s.x - x) < 2.8) & (s.y == y), 1, "teal")
+    for x, y in ((4, 26), (17, 32)): s.lay(s.disc(x, y, 2.2, 2.4), 4, "teal").lay(s.disc(x, y + .2, 1.4, 1.8), 0, "coal")            # nine holes, all in all
+    for x, y, k in ((3, 43, 3), (12, 44, 4), (24, 44.4, 4.4), (35, 44, 4), (44, 43.4, 2.8), (18, 45, 2.6)): s.ball(x, y, k, k * .7, "teal", base=1.7)
+    for x, y, h in ((8, 43, 7), (40, 44, 5), (29, 44, 6)): s.lay(s.shape([(x - 1.6, y + 1), (x + .4, y - h), (x + 2.4, y + 1)]), np.where(s.x <= x, 4, 2), "ice", INK)
+    for i, (x, y, n) in enumerate(((15, 5, 9), (22, 12, 13), (35, 18, 7))):        # what the wind remembers of the tune
+        x, n, y = x + f * 2, n - f * 2, y - f * (i == 1)
+        s.wisp([(x + k, y) for k in range(n)] + [(x + n, y - 1), (x + n + 1, y - 2), (x + n, y - 3), (x + n - 1, y - 3), (x + n - 2, y - 2)] + [(x + k, y + 2) for k in range(3, n - 2 + f * 2)], "#eafff6", .62)
+    return s, [(26, 44, 22, 3.4)]
+
+
+def root_heart(f):
+    s = Stage()
+    cx, cy = 23.5, 23
+    s.glow(cx, cy, 21 + f, 20 + f, "#90e060", .07 + .025 * f, 4)
+    for p in ([(24, 24), (34, 12), (40, 9), (46, 2)], [(23, 24), (14, 12), (9, 8), (2, 3)], [(24, 22), (26, 10), (24, 4), (27, 0)], [(24, 28), (38, 26), (43, 22), (47, 23)], [(23, 28), (9, 27), (5, 22), (0, 22)]): s.limb(p, 3.6, .9, "root", base=1.5)
+    for p in ([(18, 32), (10, 36), (7, 43), (1, 46)], [(29, 32), (37, 36), (40, 42), (47, 45)], [(21, 34), (18, 40), (19, 44), (14, 47)], [(27, 34), (29, 40), (28, 44), (33, 47)]): s.limb(p, 4, 1.1, "root")
+    s.ball(cx, cy, 14.4, 14, "root", base=1.2, k=1.2)
+    heart = s.disc(17.6, 19, 7, 7) | s.disc(29.4, 19, 7, 7) | s.shape([(10.8, 20.6), (36.2, 20.6), (23.5, 36.6)])
+    k = 5.6 + f * .6
+    s.lay(heart, 2, "#5c9c3c", "#1c3018").lay(heart & (s.disc(18.6, 19.6, k, k) | s.disc(28.4, 19.6, k, k) | s.shape([(13, 22), (34, 22), (23.5, 33.6)])), 2, "#a4e060" if f else "#8cd050")
+    s.lay(s.disc(23.5, 22, 7 + f, 5.6 + f), 2, "#dcff98" if f else "#c4f07c").lay(s.disc(22.6, 21, 3.4 + f, 2.6 + f), 2, "#f4ffd0")
+    for p, r0, r1 in (([(5, 27), (10, 30), (17, 28), (24, 31), (33, 37)], 2, 1.4), ([(42, 27), (36, 28), (31, 30), (24, 34), (17, 38)], 2, 1.4), ([(7, 12), (13, 11), (19, 10), (25, 12), (32, 9), (39, 11)], 2, 1.3), ([(39, 30), (38, 23), (39, 16), (34, 9)], 2, 1.3), ([(9, 32), (9, 24), (8, 17), (13, 9)], 2, 1.3), ([(25, 10), (23, 15), (25, 19)], 1.3, .7), ([(9, 20), (14, 22), (17, 25)], 1.1, .7), ([(38, 21), (33, 22), (31, 26)], 1.1, .7)): s.limb(p, r0, r1, "root", base=2.2, k=2)
+    lichen(s, (8, 38), (38, 37), (12, 13), (35, 12), (22, 40), (30, 42))
+    for x, y in ((6, 6), (43, 16), (4, 30), (41, 33)) if not f else ((7, 4), (42, 14), (5, 28), (42, 31)): s.veil(s.disc(x, y, 1.2, 1.2), "#b8f080", .35).veil(s.disc(x, y, .5, .5), "#f0ffc8", .9)
+    return s, [(25, 43, 21, 4)]
+
+
+def waiting_room(f):
+    """Chairs by somebody who has only heard of them."""
+    s = Stage()
+
+    def chair(x, w, back, seat, low):                        # the rows of the upper edge, of the seat and of the feet
+        s.slab(x + 1, back, w - 2, seat - back + 2, "old", top=1, face=1)
+        s.slab(x, seat, w, 6, "old", top=4, face=2)
+        for q in (x, x + w - 3): s.slab(q, seat + 6, 3, low - seat - 6, "old", face=1)
+
+    chair(1, 12, 18, 31, 44)                                 # the first is right, or nearly. The next is for somebody with very long legs
+    chair(16, 9, 3, 11, 44)
+    s.slab(16, 25, 9, 2, "old", face=1).slab(16, 35, 9, 2, "old", face=1)
+    for q in (28, 36): s.slab(q, 38, 3, 6, "old", face=1)
+    s.slab(28, 31, 11, 7, "old", top=5).slab(32, 16, 3, 18, "old", face=1).slab(29, 16, 9, 6, "old", face=1)        # this one has its back in the middle
+    chair(42, 5, 32, 37, 44)                                 # and one is for guests who are not expected
+    for x, y in ((4, 22), (8, 27), (31, 19)): s.dots(ROW["old"][0], (x, y), (x + 1, y + 1))
+    lichen(s, (3, 42), (30, 43))
+    return s, [(8, 44, 8, 2), (22, 44, 7, 2), (35, 44, 7, 2), (45, 44, 3.4, 1.4)]
+
+
+def first_room(f):
+    """The first thing a young core ever dug."""
+    s = Stage()
+    rock = s.shape([(2, 45), (0, 33), (4, 20), (9, 10), (17, 5), (25, 7), (33, 2), (42, 9), (46, 22), (45, 34), (47, 45)])
+    s.lay(rock, 2.4 - 1.5 * ((s.x - 23) / 24 * .5 + (s.y - 24) / 22 * .8), "slate", INK)
+    for a in ([(9, 10), (13, 14), (12, 18)], [(33, 3), (34, 9), (38, 12)], [(44, 22), (41, 25)], [(3, 28), (7, 30)], [(18, 6), (20, 10)]): s.line(ROW["slate"][1], *a)
+    hollow = s.shape([(8, 44), (7, 32), (11, 22), (18, 15), (27, 16), (33, 13), (38, 20), (41, 32), (40, 44)])
+    s.lay(hollow, 1, "coal", INK).lay(hollow & s.disc(30, 30, 13, 14), 2, "#28303c").lay(hollow & s.disc(33, 31, 7 + f, 9 + f), 2, "#35485a")
+    s.ball(20, 40.4, 13.6, 5.4, "moss", base=2.2, k=1.6).lay(s.disc(19, 38.8, 8, 2.4), 1.2 + (s.y - 38) * .5, "moss")
+    blades(s, (9, 38), (31, 40), (14, 43), (25, 44))
+    s.glow(35, 33, 9 + f, 9 + f, "#8ce4f8", .1 + .03 * f, 3)
+    s.lay(s.shape([(32.6, 39), (32, 33), (34.6, 28), (37, 33), (36.6, 39)]), np.where(s.x < 35, 4, 2), "ice", INK).line("#ffffff", (34, 30), (33, 34)).ball(34.6, 40, 4.4, 2, "slate", base=2.4)
+    if f: s.dots("#ffffff", (38, 27), (31, 29))
+    for x, y, k in ((4, 44, 3.4), (43, 44, 3.8), (39, 46, 2)): s.ball(x, y, k, k * .75, "slate", base=2.2)
+    return s, [(25, 45, 23, 2.6)]
+
+
+def tally_wall(f):
+    s = Stage()
+    body = s.shape([(4, 45), (2, 30), (4, 12), (8, 4), (19, 2), (30, 4), (40, 1), (45, 8), (46, 28), (44, 45)])
+    s.lay(body, 1.4, "old", INK).lay(body & ~s.shape([(7, 45), (5, 30), (7, 13), (10, 7), (19, 5), (30, 7), (39, 4), (42, 10), (43, 28), (41, 45)]), 3 - 2 * (s.x > 40), "old")
+    r = np.random.default_rng(6)
+    for _ in range(40):
+        x, y = r.integers(6, 42), r.integers(7, 43)
+        s.dots(ROW["old"][int(r.choice([0, 2]))], (x, y), (x + 1, y))
+    for i, (x, y) in enumerate((x, y) for y in (9, 19, 29) for x in (8, 20, 32)):
+        last = i == 8
+        for k in range(3 if last else 4):
+            c = "#f0e2c4"
+            if last and k == 2: s.glow(x + 6, y + 3, 6 + f, 7 + f, "#ffc870", .13 + .05 * f); c = "#fff4c4" if f else "#ffdf90"
+            s.line(ROW["old"][0], (x + k * 2 + 1, y + (k * 5 + i) % 2 + 1), (x + k * 2 + 1, y + 7)).line(c, (x + k * 2, y + (k * 5 + i) % 2), (x + k * 2, y + 6))
+        if not last: s.line("#d0bc98", (x - 1, y + 5), (x + 7, y + 1))
+    for x, y, k in ((5, 44, 3.2), (12, 46, 2), (41, 44, 3.8)): s.ball(x, y, k, k * .75, "old", base=2.2)
+    s.lay(s.shape([(24, 44), (28, 41), (31, 42), (28, 46)]), 3, "slate", INK)                       # the stone it writes with
+    return s, [(25, 45, 22, 2.6)]
+
+
+def doormat(f):
+    s = Stage()
+    wall = s.shape([(4, 27), (3, 14), (6, 10), (6, 5), (12, 1), (22, 3), (29, 0), (37, 3), (42, 2), (43, 12), (46, 16), (44, 27)])
+    s.lay(wall, 2.3 - (s.x > 41), "old", INK)
+    bricks(s, 2, 0, 45, 27, "old", 10, 6, 9, wall)
+    s.lay(wall & (s.y > 24), 1, "old")
+    mat = s.shape([(6, 29), (41, 29), (46, 45), (1, 45)])
+    s.lay(mat, 1, "root", INK).lay(mat & (s.y % 3 == 0), 0, "root").rim(mat, "hide", 3, 1)
+    for x in range(2, 46, 2): s.dots(ROW["hide"][3 if x % 4 else 2], (x, 46))
+    word = {"W": "#...#/#...#/#.#.#/##.##/#...#", "E": "###/#../##./#../###", "L": "#../#../#../#../###", "C": "###/#../#../#../###", "O": "###/#.#/#.#/#.#/###", "M": "#...#/##.##/#.#.#/#...#/#...#"}
+    s.glow(23.5, 37, 21, 8, "#ff8c30", .1 + .03 * f, 2)
+    x = 7
+    for n, c in enumerate("WELCOME"):
+        rows = word[c].split("/")
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == "#": s.dots(("#ffd860", "#ffe680", "#fff0a0", "#ffdc68", "#ffb848")[j], (x + i, 36 + j))
+        for i in range(0, len(rows[0]), 2):                 # small flames on top of the letters
+            if rows[0][i] == "#" and (i // 2 + n + f) % 2: s.dots("#e8702c", (x + i, 35)).dots("#a83c20", (x + i, 34 - (n + f) % 2))
+        x += len(rows[0]) + 1
+    return s, [(25, 27, 22, 2.6)]
+
+
+# How many pictures each has. The game shows place_<id> and place_<id>_1 in turn.
+for art_, frames in ((warm_spring, 2), (truce_stone, 1), (sunken_library, 2), (old_arena, 2), (mirror_hall, 2), (wishing_well, 1), (hungry_altar, 2), (bone_chapel, 2), (cocoon_hall, 2), (cold_forge, 1), (wall_of_names, 2),
+                     (mushroom_ring, 2), (forgotten_vault, 1), (throne_hall, 1), (wrong_door, 2), (lamp_garden, 2), (star_window, 2), (stone_maze, 1), (nursery, 1), (battlefield, 2), (singing_cave, 2), (root_heart, 2),
+                     (waiting_room, 1), (first_room, 2), (tally_wall, 2), (doormat, 2)):
+    for f in range(frames):
+        s, ground_ = art_(f)
+        s.done(f"place_{art_.__name__}" + (f"_{f}" if f else ""), ground_)
+
+
+# ---------------------------------------------------------------- the ground of such rooms. Calm, because somebody will stand on it
+def flagstones(v):
+    """Large worn slabs. The joints are the same in every variant."""
+    a, r = np.zeros((N, N, 3)), np.random.default_rng(810 + v)
+    for i, (x0, x1, y0, y1) in enumerate(((0, 9, 0, 7), (9, 16, 0, 7), (0, 5, 7, 16), (5, 16, 7, 16))):
+        a[y0:y1, x0:x1] = rgb(("#484445", "#444041", "#454142", "#4a4647")[i])
+        a[y0, x0:x1] = rgb("#534f4f"); a[y0:y1, x0] = rgb("#4e4a4b"); a[y1 - 1, x0:x1] = rgb("#343032"); a[y0:y1, x1 - 1] = rgb("#383436")
+    for _ in range(11):
+        x, y = r.integers(1, 15, 2)
+        a[y, x] = np.clip(a[y, x] * r.choice([.92, 1.07]), 0, 255)
+    for x, y, art in ([(8, 10, "d../.d./.dd")], [(2, 3, ".ll/ll."), (11, 12, "ll")], [(11, 2, "d/dd"), (7, 13, "l")])[v]: put(a, x, y, art, {"d": "#3a3638", "l": "#524e4d"})
+    return a
+
+
+def carpets(v):
+    """An old runner that has seen many feet, and none lately."""
+    a, r = np.zeros((N, N, 3)), np.random.default_rng(820 + v)
+    for y in range(N):
+        for x in range(N): a[y, x] = rgb(("#573e37", "#533a34")[(x + y) % 2 if y % 4 else 1])
+    for x, y in ((3, 3), (11, 11)): put(a, x - 2, y - 2, "..l../.lml./lm.ml/.lml./..l..", {"l": "#634840", "m": "#4e3630"})
+    for x, y in ((11, 3), (3, 11)): put(a, x, y, "l", {"l": "#634840"})
+    for x, y, art in ([(6, 7, "ww.w/.www")], [(9, 5, "w.w/ww./.w."), (2, 13, "ww")], [(12, 7, "w/w"), (5, 12, "www/.w")])[v]: put(a, x, y, art, {"w": "#5f4a41"})
+    for _ in range(6):
+        x, y = r.integers(1, 15, 2)
+        a[y, x] = a[y, x] * .93
+    return a
+
+
+def raked(v):
+    """Sand that somebody has raked for the next time."""
+    a = grain(830 + v, ["#776043", "#7b6446", "#735d40"], [5, 4, 3])
+    for y in range(N):
+        for x in range(N):
+            k = (y + round(.8 * math.sin(x * 2 * math.pi / N))) % 4
+            if k == 0: a[y, x] = rgb("#866e4e")
+            elif k == 1: a[y, x] = rgb("#6b553b")
+    for x, y, art in ([], [(6, 6, "dd/.d")], [(10, 9, "dd"), (4, 4, "l")])[v]: put(a, x, y, art, {"d": "#624d36", "l": "#8e7656"})
+    return a
+
+
+def softmoss(v):
+    a = speckle(N, N, "#3d4d35", 2.4, 840 + v, 2)
+    for x, y, art in ([(3, 4, ".l.l/lmlm/.mm."), (10, 11, "l.l/.m")], [(9, 3, "l.l/mlm"), (4, 10, ".ll/lmm"), (12, 12, "l")], [(6, 7, "l.l./.mlm/..m"), (12, 2, "l/m"), (2, 13, "ll")])[v]: put(a, x, y, art, {"l": "#506644", "m": "#34432f"})
+    return a
+
+
+for kind, make_ in (("flagstone", flagstones), ("carpet", carpets), ("sandring", raked), ("softmoss", softmoss)):
+    for v in range(3): add_rgb(f"placefloor_{kind}_{v}", make_(v), ground=True)
+
+
+# ---------------------------------------------------------------- moods: one light thing each, for the list of floors
+def m_glow_bloom(s):
+    s.limb([(12, 13), (11, 18), (13, 22)], 1, .9, "moss", base=3).lay(s.shape([(12, 20), (17, 15.6), (20, 16.4), (17, 20)]), 3, "moss", INK)
+    for a in (.7, .3, 1.1, 1.9, 1.5): s.ball(11.5 + 5.4 * math.cos(math.pi * a), 9 + 5.2 * math.sin(math.pi * a), 3.7, 3.6, "gold", base=2.9, k=1.2)
+    s.ball(11.5, 9, 2.9, 2.9, "#fff6c4", ink=ROW["gold"][1])
+
+
+def m_long_dark(s):
+    s.slab(8, 12, 7, 9, "wax", top=2).slab(4, 19, 15, 3, "brass", face=3).dots(ROW["wax"][3], (9, 14), (9, 15), (9, 16)).line(INK, (11, 12), (11, 10)).dots(INK, (12, 9))
+    s.wisp([(12, 8), (13, 7), (13, 6), (12, 5), (11, 4), (11, 3), (12, 2), (13, 1), (14, 7), (14, 6), (11, 5), (10, 4), (10, 3), (13, 2)], "#b8b4dc", .85)
+
+
+def m_red_hours(s):
+    glass = s.shape([(5, 3), (18.5, 3), (18.5, 6), (13, 12), (18.5, 18), (18.5, 21), (5, 21), (5, 18), (10.6, 12), (5, 6)])
+    s.lay(glass, 3, "#e8c8c4", INK).lay(glass & (s.y > 5) & (s.y < 12) & (np.abs(s.x - 11.7) < 11.4 - s.y), 2, "#d8483c").lay(glass & (s.y > 15 + np.abs(s.x - 11.7) * .5), 2, "#d8483c").line("#d8483c", (12, 11), (12, 17)).line("#ff9078", (8, 6), (10, 6))
+    s.slab(3, 1, 18, 3, "wine", face=3).slab(3, 20, 18, 3, "wine", face=3)
+
+
+def m_cold_breath(s):
+    for a in (.5, .5 + 1 / 3, .5 + 2 / 3):
+        dx, dy = math.cos(math.pi * a), math.sin(math.pi * a)
+        s.line("#dff2fa", (round(11.5 - 9.6 * dx), round(11.5 - 9.6 * dy)), (round(11.5 + 9.6 * dx), round(11.5 + 9.6 * dy)))
+        for d in (-1, 1):
+            for e in (-1, 1):
+                x, y, q = 11.5 + d * 6 * dx, 11.5 + d * 6 * dy, math.atan2(d * dy, d * dx) + e
+                s.line("#a4d0e4", (round(x), round(y)), (round(x + 3.4 * math.cos(q)), round(y + 3.4 * math.sin(q))))
+    s.dots("#ffffff", (11, 11), (12, 11), (11, 12), (12, 12))
+
+
+def m_spore_fog(s):
+    s.slab(9, 14, 5, 8, "wax").lay(s.disc(11.5, 15, 9, 8.4) & (s.y <= 15), 2.7 - 1.3 * ((s.x - 11.5) / 9 * .6 + (s.y - 11) / 5 * .7), "brass", INK).lay(s.area(4, 15, 16, 1), 1, "brass")
+    for x, y in ((7, 11), (12, 9), (16, 12)): s.dots("#f8ecb8", (x, y), (x + 1, y))
+    for x, y in ((3, 6), (8, 3), (14, 1), (19, 4), (21, 9), (12, 5)): s.dots("#e8d880", (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))
+
+
+def m_stone_unrest(s):
+    s.lay(s.shape([(1.5, 20), (3, 11), (8, 5), (12, 4), (9.6, 9), (12.4, 12), (9, 16), (10, 21)]), 3 - (s.y > 15) - (s.y > 18) * .6, "slate", INK)
+    s.lay(s.shape([(15, 2), (20, 6), (22.6, 13), (21.6, 19), (13.6, 19), (12.4, 15), (15.6, 11), (13, 7)]), 3 - (s.x > 18) * 1. - (s.y > 15) * .6, "slate", INK)
+    s.line(ROW["slate"][4], (4, 11), (8, 6), (11, 5)).line(ROW["slate"][4], (15, 3), (18, 5)).dots(ROW["slate"][4], (3, 2), (4, 3), (21, 22), (13, 22), (12, 0))
+
+
+def m_soft_days(s):
+    s.limb([(3, 22), (8, 15), (14, 9), (18, 5)], .9, .6, "wood", base=3)
+    for x, y, a, k in ((7, 16, 1.32, 7), (12, 11, 1.4, 7), (9, 15, .06, 7.4), (14, 10, .02, 7), (18, 5, 1.72, 5.4)):
+        dx, dy = k * math.cos(math.pi * a), k * math.sin(math.pi * a)
+        s.limb([(x + dx * .12, y + dy * .12), (x + dx * .5, y + dy * .5)], .9, 2.2, "moss", base=2.9, k=1).limb([(x + dx * .5, y + dy * .5), (x + dx, y + dy)], 2.2, .5, "moss", ink=None, base=2.9, k=1).line(ROW["moss"][1], (x, y), (round(x + dx * .7), round(y + dy * .7)))
+
+
+def m_washed_up(s):
+    s.lay(s.disc(7.5, 7.5, 6.4, 6.4) & ~s.disc(7.5, 7.5, 2.8, 2.8), 2.8 - 1.4 * ((s.x - 7.5) / 6.4 * .6 + (s.y - 7.5) / 6.4 * .8), "gold", INK).limb([(11.6, 11.6), (21, 21)], 1.5, 1.5, "gold", base=2.8)
+    for x, y in ((16, 19), (19, 22)): s.limb([(x, y - 1), (x - 2.6, y + 1.6)], 1.1, 1.1, "gold", base=2.6)
+    s.dots("#fff8d0", (4, 4), (5, 3), (3, 5))
+
+
+def m_restless_night(s):
+    for p in ([(10, 12), (6, 9), (4, 6)], [(10, 11), (8.4, 5), (8, 1.6)], [(12, 11), (12.4, 4), (12.6, .8)], [(14, 11), (16.4, 5), (17, 2)], [(14, 14), (18, 11), (20.6, 8)]):
+        s.limb(p, 1.2, .9, "bone", base=2.8).dots(ROW["bone"][1], (round(p[1][0]), round(p[1][1])), (round(p[1][0]) + 1, round(p[1][1])))
+    s.ball(12, 13, 3.8, 3.2, "bone", base=2.6).limb([(11, 16), (11, 21)], 1.2, 1.2, "bone", base=2.8).limb([(14, 16), (14, 21)], 1, 1, "bone", base=2.4).ball(12, 22.4, 10, 3, "earth", base=2.6)
+
+
+def m_uneasy_feet(s):
+    s.art(2, 7, "a.a.....\na.a.aa..\n..a.aa..\naabbb...\nabbbbb..\n.bbbbb..\n.bbbbb..\n..bbbb..\n..bbb...\n..bbb...\n.bbbb...\n.bbbb...\n.bbbb...\n..bb....".replace("a", "x").replace("b", "y"), {"x": "#eef4e6", "y": "#c4d2ba"})
+    s.art(13, 1, ".....a.a\n..aa.a.a\n..aa.a..\n...bbbaa\n..bbbbba\n..bbbbb.\n..bbbbb.\n..bbbb..\n...bbb..\n...bbb..\n...bbbb.\n...bbbb.\n...bbbb.\n....bb..", {"a": "#eef4e6", "b": "#c4d2ba"})
+
+
+def m_ripe_mana(s):
+    s.ball(11.5, 13.6, 8.6, 8.2, "plum", base=2.7, k=1.5).line(ROW["plum"][1], (13, 7), (15, 11), (15, 16), (13, 20)).dots("#f0e0ff", (7, 9), (8, 9), (7, 10), (6, 11))
+    s.limb([(12, 6), (12, 3), (14, 1)], .8, .7, "wood", base=3).lay(s.shape([(13, 4.6), (17, 1.4), (22, 2.6), (18, 6)]), 3, "moss", INK).line(ROW["moss"][4], (15, 4), (19, 3))
+
+
+def m_mana_drought(s):
+    s.lay(s.disc(11.5, 14.6, 7.4, 7) | s.shape([(11.7, .4), (17.6, 10.6), (5.4, 10.6)]), 2.9 - 1.3 * ((s.x - 11.5) / 7 * .6 + (s.y - 12) / 9 * .7), "sand", INK)
+    for p in ([(11, 4), (12, 9), (9, 12), (11, 16), (9, 21)], [(12, 9), (16, 12), (18, 12)], [(11, 16), (15, 17), (16, 20)], [(9, 12), (5, 13)]): s.line(ROW["sand"][0], *p)
+
+
+def m_long_echo(s):
+    s.ball(11.5, 17.4, 1.8, 2, "brass", base=3).lay(s.shape([(6, 16), (7.6, 12), (8, 8), (10, 5), (13, 5), (15, 8), (15.4, 12), (17.4, 16)]), 3.2 - (s.x - 8) / 5, "brass", INK).slab(5, 15, 14, 2, "brass", face=3).ball(11.5, 4, 1.4, 1.4, "brass", base=3)
+    for d in (-1, 1):
+        for k, c in ((7.4, "#c4ead8"), (10.6, "#86b8a8")):
+            for a in np.linspace(-.24, .24, 24): s.dots(c, (round(11.5 + d * k * math.cos(math.pi * a)), round(10 + k * math.sin(math.pi * a))))
+
+
+def m_small_flood(s):
+    for y, light, body, p in ((6, "#d4ecf8", "#6ca8d4", 0), (12, "#a0cce8", "#4c88bc", 3), (18, "#6ca8d4", "#386a9c", 6)):
+        top = y + 2.1 * np.sin((s.x + p) * 2 * math.pi / 11)
+        m = (s.y >= np.round(top)) & (s.y < 22) & (s.x > 0) & (s.x < 23)
+        s.lay(m, 2, body).lay(m & (s.y < np.round(top) + 2), 2, light)
+
+
+def m_good_smell(s):
+    s.limb([(12, 16), (19, 20)], 1.3, 1.2, "bone", base=3).ball(20.6, 19, 1.7, 1.5, "bone", base=3).ball(19.4, 21.6, 1.7, 1.5, "bone", base=2.8)
+    s.limb([(7.4, 14.6), (13, 17)], 6, 3, "leather", base=2.7, k=1.6).dots(ROW["leather"][4], (4, 11), (5, 10), (3, 12), (6, 10))
+    for x, y in ((5, 1), (10, 0), (15, 2)): s.art(x, y, ".a\na.\na.\n.a\n.a\na.", {"a": "#f0cdb0"})
+
+
+def m_hush(s):
+    s.lay(s.shape([(1, 12), (7, 8), (11.5, 9.6), (16, 8), (22.6, 12), (11.5, 12.6)]), 3, "#b88a9c", INK).lay(s.shape([(1, 12.4), (22.6, 12.4), (17, 16.8), (11.5, 18), (6, 16.8)]), 3, "#9c6c84", INK).line("#40283c", (2, 12), (21, 12))
+    s.limb([(11.5, 3), (11.5, 23)], 2.4, 2.6, "bone", base=2.7).lay(s.disc(11.3, 2.8, 1.3, 1.6), 4, "bone").line(ROW["bone"][2], (10, 9), (13, 9)).line(ROW["bone"][2], (10, 16), (13, 16))
+
+
+for draw in (m_glow_bloom, m_long_dark, m_red_hours, m_cold_breath, m_spore_fog, m_stone_unrest, m_soft_days, m_washed_up, m_restless_night, m_uneasy_feet, m_ripe_mana, m_mana_drought, m_long_echo, m_small_flood, m_good_smell, m_hush):
+    s = Stage(24)
+    draw(s)
+    s.done("mood_" + draw.__name__[2:])
+
+# ================================================================ five more landscapes
+SECTION[0] = "biomes"
+
+
+def comb(v, rim, light, fill, low, seed, some=0):
+    """Six-sided cells, two in a row and two rows in a tile."""
+    r = np.random.default_rng(seed + v)
+    who = lambda x, y: min(((((x - cx + 8) % 16 - 8) * 1.2) ** 2 + ((y - cy + 8) % 16 - 8) ** 2, i) for i, (cx, cy) in enumerate(((3.5, 3.5), (11.5, 3.5), (-.5, 11.5), (7.5, 11.5))))[1]
+    a, full = np.zeros((N, N, 3)), [r.random() < some for _ in range(4)]
+    for y in range(N):
+        for x in range(N):
+            me = who(x, y)
+            edge = who((x + 1) % N, y) != me or who(x, (y + 1) % N) != me
+            lit = who((x - 1) % N, y) != me or who(x, (y - 1) % N) != me
+            a[y, x] = rgb(rim if edge else light if lit else low if full[me] else fill)
+    return a
+
+
+def hive_floor(v):
+    a = comb(v, "#4c3a22", "#5d482b", "#574327", "#5f4a2c", 900, .3)
+    for x, y, art in ([(10, 9, "gg/.g")], [(3, 4, "g"), (12, 12, "d")], [(5, 11, "dd"), (12, 3, "g")])[v]: put(a, x, y, art, {"g": "#7c5c30", "d": "#44331f"})
+    return a
+
+
+def hive_wall(v):
+    a = comb(v, "#a87a3a", "#5a3a1c", "#46301a", "#7c5426", 910, .5)
+    for y in range(N):                                       # the rims catch the light, and full cells have a lid
+        for x in range(N):
+            if tuple(a[y, x]) == rgb("#a87a3a") and tuple(a[(y + 1) % N, x]) == rgb("#5a3a1c"): a[y, x] = rgb("#c4944c")
+            if tuple(a[y, x]) == rgb("#7c5426") and tuple(a[(y - 1) % N, x]) == rgb("#5a3a1c"): a[y, x] = rgb("#a87434")
+    return a
+
+
+def works_floor(v):
+    a = grain(920 + v, ["#3e4147", "#404349", "#3c3f45"], [5, 3, 3])
+    a[0], a[:, 0] = rgb("#484c53"), rgb("#464950"); a[15], a[:, 15] = rgb("#2f3137"), rgb("#33353b")
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)): put(a, x, y, "l", {"l": "#5a5e66"}); put(a, x, y + 1, "d", {"d": "#303238"})
+    for x, y, art in ([(6, 7, "r./rr")], [(5, 6, "dddddd/....../dddddd/....../dddddd")], [(8, 4, "...l/..l./ll.."), (6, 11, "r")])[v]: put(a, x, y, art, {"r": "#54443c", "d": "#33363c", "l": "#4b4f57"})
+    return a
+
+
+def works_wall(v):
+    a = np.zeros((N, N, 3))
+    for y in range(N):
+        for x in range(N): a[y, x] = rgb("#2c2324" if y % 4 == 3 or (x + y // 4 % 2 * 4) % 8 == 7 else "#594039" if y % 4 == 0 else "#4c3732")
+    for y, c in zip(range(3, 10), ("#1d1c22", "#767d88", "#949ca7", "#6c737e", "#565c67", "#3f444d", "#1d1c22")): a[y] = rgb(c)        # one pipe that runs through all of them
+    if v == 0: put(a, 5, 2, "kkkk/kwmk/kwmk/kwmk/kmdk/kmdk/kmdk/kkkk", {"k": "#1d1c22", "w": "#a0a8b2", "m": "#786a50", "d": "#5c4c38"})
+    if v == 1: put(a, 5, 2, ".rrrr./r.rr.r/rrkkrr/rrkkrr/r.rr.r/.rrrr.", {"r": "#7c4038", "k": "#3c1c1c"})
+    if v == 2:
+        for y in range(9, 16): a[y, 8:13] = [rgb(c) for c in ("#1d1c22", "#7c6240", "#96784c", "#604830", "#1d1c22")]
+        put(a, 7, 8, "kkkkkkk/kccccck", {"k": "#1d1c22", "c": "#8a7048"})
+    return a
+
+
+def works_rock(v):
+    a = grain(930 + v, ["#17181c", "#191a1f", "#15161a"], [5, 3, 3])
+    c = {"l": "#24262c", "d": "#0e0f12", "m": "#1e2025"}
+    a[0], a[15] = rgb("#1e2025"), rgb("#0f1013")
+    for x, y, art in ([(3, 3, "..l.l.l../.lllllll./llmmmmmll/.lmdddml./llmdddmll/.lmdddml./llmmmmmll/.lllllll./..l.l.l..")], [(2, 3, "llllllllllll/mmmmmmmmmmmm/dddddddddddd"), (3, 8, "ll.ll.ll/mm.mm.mm/mm.mm.mm/dd.dd.dd")], [(4, 1, "lmmd"), (4, 2, "lmmd/lmmd/lmmd/lmmmmmmm/lmmmmmmm/dddddddd"), (3, 11, "l..l..l")])[v]: put(a, x, y, art, c)
+    return a
+
+
+def garden_floor(v):
+    a = grain(940 + v, ["#53564f", "#555851", "#51544d"], [5, 3, 3])
+    for x0, x1, y0, y1 in ((0, 8, 0, 8), (8, 16, 0, 8), (4, 12, 8, 16), (12, 20, 8, 16)):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                if y == y0 or x == x0: a[y, x % N] = rgb("#414b38" if (x * 7 + y * 3) % 5 else "#4c5d3c")
+                elif y == y0 + 1 or x == x0 + 1: a[y, x % N] = rgb("#5c5f57")
+    for x, y, art in ([(6, 7, "g.g/.g."), (12, 12, "dd")], [(11, 5, "d/.d"), (2, 8, "g.g")], [(9, 14, ".g./ggg"), (3, 3, "d")])[v]: put(a, x, y, art, {"g": "#5d7547", "d": "#494c45"})
+    return a
+
+
+def column(v, tones, ivy):
+    """Fluted stone, with ivy that has all the time in the world."""
+    a = np.zeros((N, N, 3))
+    for x in range(N): a[:, x] = rgb(tones[(0, 2, 3, 4, 3, 2, 1, 1)[x % 8]])
+    r = np.random.default_rng(950 + v)
+    for _ in range(9): y, x = r.integers(0, 16, 2); a[y, x] = a[y, x] * .9
+    if v == 1: a[7:9] = a[7:9] * .8
+    for x, y, art in ([(2, 0, ".aa/aba/.ab/..a/.a./aab/bba/.a./.ab/aba/ab./.a./.aa/..a/.a./.aa")], [(9, 3, ".aa./abba/.aba/..a.")], [(10, 0, "a./ab/ba/.a/.a/aa/ab/.a/.b/aa/ba/a./a./ab/.a/a."), (3, 9, "aa/ba/.a")])[v]: put(a, x, y, art, {"a": ivy[0], "b": ivy[1]})
+    return a
+
+
+def boards(v):
+    """A wooden floor on which nobody has ever run."""
+    a, r = np.zeros((N, N, 3)), np.random.default_rng(960 + v)
+    for i in range(4):
+        a[i * 4:i * 4 + 4] = rgb(("#4b382c", "#48352a", "#4e3a2e", "#463428")[i]); a[i * 4] = rgb("#55412f" if i % 2 else "#534031"); a[i * 4 + 3] = rgb("#382922")
+        for _ in range(2):
+            x, n = r.integers(1, 9), r.integers(3, 6)
+            a[i * 4 + 1 + r.integers(0, 2), x:x + n] = rgb("#433127")
+        end = ((5, 11, 3, 9), (10, 4, 12, 6), (3, 8, 13, 10))[v][i]
+        a[i * 4 + 1:i * 4 + 3, end] = rgb("#382922")
+    return a
+
+
+def shelf_wall(v):
+    a, r = np.zeros((N, N, 3)), np.random.default_rng(970 + v)
+    colors = ["#743f43", "#46646a", "#826639", "#5a5170", "#5f6d44", "#917f5e", "#405470", "#6c4732"]
+    for y0 in (0, 8):
+        a[y0:y0 + 6] = rgb("#1c1512"); a[y0 + 6] = rgb("#7a5739"); a[y0 + 7] = rgb("#4a3223")
+        x = 0
+        while x < N:
+            w, h, c = min(int(r.integers(2, 4)), N - x), int(r.integers(4, 7)), colors[r.integers(8)]
+            if r.random() > .1:
+                a[y0 + 6 - h:y0 + 6, x:x + w] = rgb(c); a[y0 + 6 - h:y0 + 6, x] = rgb(shift(c, .25)); a[y0 + 6 - h:y0 + 6, x + w - 1] = rgb(shift(c, -.35))
+            x += w
+    return a
+
+
+def shelf_rock(v):
+    a = grain(980 + v, ["#1d1613", "#1f1815", "#1b1411"], [5, 3, 3])
+    a[0], a[7], a[8], a[15] = rgb("#2b201a"), rgb("#110c0a"), rgb("#2b201a"), rgb("#110c0a")
+    for x, y, art in ([(3, 2, "aaaa/bbbb")], [(9, 10, "aaaaa/bbbbb/cccc./cccc.")], [(4, 11, "d.d/.d.")])[v]: put(a, x, y, art, {"a": "#33262a", "b": "#251b1e", "c": "#24292e", "d": "#29211d"})
+    return a
+
+
+def billows(v, tones):
+    """Heaps of cloud, each lit from above and a little from the left. tones: from the deepest shadow to the brightest edge."""
+    r = np.random.default_rng(990 + v)
+    heaps = [(0, 1.5, 5.6), (9, 3, 6), (3, 9.5, 6), (12, 11, 5.8)]                    # the same in every variant
+    small = [(*r.uniform(5.5, 10.5, 2), r.uniform(2.6, 3.4)) for _ in range(2)]
+    a = np.zeros((N, N, 3)); a[:] = rgb(tones[1])
+    for cx, cy, k in [(x, y + t, k) for t in (-16, 0, 16) for x, y, k in sorted(heaps, key=lambda p: p[1])] + small:
+        for y in range(max(0, int(cy - k)), min(N, int(cy + k) + 1)):
+            for x in range(N):
+                dx, dy = (x - cx + 8) % 16 - 8, y - cy
+                if math.hypot(dx, dy) > k: continue
+                light = -(dy + .35 * dx) / k
+                a[y, x] = rgb(tones[4 if light > .78 else 3 if light > .3 else 2 if light > -.25 else 1 if light > -.7 else 0])
+    return a
+
+
+def cloud_floor(v):
+    """Packed cloud. In the thin places one sees how far down it goes."""
+    a = np.zeros((N, N, 3)); r = np.random.default_rng(1000 + v)
+    n = r.normal(0, 1, (N, N))
+    for _ in range(3): n = (n * 2 + np.roll(n, 1, 0) + np.roll(n, -1, 0) + np.roll(n, 2, 1) + np.roll(n, -2, 1)) / 6
+    n = n / n.std()
+    for y in range(N):
+        for x in range(N): a[y, x] = rgb("#495a70" if n[y, x] < -1.25 else "#516174" if n[y, x] < -.4 else "#576777" if n[y, x] < 1.1 else "#5e6f7f")
+    for x, y, art in ([(3, 5, ".ll../l..ll")], [(8, 10, "..ll/ll..")], [(5, 3, "lll"), (9, 12, "ll")])[v]: put(a, x, y, art, {"l": "#687a8d"})
+    return a
+
+
+for id, moss_, art_ in (
+        ("hive", ("#5e5a2c", "#747036", "#989048", "#474422"), (hive_floor, hive_wall, lambda v: comb(v, "#2a1d10", "#1e150c", "#1a120a", "#23180d", 915, .4))),
+        ("works", ("#3f5044", "#4e6352", "#6c8468", "#2f3c34"), (works_floor, works_wall, works_rock)),
+        ("gardens", ("#3f6a35", "#50803f", "#74a454", "#30502b"), (garden_floor, lambda v: column(v, ("#50524b", "#666860", "#7a7d73", "#8d9086", "#9ea197"), ("#4f7a3c", "#6f9c4e")), lambda v: column(v, ("#141612", "#1a1c18", "#1e211c", "#22251f", "#272a24"), ("#1c2a17", "#24361d")))),
+        ("shelves", ("#4a5232", "#5c653c", "#7d8752", "#373d27"), (boards, shelf_wall, shelf_rock)),
+        ("cloudsea", ("#5c7e78", "#719690", "#97b8ae", "#4a6664"), (cloud_floor, lambda v: billows(v, ("#8792a2", "#9ba7b5", "#b4bfca", "#cbd4dc", "#e6ecf0")), lambda v: billows(v, ("#262e3a", "#2c3542", "#323c49", "#394451", "#434f5d"))))):
+    biome_ground(id, None, None, [[], [], []], {}, ["#000000"] * 5, ["#000000"] * 5, moss_, art_[0])
+    for part, make_ in (("wall", art_[1]), ("rock", art_[2])):
+        for v in range(3): add_rgb(f"biome_{id}_{part}_{v}", make_(v), ground=True)
+
+pool("gardens", ["#3c7078", "#437a81", "#35656d"], "#8cc0bc")
+a = np.zeros((N, N, 3))                                      # open sky, and one star in it
+for y in range(N): a[y] = rgb("#223c68" if y % 16 in (3, 4, 5, 12) else "#26426f" if y % 2 else "#253f6b")
+put(put(a, 9, 4, ".b./bwb/.b.", {"w": "#d4dcf4", "b": "#31507f"}), 3, 11, "cccc/.cc.", {"c": "#294673"})
+add_rgb("biome_cloudsea_pool", a, ground=True)
+
+
+def prop3(id, *draws):
+    for i, draw in enumerate(draws):
+        s = Stage(16)
+        s.done(f"prop_{id}_{i}", draw(s) or ())
+
+
+HEX = lambda s, x, y, k: (np.abs(s.y - y) <= k) & (np.abs(s.x - x) <= k * 1.12 - np.maximum(0, np.abs(s.y - y) - k * .35) * 1.25)
+
+
+def honeycomb(cells, drip):
+    def draw(s):
+        for x, y, full in cells: s.lay(HEX(s, x, y, 3), 3, "gold", ROW["gold"][0])
+        for x, y, full in cells:
+            s.lay(HEX(s, x, y, 2), 2, "#e8a838" if full else "#5a3818")
+            if full: s.dots("#ffe08c", (x - 1, y - 1), (x, y - 1))
+        for x, y, n in drip: s.line("#e8a838", (x, y), (x, y + n)).dots("#ffe08c", (x, y + n))
+        return [(9, 13.6, 6, 1.6)]
+    return draw
+
+
+prop3("honeycomb", honeycomb(((4, 4, 1), (10, 4, 0), (7, 9, 1), (13, 9, 1)), ((7, 12, 1), (4, 7, 2))), honeycomb(((8, 3, 0), (5, 8, 1), (11, 8, 0), (8, 12, 1)), ((12, 11, 1),)))
+
+
+def wax_a(s):
+    s.ball(7.5, 12.6, 6.6, 2.4, "brass", base=2.8).slab(4, 6, 3, 7, "brass", face=3).slab(8, 3, 3, 10, "brass", face=3).ball(5, 5.6, 1.8, 1.2, "brass", base=3.4).ball(9.4, 2.6, 1.8, 1.2, "brass", base=3.4).ball(12.4, 11.6, 1.8, 1.6, "brass", base=3)
+    s.dots("#fff4c4", (8, 4), (4, 7), (4, 12))
+
+
+def wax_b(s):
+    s.ball(8, 12, 7, 2.6, "brass", base=2.6).ball(6, 9.6, 4, 3, "brass", base=2.8).ball(9.6, 7, 2.6, 2.6, "brass", base=3).dots("#fff4c4", (8, 5), (4, 8), (5, 8))
+
+
+prop3("wax", wax_a, wax_b)
+
+
+def cog(s, x, y, k, teeth, row, turn=0.0, flat=1.0):
+    a, d = np.arctan2((s.y - y) / flat, s.x - x), np.hypot(s.x - x, (s.y - y) / flat)
+    m = (d <= k) | (d <= k + 1.7) & (np.cos(a * teeth + turn) > .1)
+    return s.lay(m, 2.2 - 1.3 * ((s.x - x) * .5 + (s.y - y) * .8) / k, row, INK).lay((d < k - 1.4) & (d > k - 2.5), 1, row).lay(d < 1.4, 0, "coal")
+
+
+prop3("cogwheel", lambda s: cog(s, 7.5, 7.5, 5.4, 8, "brass") and [(9, 13.4, 6, 1.8)],
+      lambda s: cog(cog(s, 10, 5.4, 3.4, 7, "iron", .5), 5.6, 10, 4, 8, "brass", 0, .8) and [(7, 14, 6, 1.6)])
+
+
+def pipe_a(s):
+    s.limb([(3, 13), (3, 6), (5, 3.6), (12.4, 3.6)], 2.2, 2.2, "iron", base=2.2).slab(1, 11, 5, 3, "brass").slab(11, 1, 3, 6, "brass").wisp([(14, 2), (15, 1), (14, 3), (15, 0)], "#ffffff", .5)
+
+
+def pipe_b(s):
+    s.limb([(1.6, 10), (14, 10)], 2.6, 2.6, "iron", base=2.2).slab(6, 6, 4, 8, "brass").limb([(8, 6), (8, 3)], .8, .8, "iron").lay(s.disc(8, 2.8, 3.4, 1.5), 2.6, "red", INK).dots(INK, (8, 3)).lay(s.disc(14.2, 10, 1, 2.2), 0, "coal")
+    return [(8, 13.6, 7, 1.6)]
+
+
+prop3("pipe", pipe_a, pipe_b)
+
+
+def statue_a(s):                                            # somebody who once held something important
+    s.slab(3, 12, 10, 3, "townstone", top=1).lay(s.shape([(5, 12), (5.6, 5.4), (10, 5.4), (11, 12)]), 2.4 - (s.x - 7) / 3, "townstone", INK).ball(7.7, 3.2, 2.2, 2.4, "townstone", base=2.8)
+    s.limb([(10, 6.6), (12, 5), (12.4, 3)], 1, .9, "townstone", base=2.6).line(ROW["townstone"][1], (7, 7), (7, 11)).dots(ROW["moss"][3], (4, 12), (5, 12), (9, 5), (4, 13), (10, 9)).dots(ROW["moss"][2], (5, 11), (10, 10))
+
+
+def statue_b(s):                                            # only the feet have stayed
+    s.slab(2, 9, 12, 5, "townstone", top=2).slab(4, 6, 3, 4, "townstone").slab(9, 5, 3, 5, "townstone").ball(13, 13.4, 2, 1.8, "townstone", base=2.6).dots(ROW["moss"][3], (3, 9), (2, 10), (10, 5), (11, 6), (6, 13)).dots(ROW["moss"][2], (3, 11), (3, 12), (7, 13))
+
+
+prop3("statue", statue_a, statue_b)
+
+
+def book_pile(s):
+    for x, y, w, c in ((2, 11, 12, "#84464a"), (3, 8, 10, "#4f7278"), (4, 5, 9, "#957440")): s.lay(s.area(x, y, w, 3), 2, c, INK).rect(x, y, w, 1, shift(c, .3)).rect(x + w - 1, y + 1, 1, 1, "#efe4c8").rect(x + 2, y + 1, 1, 2, "#e0c070")
+    s.lay(s.shape([(3, 4.5), (8, 2.4), (13, 4.5), (8, 5.6)]), 2, "#efe4c8", INK).line("#8a7658", (8, 3), (8, 5))
+    return [(8, 14, 7, 1.4)]
+
+
+def book_open(s):
+    s.lay(s.shape([(1, 12.6), (3, 6.6), (8, 8), (13, 6.6), (15, 12.6), (8, 14)]), 2, "#6c3c34", INK).lay(s.shape([(2.4, 11.4), (3.8, 5.6), (8, 7.4), (12.4, 5.6), (13.8, 11.4), (8, 12.8)]), 3 - (s.x > 7.6) * 1., "wax")
+    for y in (7, 9, 11): s.line(ROW["wax"][1], (4, y), (6, y + 1)).line(ROW["wax"][0], (10, y + 1), (12, y))
+    s.line(ROW["wax"][0], (8, 8), (8, 12))
+
+
+prop3("books", book_pile, book_open)
+
+
+def prop_candle(*sticks):
+    def draw(s):
+        s.ball(7.5, 13, 5.6, 1.8, "brass", base=2.4)
+        for i, (x, h) in enumerate(sticks): candle(s, x, 13, h, i)
+        return [(8.5, 14, 6, 1.4)]
+    return draw
+
+
+prop3("candle", prop_candle((7, 6)), prop_candle((4, 3), (10, 4), (7, 7)))
+
+
+def cloudlet(*parts):
+    def draw(s):
+        for x, y, k in parts: s.lay(s.disc(x, y, k, k * .8), 3 - 1.3 * (.4 * (s.x - x) / k + .8 * (s.y - y) / k), "white")
+        s.lay(s.solid & (s.y > 11), 1.6, "white").veil(s.solid & (s.y > 9), "#8ca4c0", .25)
+        return [(8, 14, 6, 1.2)]
+    return draw
+
+
+prop3("cloud", cloudlet((4, 9.4, 3), (11.4, 9.6, 3.2), (7.6, 7, 4)), cloudlet((5, 7, 3), (9, 10, 3.4), (12.4, 10.6, 2), (3.4, 10, 2)))
+
+
+def feather(flip):
+    def draw(s):
+        g = lambda x: 15 - x if flip else x
+        s.lay(s.shape([(g(3), 11.6), (g(4), 6.6), (g(8), 2.6), (g(13.4), .6), (g(12.6), 6), (g(8.6), 10.4), (g(4.6), 12.4)]), 3.6 - (s.x + s.y) / 16 * (0 if flip else 1) - flip * .6, "white", INK)
+        s.line("#8a90a8", (g(1), 14), (g(4), 11), (g(11), 3)).dots("#17131f", (g(10), 8), (g(6), 5)).dots("#a8b4cc", (g(9), 8), (g(7), 5), (g(11), 6))
+        if flip: s.lay(s.solid & (s.y > 7), 2, "white").line("#8a90a8", (14, 14), (11, 11), (6, 5))
+        return [(8, 14, 5, 1)]
+    return draw
+
+
+prop3("feather", feather(0), feather(1))
+SECTION[0] = "misc"
+
+# ================================================================ kobolds, gargoyles, basilisks, fae and shadows
+SECTION[0] = "vault"
+PALETTES.update({
+    "kobold": {"kind": "gradient", "attune": 0.45, "rows": [["#f4ac7c", "#d07848", "#a45438", "#7c4034"], ["#ecc880", "#c89a50", "#98703c", "#705038"], ["#b0c4a8", "#7c9c88", "#587468", "#445850"]]},
+    "gargoyle": {"kind": "gradient", "attune": 0.4, "rows": [["#ccccd6", "#9c9cac", "#747486"], ["#d4ccc0", "#a49a90", "#7a706c"], ["#b8c8cc", "#8498a0", "#607078"]]},
+    "basilisk": {"kind": "gradient", "attune": 0.45, "rows": [["#c4c878", "#98a050", "#6c7840", "#505c38"], ["#e4c890", "#b89860", "#8c7048", "#685440"], ["#9cc0a0", "#6c9880", "#4c7064", "#3c5450"]]},
+    "petal": {"kind": "gradient", "attune": 0.5, "rows": [["#ffd0e4", "#f498c4", "#cc6ca4"], ["#e8d4ff", "#bc98ec", "#8c6cc4"], ["#fff0b0", "#f4cc68", "#d09c48"], ["#ccf0ff", "#90cce8", "#609cc4"]]},
+    "umbra": {"kind": "gradient", "attune": 0.3, "rows": [["#8c80bc", "#645890", "#483e6c"], ["#7888b4", "#54628c", "#3c4868"], ["#a080a8", "#74587c", "#54405c"]]},
+})
+SLOTS |= {"kobold", "gargoyle", "basilisk", "petal", "umbra"}
+
+# ---- kobolds: a long nose, a tail, two small horns, and something in the hands
+KOB = ("S:kobold s:kobold=1 T:kobold B:tan+1 b:tan h:bone=3 H:bone=2 y:#ffe27a k:#1f1a29 w:bone=4 L:leather l:leather=1 C:cloth c:cloth=1 I:iron i:iron=1 J:steel g:gold G:gold=1 W:wood z:wood=1 R:red r:red=1 p:purple "
+       "x:#fff6d0 f:flame=4 F:flame=3 O:flame=2 q:#ffd070@0.35~ Q:#ffd070@0.18~ n:linen N:linen=1 E:earth D:dark P:pink=2 0:#1d1a24 t:bone=4 ")
+
+
+def kobold_head(g, x, y, big=0):
+    """Looks to the right. x, y: the upper left corner of the skull."""
+    g.rows(x, y - 2, "..h..h\n..hh.hh" if not big else ".h...h\n.hh..hh\n..hh..hh")
+    g.rows(x, y + big, "..SSSSSS\n.SSSSSSSS\nsSSSyySSSSS\nsSSSykSSSSSSS\n.SSSSSSSSSSSk\n..SSSSSwBwBw\n...SBBBBBB")
+    return g
+
+
+g = G(16)
+g.path("T", (1, 7), (0, 9), (1, 12), (4, 13)).path("T", (1, 8), (1, 10), (3, 13), (5, 13)).rect(4, 8, 6, 6, "S").rect(6, 9, 3, 4, "B").rect(4, 12, 6, 2, "L")
+kobold_head(g, 3, 2)
+g.path("S", (9, 9), (11, 10), (12, 9)).path("S", (4, 9), (3, 11)).rect(4, 14, 2, 1, "s").rect(8, 14, 2, 1, "s").dots("t", (6, 14), (10, 14))
+add("kobold", g, KOB, hand=[12, 9])
+
+
+def kobold(g, x, y, w=8, h=8, body="L", arms=True, tail=True):
+    """A standing kobold for the larger pictures. x, y: the upper left corner of its trunk."""
+    if tail: g.tube("T", [(x + 1, y + h), (x - 3, y + h), (x - 5, y + h - 4), (x - 4, y + h - 7)], 1.5, .6)
+    g.rect(x + 1, y + h - 1, 3, 3, "S").rect(x + w - 4, y + h - 1, 3, 3, "S").rect(x, y + h + 2, 4, 1, "s").rect(x + w - 4, y + h + 2, 4, 1, "s").dots("t", (x + 4, y + h + 2), (x + w, y + h + 2))
+    g.poly([(x + .5, y - .6), (x - .6, y + h), (x + w - .4, y + h), (x + w - 1.4, y - .6)], body)
+    return g
+
+
+g = G(20)                                                   # helmet with a candle, and a sack that has become heavier than its owner
+g.ell(4.6, 11, 4, 4.8, "E").path("z", (4, 7), (6, 9), (7, 14)).dots("I", (2, 9), (4, 12), (6, 11)).dots("J", (3, 8), (5, 13))
+kobold(g, 6, 10, 7, 6, "L").rect(6, 13, 7, 1, "z").px(9, 13, "g")
+kobold_head(g, 5, 4).rows(6, 2, "..III\n.IIIII\nIIIIIII\niiiiiiii").rows(9, 0, ".f\n.x\nII")
+g.path("S", (12, 11), (14, 12), (16, 11)).path("W", (13, 8), (17, 15)).rows(12, 7, "WW\n.W").rows(15, 14, ".JJ..\nJJJJ.\nJJJJJ\n.JJJJ\n...JJ")
+add("kobold_digger", g, KOB, hand=[16, 11])
+
+g = G(20)                                                   # hood, rope, bucket. The honey is in the bucket
+kobold(g, 6, 9, 7, 7, "C").poly([(4, 10), (6, 8.6), (13, 8.6), (14, 12), (10, 13), (5, 13)], "c")
+kobold_head(g, 5, 3).rows(4, 1, "...CCCCC\n..CCCCCCC\n.CCCCCCCCC\n.CCCC\n.CCC\n.CCC\n..CCC\n..CCCC").dots("h", (7, 0), (11, 0), (8, 1), (12, 1))
+arc(g, 9, 12.6, 4, 3.2, "b", thick=1); arc(g, 9, 13.4, 4, 3.2, "B", thick=1)
+g.path("S", (13, 10), (15, 11), (16, 11)).path("I", (15, 12), (15, 14)).path("I", (19, 12), (19, 14)).path("I", (15, 12), (17, 11), (19, 12)).rect(15, 14, 5, 4, "I").rect(15, 14, 5, 1, "g").px(17, 15, "g").path("b", (5, 15), (3, 18), (1, 18))
+add("kobold_trapper", g, KOB, hand=[15, 11])
+
+g = G(20)                                                   # one candle in the hands and one between the horns
+g.ell(16, 5, 4.4, 4.6, "Q").ell(16, 5, 2.6, 2.8, "q")
+kobold(g, 5, 10, 8, 7, "n").poly([(5, 9.6), (3.6, 19), (14, 19), (12.6, 9.6)], "n").path("R", (9, 10), (9, 18)).path("R", (10, 10), (10, 18)).path("g", (4, 18), (13, 18))
+kobold_head(g, 4, 4).rows(7, 0, ".f\n.F\n.x\n.x\n.x")
+g.path("S", (12, 11), (14, 12), (15, 11)).rect(15, 7, 2, 6, "x").rect(14, 12, 4, 1, "g").rows(15, 4, ".f\nff\nFO")
+add("candle_bearer", g, KOB, hand=[15, 11])
+
+g = G(24)                                                   # a whistle, a list, and the largest hat
+kobold(g, 7, 12, 9, 8, "R").rect(7, 17, 9, 1, "z").px(11, 17, "g").rect(10, 12, 3, 5, "n").path("g", (9, 12), (11, 15), (13, 12)).rect(11, 15, 2, 2, "g")
+kobold_head(g, 6, 5, 1).rows(5, 0, "...ggggg\n..ggggggg\n.ggggggggg\n.ggggggggg\nGGGGGGGGGGGG").dots("x", (8, 1), (9, 1), (8, 2)).dots("h", (5, 2), (4, 1), (15, 2), (16, 1), (4, 0), (17, 0))
+g.path("S", (16, 13), (18, 14)).path("S", (16, 14), (18, 15)).rect(18, 10, 5, 8, "W").rect(19, 11, 3, 6, "x").path("k", (19, 12), (20, 12)).path("k", (19, 14), (21, 14)).path("k", (19, 16), (20, 16)).path("S", (7, 13), (5, 16), (8, 16)).path("S", (7, 14), (5, 17), (8, 17))
+add("kobold_foreman", g, KOB, hand=[18, 15])
+
+g = G(24)                                                   # the mitre is an egg
+g.ell(19.5, 5, 4.6, 5, "Q").ell(19.5, 5, 3, 3.4, "q")
+kobold(g, 6, 13, 9, 8, "R").poly([(6, 12), (4, 23), (17, 23), (15, 12)], "R").poly([(9, 12), (8.6, 23), (13, 23), (12, 12)], "g").path("G", (10, 14), (10, 22)).path("r", (6, 16), (5, 22)).path("r", (15, 16), (16, 22)).poly([(4.6, 14), (7, 11.4), (15, 11.4), (17, 14), (11, 16)], "g")
+g.ell(9.4, 4.6, 3.6, 4.8, "t").dots("O", (8, 2), (11, 4), (8, 6), (10, 1)).dots("F", (9, 2), (11, 5), (7, 5))
+kobold_head(g, 5, 7, 1)
+g.rect(6, 6, 8, 1, "g").path("S", (15, 14), (18, 15)).path("S", (15, 15), (18, 16)).path("W", (19, 8), (19, 22)).rows(17, 2, "..f..\n.fxf.\n.FxF.\nOFfFO\n.OFO.\n..G..")
+add("ember_preacher", g, KOB, hand=[19, 15])
+
+# Eleven kobolds under one blanket. The feet are all their own.
+g = G(32)
+for i, (x, y) in enumerate(((3, 28), (6, 28), (10, 27), (13, 28), (17, 28), (20, 28), (23, 28))): g.rect(x, y - 2, 2, 3, "S").rect(x, y + 1, 3, 1, "s")
+g.tube("R", [(2, 19), (6, 15), (10, 18), (14, 21), (18, 17), (22, 16)], 4.6, 5).tube("T", [(2, 19), (0, 14), (2, 11)], 1.4, .6)
+for i in range(13):
+    x = 1 + i * 2
+    g.poly([(x - 1, 22), (x + .5, 26.4), (x + 2, 22)], "g" if i % 2 else "p")
+for x, y, c in ((4, 13, "g"), (8, 14, "p"), (12, 17, "g"), (16, 14, "p"), (20, 11, "g")): g.poly([(x - 2, y + 1), (x, y - 3), (x + 2, y + 1)], c)
+for x, y in ((4, 18), (9, 20), (14, 22), (18, 20), (7, 17)): g.rect(x, y, 2, 2, "F")
+front(g, lambda t: t.poly([(18, 8), (22, 4), (29, 6), (31.8, 10), (31.6, 14), (20, 15)], "R").poly([(20, 16), (31, 15.6), (29.6, 20), (21, 20)], "R").rect(21, 15, 10, 1, "k"))
+g.poly([(20, 6), (15, 1), (22, 3)], "g").poly([(23, 5), (21, -1), (26, 3)], "g").ell(24.5, 8.6, 2.6, 2.6, "x").ell(25.4, 9, 1.3, 1.4, "k").path("g", (21, 6), (24, 5), (28, 6)).dots("w", (22, 15), (24, 15), (26, 15), (28, 15), (30, 15), (23, 16), (25, 16), (27, 16), (29, 16)).ell(30, 9.4, 1.4, 1, "g")
+g.rect(23, 17, 5, 2, "0").dots("y", (24, 17), (26, 17)).path("g", (21, 20), (24, 22), (22, 24)).path("F", (24, 20), (26, 23))
+add("paper_dragon", g, KOB)
+
+# The blanket has grown on. The patches are scales now, and the stitches hold.
+g = G(40)
+P, R = dragon(g, 1.16, dy=2.4, horns=0, spikes=0, near=((14, 15), (11, -.6), (3, -1.4), (-.6, 5), (0, 11), (4, 15.6), (9.6, 18.4)), far=((16, 14), (16, 1), (21, -2), (21, 4), (19, 10)))
+g.swap("B", "S").swap("F", "s").swap("W", "R").swap("w", "r").swap("b", "g").swap("f", "s").swap("L", "b").swap("l", "B").swap("E", "f")
+for pts, c in ((((9, 3), (12, 8), (10, 13), (6, 7)), "p"), (((2, 5), (5, 7), (5, 12), (1, 11)), "C"), (((10, 14), (14, 12), (15, 18), (11, 20)), "F")):   # the patches are still there
+    patch = G(40).poly(pts, c)
+    g.swap("R", c, lambda x, y: patch.a[y][x] != ".")
+for x, y in ((22.6, 10), (22, 14), (20, 17), (17, 19)): g.poly([(x - 2, y + 2), (x - 1.8, y - 2.6), (x + 1.6, y + 1)], "g")
+g.tube("h", [(25, 7), (21, 4), (17, 4.6)], 1.3, .5).tube("h", [(26.4, 6), (24, 2.4), (20, 1.4)], 1.1, .5)
+g.rect(17, 23, 4, 4, "F").rect(11, 26, 3, 3, "C").rect(6, 24, 3, 3, "p").path("x", (17, 27), (20, 27)).path("x", (14, 26), (14, 28)).path("x", (16, 23), (16, 25)).path("x", (6, 27), (8, 27)).dots("f", (35, 16), (36, 17), (37, 16)).dots("F", (37, 18), (35, 18), (38, 15)).dots("q", (38, 19), (36, 20), (34, 19))
+add("dragon_after_all", g, KOB + "d:kobold=0 e:flame=3 M:gore=2 m:gore=0 ")
+
+# ---- gargoyles: grey, folded, and looking at you
+GAR = ("S:gargoyle A:gargoyle s:gargoyle=1 d:gargoyle=0 l:gargoyle=4 W:gargoyle-1 w:gargoyle=1 V:gargoyle+1 K:stone D:stone-1 k:#17131f y:#ffd86a Y:#fff4b8 m:green=3 M:green=2 g:gold G:gold=1 I:iron i:iron=1 "
+       "b:blue=4 B:blue=3 c:ice=3 q:ice=3@0.5~ t:bone=4 0:#1d1a24 r:#c86868 R:#5c78c0 P:#c8a04c Q:#ffe8a0@0.3~ x:#fffbe0 ")
+g = G(16)                                                   # hardly bigger than the bracket it sits on
+g.rect(2, 13, 12, 2, "K").rect(4, 15, 8, 1, "D").poly([(1, 10), (2, 3), (5, 8)], "W").poly([(15, 10), (14, 3), (11, 8)], "W")
+front(g, lambda t: t.ell(7.5, 10.4, 4.4, 3.6, "S").rect(4, 11, 2, 2, "A").rect(10, 11, 2, 2, "A").ell(7.5, 6, 3.8, 3.4, "S"))
+g.dots("S", (3, 2), (3, 3), (4, 3), (12, 2), (12, 3), (11, 3)).rows(5, 5, "kk..kk\nkY..Yk").rect(6, 8, 4, 1, "k").dots("t", (6, 8), (9, 8)).rows(4, 12, "l.l..l.l").px(12, 13, "m").px(3, 13, "m").px(4, 14, "m")
+add("gargling", g, GAR)
+
+
+def stone_wings(g, root, wrist, tips): return bat_wings(g, root, wrist, tips, "W", "V", "l")
+
+
+g = G(24)                                                   # crouched on the edge, elbows out
+stone_wings(g, (8, 13), (4, 2), [(0, 7), (0, 13), (3, 18)])
+front(g, lambda t: t.ell(11.5, 15, 5.6, 5, "S").twin(lambda u: u.ell(6.4, 17.6, 3, 3.6, "A").rect(3, 20, 5, 2, "A").tube("A", [(8, 12), (8.4, 17), (9.6, 21)], 1.7, 1.4)))
+front(g, lambda t: t.ell(11.5, 8, 4.8, 4.4, "S"))
+g.twin(lambda t: t.poly([(8, 5), (5, 0), (9.6, 3)], "l").poly([(7, 8), (3.6, 6), (7, 10)], "S").rect(9, 7, 2, 2, "k").px(9, 7, "Y").rows(3, 21, "l.l").rows(9, 21, "l.l")).rect(9, 11, 6, 1, "k").dots("t", (9, 11), (14, 11), (9, 10), (14, 10)).path("s", (10, 14), (11, 17), (12, 17), (13, 14)).rect(1, 22, 22, 2, "K").dots("m", (3, 22), (4, 22), (20, 22), (4, 23), (16, 23))
+add("gargoyle", g, GAR)
+
+g = G(24)                                                   # half beast, half wall, and the water is real
+g.rect(0, 3, 7, 20, "K")
+for y in (3, 7, 11, 15, 19): g.rect(0, y, 7, 1, "D")
+for x, y in ((3, 4), (5, 8), (2, 12), (4, 16), (3, 20)): g.rect(x, y, 1, 3, "D")
+g.poly([(6, 9), (9, 1), (13, 9)], "W").path("V", (7, 8), (9, 2)).tube("S", [(4, 12), (11, 11.4), (15, 9)], 3.8, 3).tube("A", [(8, 14), (10, 17), (8, 19)], 1.6, 1.3).ell(16.4, 7.6, 4, 3.6, "S").poly([(17, 5), (23, 7), (23, 9), (17, 9.4)], "S").poly([(16, 10.4), (22, 10.6), (20, 12.6), (15, 12.4)], "A").poly([(14, 5), (12, 0), (17, 3.6)], "l")
+g.rows(17, 6, "kk\nkY").px(22, 7, "k").dots("t", (19, 10), (21, 10)).path("B", (21, 11), (22, 13), (22, 22)).path("b", (20, 11), (21, 14), (21, 22)).path("c", (22, 11), (23, 14), (23, 21)).dots("q", (19, 22), (18, 23), (20, 23), (19, 20)).rect(19, 23, 5, 1, "b").dots("m", (1, 4), (2, 4), (5, 13), (1, 17), (8, 19), (3, 9), (4, 9), (6, 14))
+add("waterspout", g, GAR)
+
+g = G(28)                                                   # stands at the door, with all the keys
+stone_wings(g, (9, 13), (3.4, 3), [(0, 8), (0, 15), (2, 21), (6, 23)])
+g.swap("W", "w")
+front(g, lambda t: figure(t, 13.5, 13, 5.4, 7, 5, body="S", arm="A", hand="A", legs_="s", foot="A", thick=2.3, gap=1.2, bow=1.4))
+front(g, lambda t: t.ell(13.5, 7.6, 4.6, 4.4, "S").poly([(9, 7), (5.4, 4.6), (9, 10)], "S").poly([(18, 7), (21.6, 4.6), (18, 10)], "S"))
+g.twin(lambda t: t.tube("l", [(10.4, 4), (9, 1.6), (10.4, -1)], 1.1, .4).rect(10, 6, 3, 2, "k").px(11, 6, "Y").px(12, 7, "Y")).rect(11, 10, 6, 1, "k").dots("t", (11, 10), (16, 10), (11, 9), (16, 9)).rect(9, 19, 9, 1, "G").path("l", (10, 14), (12, 16)).path("l", (17, 14), (15, 16)).path("s", (13, 14), (13, 17))
+arc(g, 9, 21.6, 1.6, 1.6, "g").path("g", (8, 23), (7, 25)).path("g", (10, 23), (10, 25)).dots("g", (8, 25), (11, 25))
+g.ell(21.4, 23, 4.6, 4.4, "Q").rows(19, 20, "..i..\n.i.i.\niIIIi\nIxxxI\nIxYxI\nIYxYI\niIIIi").dots("m", (4, 14), (3, 15), (23, 15), (11, 26), (18, 26), (17, 13))
+add("night_porter", g, GAR, hand=[22, 20])
+
+g = G(28)                                                   # one arm points at something. The other one has been gone for a while
+g.rect(6, 24, 16, 3, "K").rect(5, 26, 18, 2, "D").rect(11, 25, 6, 1, "D")
+g.poly([(10, 11), (9, 16), (7.6, 24), (19, 24), (17, 16), (17.6, 11)], "S").poly([(16.4, 10.6), (18, 13), (10, 20), (8.6, 24), (7.6, 24), (9, 17)], "l").path("s", (12, 20), (11, 23)).path("s", (14, 18), (14, 23)).path("s", (16, 17), (17, 23))
+g.tube("S", [(16.6, 11.6), (20.6, 10.4), (25, 8)], 1.5, 1).path("S", (25, 7), (27, 6)).ell(9.6, 12, 1.7, 1.6, "s").px(8, 12, "l").px(9, 11, "l")
+front(g, lambda t: t.rect(12, 8, 3, 3, "S").ell(13.4, 5.4, 3.2, 3.9, "S"))
+g.rows(9, 0, "..lSlS.\n.lSlSlSl\n.SlS.SlS\n.lS\n.Sl\n..S").rows(12, 5, "ss.ss\n.....\n..s..\n.sss.").path("k", (15, 12), (14, 15), (16, 17), (15, 19)).path("k", (16, 1), (16, 3)).dots("m", (7, 24), (8, 24), (19, 24), (20, 25), (9, 22), (6, 25))
+add("patient_statue", g, GAR.replace("S:gargoyle ", "S:gargoyle+1 ").replace("s:gargoyle=1", "s:gargoyle=2"))
+
+g = G(36)                                                   # four legs, one rose window, and spires along the back
+for x, c in ((8, "s"), (22, "s")): g.rect(x, 24, 5, 10, c)
+for x, y, h in ((6, 16, 8), (11, 13, 11), (16, 11, 11), (21, 11, 10)): g.poly([(x - 2.4, y + 3), (x, y - h + 1), (x + 2.6, y + 3)], "W").path("V", (x - 1, y + 1), (x, y - h + 2)).rect(x, max(0, y - h), 1, 2, "g")
+g.tube("A", [(5, 20), (1, 24), (2, 31)], 2, 1).ell(1.6, 32, 1.8, 1.8, "A")
+g.poly([(3, 16), (8, 13), (26, 13), (28, 20), (25, 28), (5, 28)], "S").rect(4, 24, 6, 10, "A").rect(18, 24, 6, 10, "A").rect(3, 33, 8, 2, "A").rect(17, 33, 8, 2, "A").rect(10, 26, 8, 3, "A").poly([(10, 29), (14, 25), (18, 29)], "0")
+g.ell(13.6, 20, 5, 5, "K").ell(13.6, 20, 4.2, 4.2, "k")
+for i in range(8):
+    a = i / 8 * math.tau
+    g.ell(13.6 + 2.7 * math.cos(a), 20 + 2.7 * math.sin(a), 1, 1, "rRP"[i % 3])
+g.ell(13.6, 20, 1.1, 1.1, "x")
+front(g, lambda t: t.tube("S", [(24, 18), (28, 14)], 4.4, 4).poly([(24, 7), (30, 6), (35.6, 11), (35.4, 15), (26, 16)], "S").poly([(26, 17), (34.6, 16.4), (32, 20), (26, 20.4)], "A"))
+g.poly([(26, 8), (22, 1), (29, 6)], "l").poly([(29, 7), (28, 0), (32, 6)], "l").rows(28, 9, "kkkk\n.kYY\n..kk").dots("t", (28, 16), (30, 16), (32, 16), (34, 16), (29, 17), (33, 17)).px(35, 11, "k").rows(4, 34, "l.l.l.l").rows(18, 34, "l.l.l.l")
+for x in (5, 8, 20, 22, 24): g.path("s", (x, 14), (x, 17))
+g.dots("m", (4, 16), (5, 16), (9, 13), (22, 13), (23, 13), (3, 33), (24, 33), (18, 14))
+add("cathedral_beast", g, GAR)
+
+g = G(32)                                                   # the small ones look past you
+g.poly([(1, 31), (1, 7), (5, 2), (12, 3), (18, 0), (27, 2), (31, 8), (30, 31)], "D")
+for y in range(4, 31, 4):
+    for x in range(1, 31):
+        if g.a[y][x] == "D": g.a[y][x] = "d"
+    for x in range(2 + y % 8, 31, 8): g.path("d", (x, y), (x, y + 3))
+def mask(x, y, w, h, eyes, mouth, c="S"):
+    front(g, lambda t: t.ell(x, y, w, h, c))
+    x, y = round(x), round(y)
+    g.rows(x - len(eyes.split("\n")[0]) // 2, y - 2, eyes).rows(x - len(mouth.split("\n")[0]) // 2, y + round(h * .42), mouth)
+mask(8.5, 9, 5.6, 6.4, "kkk.kkk\nkY...Yk", ".kkkk.\nkttttk\n.kkkk.")
+mask(22.6, 9, 5.4, 6.6, "kk...kk\n.kk.kk.", "kkkkk\nk...k", "V")
+mask(15.6, 21, 6, 7.4, "kkk.kkk\nkYk.kYk\nkkk.kkk", ".kkk.\nkkkkk\nkkkkk\n.kkk.", "l")
+mask(5.4, 23, 3.4, 4.6, "k..k", "k.k\n.k.")
+mask(26, 23, 3.6, 4.8, "k..k\nk..k", "kkk", "V")
+g.poly([(4, 4), (1, -1), (7, 3)], "l").poly([(13, 4), (15, -1), (10, 3)], "l").path("s", (22, 9), (22, 11)).path("s", (15, 20), (15, 22)).dots("m", (1, 12), (2, 13), (1, 14), (30, 14), (29, 15), (16, 11), (15, 12), (2, 30), (3, 30), (10, 29), (27, 30), (28, 30), (18, 1), (19, 1)).path("k", (25, 3), (24, 5), (25, 7))
+add("wall_of_faces", g, GAR)
+
+g = G(40)                                                   # from a distance it is a town
+for x, w, top in ((4, 4, 13), (9, 5, 6), (15, 4, 10), (20, 6, 2), (27, 4, 9)):
+    g.rect(x, top + 4, w, 26 - top, "W").poly([(x - 1, top + 4.6), (x + w / 2 - .5, top - 3), (x + w, top + 4.6)], "D")
+    for j in range(top + 7, 24, 4): g.dots("Y", (x + 1, j), (x + w - 2, j))
+    g.px(round(x + w / 2 - .5), max(0, top - 3), "g")
+g.tube("A", [(5, 27), (1, 30), (2, 37)], 2.2, 1.2)
+for x in (10, 25): g.rect(x, 30, 6, 8, "s")
+g.poly([(2, 24), (6, 20), (28, 19), (32, 24), (30, 33), (5, 34)], "S").rect(4, 30, 7, 9, "A").rect(19, 30, 7, 9, "A").rect(3, 37, 9, 2, "A").rect(18, 37, 9, 2, "A")
+for x in range(5, 28, 4): g.rect(x, 22, 2, 1, "s").rect(x + 2, 25, 2, 1, "s")
+g.rows(12, 26, ".KKK.\nKkkkK\nKkPkK\nKkkkK\nKkkkK\nKkkkK")
+front(g, lambda t: t.tube("S", [(28, 24), (33, 18)], 4.8, 4.2).poly([(28, 11), (34, 9), (39.6, 15), (39.4, 19), (30, 20)], "S").poly([(30, 21), (39, 20.4), (36, 25), (30, 24.6)], "A"))
+g.rect(30, 5, 3, 6, "W").poly([(29, 5.6), (31, 0), (34, 5.6)], "D").rect(34, 7, 3, 4, "W").poly([(33, 7.6), (35, 3), (38, 7.6)], "D").dots("Y", (31, 7), (35, 9)).rows(32, 13, "kkkk.\n.kYYk\n.kYYk\n..kk.").dots("t", (32, 20), (34, 20), (36, 20), (38, 20), (33, 21), (37, 21)).px(39, 15, "k").rows(4, 38, "l.l.l.l").rows(19, 38, "l.l.l.l").dots("m", (3, 24), (4, 23), (16, 20), (17, 20), (29, 21), (6, 33), (25, 32), (10, 34), (20, 36))
+add("skyline", g, GAR)
+
+# ---- basilisks: low, broad, warm
+BAS = ("S:basilisk A:basilisk s:basilisk=1 d:basilisk=0 l:basilisk+1 V:tan+1 v:tan y:#ffd23c Y:#fff2a0 k:#17131f t:bone=4 h:bone=3 H:bone=2 r:red=3 R:red g:gold G:gold=1 n:pink=2 K:stone D:stone-1 m:green=3 M:green=2 e:venom=4 E:venom=3 "
+       "q:#fff2a0@0.35~ Q:#fff2a0@0.18~ L:linen N:linen=1 b:wood T:wood=1 F:flame=3 f:flame=4 0:#1d1a24 i:basilisk=2@0.5~ j:basilisk=2@0.25~ ")
+g = G(16)
+g.tube("A", [(5, 11), (2, 11), (0, 8)], 1.5, .5).path("s", (5, 12), (3, 14)).path("s", (10, 12), (12, 14)).ell(7, 10.6, 4.6, 2.6, "S").ell(12, 8.6, 2.8, 2.2, "S").rect(12, 9, 4, 2, "S").path("V", (6, 13), (10, 12)).path("A", (4, 12), (4, 14), (2, 14)).path("A", (9, 12), (9, 14), (11, 14)).path("V", (12, 11), (14, 11)).rows(11, 7, "yk").dots("h", (5, 7), (7, 7), (9, 7)).dots("s", (4, 9), (6, 9), (8, 9), (6, 11)).rect(1, 15, 13, 1, "K")
+add("rock_lizard", g, BAS)
+
+g = G(24)                                                   # up on its arms, tongue out, taking notes
+g.tube("A", [(8, 16), (3, 18), (0, 13)], 2.4, .8).tube("s", [(7, 18), (9, 21)], 1.6, 1.2).tube("s", [(16, 15), (18, 21)], 1.5, 1.1)
+g.tube("S", [(7, 16), (14, 14), (17, 9)], 3.6, 2.4).tube("V", [(11, 18), (16, 16), (19, 11)], 1.1, .8).ell(18.4, 7, 3, 2.6, "S").poly([(18, 5), (23.6, 7), (23.6, 9), (18, 10)], "S").tube("A", [(6, 17), (4, 20)], 1.9, 1.3).tube("A", [(14, 15), (14, 21)], 1.8, 1.2).rect(2, 21, 5, 1, "A").rect(13, 21, 5, 1, "A").rect(8, 21, 4, 1, "s").rect(18, 21, 4, 1, "s").dots("t", (7, 21), (18, 21), (12, 21), (22, 21))
+g.rows(18, 6, "yk\n.k").path("r", (23, 9), (23, 10)).dots("k", (22, 7)).path("s", (20, 9), (23, 9))
+for x, y in ((5, 13), (8, 12), (11, 11), (14, 9), (15, 6)): g.px(x, y, "h").px(x + 1, y + 1, "h")
+for x, y in ((6, 15), (9, 15), (12, 14), (7, 17), (11, 16), (14, 12), (16, 9)): g.px(x, y, "s")
+g.path("r", (22, 10), (23, 12))
+add("monitor_lizard", g, BAS)
+
+
+def crown(g, x, y, n, c="h", high=4):
+    """A comb of bone, standing on a line that rises to the middle."""
+    for i in range(n):
+        u = i / max(1, n - 1)
+        k = high * (.6 + .4 * math.sin(u * math.pi))
+        g.poly([(x + i * 2.4 - 1.2, y + 1), (x + i * 2.4 - .8 - (1 - u) * 1.6, y - k), (x + i * 2.4 + 1.4, y + 1)], c)
+    return g
+
+
+g = G(20)
+g.tube("A", [(6, 14), (2, 16), (1, 11)], 1.9, .6).tube("s", [(12, 14), (14, 17)], 1.3, 1).tube("S", [(5, 14), (11, 13), (13, 8)], 3, 2.2).tube("V", [(9, 16), (13, 14), (15, 9)], .9, .7)
+g.poly([(7, 7), (4, 2), (9, 4), (9, -1), (13, 3), (16, 0), (15, 6), (9, 9)], "r").path("h", (9, 6), (5, 3)).path("h", (11, 5), (10, 1)).path("h", (13, 5), (15, 1)).ell(13.6, 6.6, 3.1, 2.7, "S").poly([(14, 5), (19.6, 7), (19, 9.4), (14, 9.4)], "S").rows(13, 5, "Yk\nyk").px(19, 7, "k").path("s", (16, 9), (18, 9)).tube("A", [(5, 15), (4, 17)], 1.6, 1.2).tube("A", [(10, 14), (10, 17)], 1.5, 1.1).rect(2, 18, 5, 1, "A").rect(9, 18, 4, 1, "A").rect(14, 18, 3, 1, "s").dots("s", (5, 12), (8, 12), (10, 11), (7, 14), (12, 9))
+add("crowned_lizard", g, BAS)
+
+g = G(28)                                                   # half of it is hill
+g.tube("A", [(6, 20), (2, 22), (0, 18)], 2.8, 1)
+g.poly([(3, 20), (4, 12), (8, 7), (14, 5), (19, 8), (22, 14), (22, 20)], "K").poly([(4, 13), (8, 7), (14, 5), (12, 9), (7, 12)], "D").path("D", (12, 9), (14, 14), (12, 19)).path("D", (14, 14), (19, 16)).path("D", (7, 12), (8, 17)).ell(12, 20.6, 9.6, 3.8, "S").ell(22, 16.6, 4.4, 3.8, "S").poly([(21, 14), (27.6, 16.4), (27.6, 19), (21, 20)], "S").poly([(21, 20), (27, 19.4), (25, 21.6), (20, 22)], "V")
+g.rect(4, 21, 5, 5, "A").rect(15, 21, 5, 5, "A").rect(10, 22, 4, 4, "s").rect(3, 25, 7, 1, "A").rect(14, 25, 7, 1, "A").dots("t", (10, 25), (21, 25), (14, 25)).rows(22, 15, "sss\n.yk").px(26, 17, "k").path("s", (23, 19), (27, 19)).dots("m", (8, 7), (9, 6), (10, 6), (11, 5), (13, 5), (9, 7), (5, 12), (18, 8), (12, 6), (14, 5)).dots("M", (10, 7), (6, 12), (17, 8)).path("M", (15, 5), (15, 3)).px(15, 2, "r").dots("s", (6, 20), (9, 21), (12, 20), (16, 20), (21, 18))
+add("boulder_lizard", g, BAS)
+
+g = G(28)                                                   # the light in its eye reaches you before the thought does
+g.ell(21, 8, 6.4, 5.6, "Q").ell(21, 8, 4.4, 3.8, "q")
+for x, f in ((7, 4), (10, 9), (14, 15), (17, 20)): g.tube("s", [(x + 1, 19), (f + 2, 25)], 1.3, .9)
+g.tube("A", [(8, 19), (3, 21), (1, 16), (4, 14)], 2.6, .7).tube("S", [(7, 19), (14, 18.4), (17, 14), (17, 9)], 4, 2.8).tube("V", [(12, 22), (18, 19), (20, 13)], 1.2, .9)
+g.poly([(12, 10), (7, 5), (12, 6), (11, 0), (15, 4), (18, -1), (19, 5), (15, 10)], "R").path("h", (13, 8), (9, 6)).path("h", (14, 6), (12, 1)).path("h", (17, 5), (18, 1))
+front(g, lambda t: t.ell(18.4, 8, 3.7, 3.4, "S").poly([(19, 6), (27, 8.6), (24.6, 11.6), (19, 11.6)], "S"))
+g.poly([(24, 8), (27.8, 9), (26, 12.6), (24.6, 11)], "g").rows(17, 6, "kkkk\nkYYk\nkYxk\n.kk.".replace("x", "f")).path("s", (20, 11), (24, 11)).poly([(17, 11.6), (20, 11.6), (18, 15)], "R")
+for x, f in ((6, 3), (9, 8), (13, 13), (16, 18)): g.tube("A", [(x, 19), (f, 22), (f + 1, 25)], 1.5, 1).rect(f, 25, 4, 1, "A").px(f + 4, 25, "t")
+for x, y in ((5, 16), (8, 15), (11, 15), (7, 18), (10, 18), (13, 16), (15, 12)): g.px(x, y, "s")
+add("basilisk", g, BAS)
+
+g = G(36)                                                   # somebody has put up a tent
+g.tube("A", [(7, 28), (2, 30), (0, 26)], 3, 1)
+g.poly([(1, 28), (3, 21), (9, 17), (16, 18), (22, 17), (27, 21), (29, 28)], "S").poly([(2, 22), (9, 16), (16, 17.4), (22, 16), (26, 20), (20, 20), (13, 22), (7, 20.6)], "M").path("m", (4, 20), (9, 17)).path("m", (10, 17), (16, 18)).path("m", (17, 18), (22, 17))
+g.ell(14, 28, 12.6, 4, "S").ell(28, 24, 5, 4.2, "S").poly([(27, 21), (35.6, 24), (35.4, 27), (27, 28)], "S").poly([(27, 28), (35, 27.2), (32, 29.8), (26, 30.4)], "V").rect(4, 29, 7, 5, "A").rect(19, 29, 7, 5, "A").rect(12, 30, 5, 4, "s").rect(3, 34, 9, 1, "A").rect(18, 34, 9, 1, "A").dots("t", (12, 34), (27, 34), (17, 34))
+for x, y, h in ((6, 18, 13), (11, 17, 9)):                    # firs
+    g.rect(x, y - 2, 1, 3, "b")
+    for i in range(3):
+        w, top = 3.6 - i * .8, y - 2 - i * (h - 4) / 3
+        g.poly([(x - w + .5, top), (x + .5, top - h / 2.4), (x + w + .5, top)], "G" if i % 2 else "M")
+front(g, lambda t: t.poly([(14.4, 17), (19.4, 7), (25, 17)], "L"))
+g.poly([(18, 17), (19.6, 10), (22, 17)], "0").path("b", (19, 5), (19, 7)).path("b", (20, 6), (20, 7)).dots("F", (20, 16), (19, 15), (20, 15)).px(20, 14, "f").path("N", (15, 16), (18, 10))
+g.path("s", (28, 23), (31, 23)).path("k", (29, 24), (31, 24)).px(34, 25, "k").path("s", (30, 27), (35, 27)).dots("s", (6, 25), (10, 24), (14, 25), (18, 23), (21, 24), (24, 25), (9, 28), (17, 28), (13, 27))
+add("sleeping_ridge", g, BAS.replace("G:gold=1", "G:green=1"))
+
+g = G(36)                                                   # rises up, and the crown opens
+g.rows(1, 23, ".KK.\nKKKK\n.DK.\nKKKKK\n.KKD.\n.KKK.\n.K.K.\n.K.K.\nKK.KK").dots("k", (2, 24), (4, 24))   # one of the courtiers
+g.ell(23, 9, 11, 8.6, "Q")
+g.tube("A", [(16, 29), (9, 31), (6, 27), (9, 24)], 3, .8).ell(17, 28, 8.4, 5.4, "S").tube("S", [(20, 27), (23, 21), (21, 13)], 5, 3.6).tube("V", [(22, 31), (27, 23), (25, 14)], 1.8, 1.3)
+g.poly([(18, 14), (8, 12), (14, 9), (8, 4), (15, 5), (14, -1), (20, 3), (23, -1.4), (25, 3), (30, 0), (28, 7), (22, 13)], "R")
+for p in ((10, 12), (10, 5), (15, 1), (22, 0), (28, 2)): g.path("h", (20, 9), p)
+front(g, lambda t: t.ell(22.4, 10, 4.6, 4.2, "S").poly([(23, 7.4), (33.6, 11), (31, 15), (23, 15)], "S"))
+g.poly([(29.6, 9.6), (35, 11), (33, 16), (31, 14)], "g").rows(21, 7, "kkkkk\nkYYYk\nkYfYk\n.kkk.").path("s", (24, 14), (30, 14)).poly([(21, 15), (26, 15), (23, 20)], "R").rows(18, 4, "g.g.g.g\nggggggg").px(21, 5, "r")
+for a, b in (((12, 30), (10, 34)), ((22, 30), (23, 34))): g.tube("A", [a, b], 2.4, 1.6).rect(b[0] - 2, 34, 6, 1, "A").dots("t", (b[0] + 4, 34), (b[0] + 2, 34))
+for x, y in ((12, 26), (15, 25), (18, 26), (14, 29), (18, 30), (21, 23), (20, 19), (23, 19), (20, 16)): g.px(x, y, "s").px(x + 1, y, "s")
+add("basilisk_king", g, BAS)
+
+g = G(40)                                                   # whoever drew it stopped in the middle
+g.ell(24, 13, 14, 11, "Q").ell(28, 12, 8, 6.4, "q")
+g.tube("S", [(1, 30), (5, 34), (12, 32)], 1, 3).ell(15, 29, 7.4, 6, "S").tube("A", [(10, 32), (8, 36)], 2.4, 1.6).rect(6, 37, 6, 1, "A")
+g.tube("S", [(17, 28), (24, 28), (28, 21), (26, 14)], 6, 4.2).tube("V", [(24, 34), (31, 27), (31, 17)], 2, 1.5)
+g.poly([(22, 17), (11, 16), (18, 12), (9, 7), (18, 7), (15, 0), (23, 4), (27, -1.4), (30, 4), (36, 1), (33, 9), (27, 16)], "R")
+for p in ((13, 16), (12, 8), (17, 2), (26, 0), (34, 3)): g.path("h", (24, 12), p)
+front(g, lambda t: t.ell(27, 13, 5.4, 5, "S").poly([(27, 10), (38.6, 14), (36, 19), (28, 19)], "S"))
+g.poly([(34, 12.4), (39.8, 14), (38, 20), (35.6, 17.6)], "g").rows(25, 9, ".kkkk.\nkYYYYk\nkYffYk\nkYYYYk\n.kkkk.").path("s", (29, 18), (35, 18)).poly([(26, 19), (32, 19), (28, 25)], "R")
+g.tube("A", [(27, 30), (30, 34), (29, 37)], 2.8, 1.8).rect(27, 37, 8, 2, "A").dots("t", (35, 38), (32, 38), (30, 38))
+for x, y in ((20, 25), (23, 26), (26, 24), (22, 30), (25, 31), (24, 21), (27, 20), (29, 23), (18, 29)): g.rect(x, y, 2, 1, "s")
+inside = [[c != "." and c not in "qQ" for c in row] for row in g.a]          # the left half is only a sketch, and then not even that
+for y in range(20, 40):
+    for x in range(0, 19):
+        if not inside[y][x]: continue
+        edge = any(not (0 <= y + b < 40 and 0 <= x + a < 40 and inside[y + b][x + a]) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        g.a[y][x] = "u" if edge and (x > 11 or (x + y) % 3) else "i" if x > 15 and not edge else "j" if x > 12 and not edge else "."
+for x in (1, 5, 9): g.rect(x, 38, 2, 2, "u")
+add("unfinished_sentence", g, BAS + "u:basilisk=3~ i:basilisk=1@0.6~ j:basilisk=1@0.3~ ")
+
+# ---- fae: small, bright, and not alone
+FAE = ("S:skin+1 s:skin=2 H:hair h:hair=1 P:petal p:petal=1 Q:petal=4 V:petal@0.75 v:petal=4@0.75 G:green g:green=3 D:green=1 k:#17131f w:#fffdf4 y:gold=3 Y:gold=4 o:gold=1 t:bone=4 T:bone=2 b:wood B:wood=1 r:red=3 R:red "
+       "m:venom=3 q:#fff6c0@0.55~ x:#ffffff L:leather l:leather=1 C:beetle c:beetle=1 K:dark d:dark=1 I:iron i:iron=3 n:pink=3 e:#7a3c8c E:element=4 F:flame=3 f:flame=4 0:#1d1a24 z:linen Z:linen=1 u:purple=3 U:purple=2 ")
+
+
+def fae_wings(g, cx, cy, k=1.0, lower=True, c="V", edge="v"):
+    """Four petals. cx may lie between two pixels."""
+    for s in (-1, 1):
+        g.poly([(cx + s * 1, cy), (cx + s * 3 * k, cy - 6 * k), (cx + s * 6.4 * k, cy - 6.6 * k), (cx + s * 6.6 * k, cy - 2.4 * k), (cx + s * 3 * k, cy + .8 * k)], c)
+        if lower: g.poly([(cx + s * 1, cy + .6), (cx + s * 5.4 * k, cy + 1.4 * k), (cx + s * 5 * k, cy + 5 * k), (cx + s * 2.6 * k, cy + 5 * k)], c)
+        g.path(edge, (round(cx + s * 1.4), round(cy)), (round(cx + s * 5.4 * k), round(cy - 5.4 * k)))
+        if lower: g.path(edge, (round(cx + s * 1.6), round(cy + 1)), (round(cx + s * 4 * k), round(cy + 4 * k)))
+    return g
+
+
+g = G(16)
+fae_wings(g, 7.5, 8, 1.05)
+g.rows(4, 1, "...g....\n..HHHH..\n.HHHHHH.\nsHSSSSHs\n.SkSSkS.\n.SSnnSS.\n...SS...\n..GGGG..\n..GGGG..\n.GgGGgG.\n..g..g..\n..S..S..").dots("S", (5, 9), (10, 9), (4, 10), (11, 10)).dots("q", (1, 13), (14, 12), (13, 1), (2, 1))
+add("pixie", g, FAE)
+
+g = G(20)                                                   # the dress is a tulip, the wig is not hair
+fae_wings(g, 9.5, 8, 1.25, lower=False)
+g.poly([(8, 9), (4, 18.6), (15, 18.6), (11, 9)], "P").poly([(8.4, 11), (6.6, 19), (9.5, 17), (12.4, 19), (10.6, 11)], "Q").rows(6, 0, "..zzzz..\n.zzzzzz.\n.zzyzzz.\nzzzzzzzz\nzSSSSSSz\nzSkSSkSz\nzSnSSnSz\n..SSrS..\n...SS...").tube("P", [(7, 10), (5, 13)], 1.1, .9).tube("P", [(12, 10), (14, 12)], 1.1, .9).dots("S", (4, 14), (15, 12), (15, 11)).path("y", (15, 10), (17, 7)).poly([(15, 9), (15.6, 4), (19.6, 6.4), (18, 9)], "Q").path("p", (16, 8), (17, 5)).path("y", (5, 18), (14, 18)).px(9, 9, "y").px(10, 9, "y")
+add("petal_courtier", g, FAE)
+
+g = G(20)                                                   # everything about it is a point
+fae_wings(g, 9.5, 9, 1.25)
+front(g, lambda t: t.rows(5, 0, """
+...G.G.G...
+..GG.G.GG..
+G..GGGGG..G
+.GGGGGGGGG.
+..GSSSSSG..
+..SkSSkS...
+..SSSSSS...
+...SkkS....
+..GGGGGG...
+.GGDGGDGG..
+G..GGGG..G.
+...GDDG....
+..G.GG.G...
+...S..S....
+...S..S....
+..DD..DD...
+"""))
+g.path("D", (15, 18), (15, 5)).dots("t", (14, 14), (16, 12), (14, 9), (16, 8), (4, 3), (15, 3), (4, 11), (14, 11)).rows(13, 0, ".rR.\nrRrr\nrrRr\n.rr.").px(14, 4, "G").px(16, 5, "G").px(15, 11, "S")
+add("thorn_pixie", g, FAE, hand=[14, 12])
+
+g = G(20)                                                   # a sack, a pair of pliers, a very good smile
+fae_wings(g, 9.5, 8, 1.2, c="z", edge="T")
+g.ell(3.6, 14, 3.4, 4, "L").path("l", (3, 10), (5, 11)).dots("t", (2, 12), (4, 14), (3, 16), (5, 10), (4, 9))
+g.rows(6, 1, "..KKKK..\n.KKKKKK.\nKKKKKKKK\n.SSSSSS.\nsSkkkkSs\n.SkSSkS.\n.ttttttt\n.tktktk.\n..SSSS..\n.KKKKKK.\n.KdKKdK.\n.KKKKKK.\n.KdKKdK.\n..KKKK..\n..S..S..\n..K..K..").dots("S", (5, 11), (6, 12), (14, 11), (15, 10)).path("i", (15, 9), (16, 7), (16, 5)).path("i", (16, 9), (18, 7), (18, 5)).rows(16, 2, "tt\ntt\n.t").dots("Y", (7, 1), (12, 1))
+add("tooth_collector", g, FAE.replace("z:linen", "z:linen@0.8"), hand=[15, 10])
+
+g = G(24)                                                   # on one toe, in the ring
+for i in range(11):
+    a = i / 11 * math.tau
+    x, y = 11.5 + 10 * math.cos(a), 19.6 + 3 * math.sin(a)
+    g.rect(round(x), round(y), 1, 2, "t").rect(round(x) - 1, round(y) - 1, 3, 1, "r" if i % 2 else "n")
+fae_wings(g, 11.5, 8.6, 1.5)
+g.path("S", (12, 16), (12, 21)).path("S", (13, 15), (16, 17), (18, 16)).poly([(10, 9), (4, 15), (9, 17), (12, 15), (16, 17), (20, 13), (14, 9)], "P").poly([(10.6, 10), (8, 16), (12, 15), (15, 16), (13, 10)], "Q").rows(8, 2, "..HHHH..\n.HHHHHH.\nHHSSSSH.\nHSkSSkS.\nHSSnSSS.\nH..SS...").path("H", (7, 5), (5, 6), (4, 9)).path("H", (8, 6), (6, 8)).path("S", (14, 9), (17, 7), (18, 3)).path("S", (9, 9), (6, 10), (4, 9)).path("u", (18, 2), (21, 1), (22, 4), (20, 6), (22, 8)).path("y", (4, 9), (1, 8), (1, 11), (3, 12), (1, 14)).dots("y", (9, 2), (11, 1), (13, 2)).dots("n", (10, 1), (12, 1)).dots("q", (2, 4), (20, 11), (6, 1))
+add("ring_dancer", g, FAE)
+
+g = G(28)                                                   # acorn helmet, needle lance, beetle
+for x, k in ((6, -2), (11, 0), (16, 2)): g.path("K", (x, 21), (x + k - 1, 24), (x + k - 2, 26)).path("K", (x + 1, 21), (x + k, 24), (x + k - 1, 26))
+g.ell(11, 19.4, 9.2, 5, "C").path("c", (3, 18), (11, 17), (19, 17)).path("c", (10, 15), (9, 23)).ell(20.4, 19.6, 3.2, 3, "K").path("K", (22, 17), (25, 13), (24, 10)).path("K", (23, 17), (26, 14)).dots("Y", (21, 19), (22, 19)).path("i", (3, 17), (5, 16)).dots("x", (6, 16), (7, 16), (6, 17))
+g.poly([(7, 13), (15, 13), (16, 18), (7, 18)], "R").path("y", (7, 17), (15, 17))
+fae_wings(g, 9.5, 11, 1.1, lower=False)
+front(g, lambda t: t.rect(8, 9, 6, 6, "G").rect(10, 14, 3, 4, "G").ell(10.8, 6, 3.4, 3.4, "S"))
+g.rows(6, 0, "....BB...\n..bbbbbb.\n.bBbBbBbb\n.bbBbBbBb\n.TTTTTTTT").rows(9, 6, "SkSk\nSSSS").tube("G", [(13, 11), (16, 12)], 1.1, 1).px(17, 12, "S").path("b", (9, 14), (18, 11)).path("i", (18, 11), (27, 8)).path("x", (22, 10), (27, 8)).ell(9, 12, 2.6, 2.8, "y").ell(9, 12, 1.6, 1.8, "G").px(9, 12, "r").rows(12, 0, "nn\nnnn\n.nn".replace("n", "r"))
+add("hedge_knight", g, FAE, hand=[17, 12])
+
+g = G(32)                                                   # she has been expecting you
+fae_wings(g, 15.5, 13, 2.2)
+for s in (-1, 1):
+    for x, y in ((11, 4), (9, 8), (8, 16)): g.ell(15.5 + s * x, y, 1.5, 1.6, "e").px(round(15.5 + s * x - .5), y, "Y")
+g.poly([(13, 13), (11, 19), (5, 31), (26, 31), (20, 19), (18, 13)], "U").poly([(14.6, 18), (11, 31), (20, 31), (16.4, 18)], "Q").path("y", (6, 30), (25, 30)).path("y", (13, 13), (15, 16), (16, 16), (18, 13)).path("y", (12, 19), (19, 19))
+g.tube("U", [(12.6, 14), (10.4, 18), (13, 21)], 1.6, 1.3).tube("U", [(18.4, 14), (20.6, 18), (18, 21)], 1.6, 1.3).rect(14, 20, 4, 2, "S").rows(11, 4, "...HHHH...\n..HHHHHH..\n.HHSSSSHH.\n.HSkSSkSH.\n.HSSSSSSH.\n.HHSSrSHH.\n.HH.SS.HH.\n.HH....HH.\n.H......H.\n.H......H.")
+g.twin(lambda t: t.path("b", (13, 4), (11, 2), (11, 0)).path("b", (11, 2), (8, 1)).path("b", (13, 3), (13, 1)).dots("n", (8, 0), (11, 0), (13, 0))).rect(13, 4, 6, 1, "y").px(15, 3, "Y").px(16, 3, "Y").dots("q", (3, 26), (28, 25), (2, 21), (29, 29), (4, 29))
+add("queen_under_the_hill", g, FAE)
+
+g = G(40)                                                   # the sun, a wreath, and a meadow for a dress
+for i in range(18):
+    a = i / 18 * math.tau
+    g.poly([(19.5 + 8 * math.cos(a - .2), 13 + 9 * math.sin(a - .16)), (19.5 + (18 if i % 2 else 15) * math.cos(a), 13 + (14.6 if i % 2 else 12.6) * math.sin(a)), (19.5 + 8 * math.cos(a + .2), 13 + 8 * math.sin(a + .2))], "Y" if i % 2 else "y")
+g.ell(19.5, 13, 10, 9.6, "y")
+g.poly([(16, 20), (12, 28), (3, 39), (36, 39), (27, 28), (23, 20)], "G").poly([(3, 39), (8, 33), (13, 36), (19, 32), (26, 36), (31, 33), (36, 39)], "g")
+for x, y, c in ((8, 37, "n"), (13, 38, "Y"), (18, 36, "r"), (23, 38, "n"), (28, 37, "u"), (32, 38, "Y"), (12, 32, "Y"), (24, 31, "n"), (17, 29, "u"), (21, 26, "Y"), (27, 33, "r"), (15, 25, "n")): g.dots(c, (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)).px(x, y, "x")
+g.tube("S", [(15, 22), (10, 26), (6, 24)], 1.5, 1.1).tube("S", [(24, 22), (29, 26), (33, 24)], 1.5, 1.1)
+front(g, lambda t: t.ell(19.5, 13, 6, 6.4, "S").rect(17, 18, 6, 3, "S"))
+g.rows(14, 11, ".kk......kk.\nk..k....k..k\n............\n.nn..ss..nn.\n............\n....r..r....\n.....rr.....").rows(12, 5, "....HHHHHHHH....\n..HHHHHHHHHHHH..\n.HHHHHHHHHHHHHH.\nHHHH........HHHH\nHH............HH\nHH............HH\nHH............HH")
+for i, x in enumerate(range(12, 29, 3)):
+    y = round(6 - 2.6 * math.sin((x - 11) / 17 * math.pi))
+    g.rows(x - 1, y - 1, ".c.\nccc\n.c.".replace("c", "nrwunr"[i])).px(x, y, "Y").px(x + 1, y + 1, "G")
+g.path("y", (6, 23), (6, 18)).path("n", (6, 18), (2, 21), (4, 25), (1, 29)).path("u", (6, 18), (9, 20)).path("r", (33, 23), (36, 27), (34, 31), (38, 34)).dots("q", (2, 8), (37, 9), (4, 32), (36, 20), (3, 14))
+add("midsummer", g, FAE)
+
+# ---- shadows: flat, dark, with two small lights where somebody used to have a face
+SHA = "0:#0e0b16 S:umbra U:umbra-1 u:umbra=1 K:umbra=0 L:umbra=3 V:umbra=1@0.55~ v:umbra=1@0.3~ e:#f4f0ff E:#fff2b0 k:#0e0b16 y:gold=3 Y:gold=4 f:flame=4 F:flame=3 O:flame=2 x:#ffffff q:#ffe8a0@0.45~ Q:#ffe8a0@0.22~ P:#f8dc98 p:#d8b070 W:wood w:wood=1 N:#c8c4f0 n:#8c86c8 r:red=3 t:bone=4 T:bone=2 I:iron i:iron=1 g:linen=4 "
+DARK = "#0d0a16"
+g = G(16)                                                   # lies on the ground, and has just raised its head
+for i in range(9): g.rect(1 + i, 14 - i // 3, 4, 2, "V")
+g.poly([(6, 14), (5, 9), (8, 6), (12, 7), (13, 11), (12, 14)], "S").ell(9.6, 4.4, 2.8, 3, "S").path("S", (12, 8), (14, 11), (14, 13)).path("S", (5, 9), (3, 11), (2, 13)).dots("e", (9, 4), (11, 4)).dots("V", (7, 15), (10, 15), (12, 15)).dots("v", (1, 12), (15, 14))
+add("left_shadow", g, SHA, outline=DARK)
+
+g = G(28)                                                   # far too tall for the room
+g.poly([(8, 27), (20, 27), (26, 25), (14, 24)], "V")
+g.tube("S", [(13.4, 9), (13.6, 16), (13, 18)], 2.3, 1.7).tube("U", [(12.4, 17), (11, 22), (11.4, 26)], 1.1, .8).tube("U", [(14.4, 17), (15.6, 22), (15, 26)], 1.1, .8).ell(13.6, 4, 2.4, 3, "S").tube("S", [(11.6, 9), (7, 13), (6, 21)], 1.1, .7).tube("S", [(15.6, 9), (20, 13), (21, 21)], 1.1, .7)
+for x in (5, 20):
+    for d in (-1, 1, 3): g.path("S", (x + 1, 21), (x + d, 25))
+g.dots("e", (13, 4), (15, 4)).dots("v", (9, 26), (18, 26))
+add("long_shadow", g, SHA, outline=DARK)
+
+g = G(20)                                                   # one of these two is yours
+g.ell(7, 5, 2.8, 3, "V").poly([(3, 8), (11, 8), (11.4, 14), (10, 19), (4, 19), (3, 14)], "V").path("V", (3, 9), (1, 14)).path("V", (2, 9), (1, 13))
+front(g, lambda t: t.ell(12.4, 5.4, 2.9, 3.1, "S").poly([(8.6, 8.6), (16.4, 8.6), (16, 14), (15.6, 19), (13, 19), (12.4, 15), (11.8, 19), (9.2, 19), (9, 14)], "S").tube("S", [(16, 9), (18, 12), (17.4, 15)], 1, .8).tube("S", [(9, 9), (6, 11), (5, 8)], 1, .8))
+g.dots("e", (12, 5), (14, 5)).dots("n", (6, 5), (8, 5))
+g.path("e", (12, 7), (14, 7))
+add("second_shadow", g, SHA, outline=DARK)
+
+g = G(28)                                                   # the lamp is still burning, inside
+g.poly([(4, 27), (6, 25), (24, 25), (26, 27)], "V")
+g.poly([(3, 26), (2, 14), (6, 6), (13, 2), (20, 4), (25, 11), (26, 20), (24, 26), (20, 24), (17, 26), (13, 24), (9, 26), (6, 24)], "S").poly([(6, 6), (4, 1), (10, 4)], "S").poly([(18, 4), (23, 0), (22, 7)], "S")
+g.ell(14, 17.4, 8, 6, "k").ell(14, 18, 6.4, 5, "Q").ell(14, 18, 4.4, 4, "q")
+g.rows(12, 13, "..i..\n.i.i.\niIIIi\nIfffI\nIfxfI\nIFfFI\niIIIi")
+for x in (7, 10, 13, 16, 19): g.poly([(x - .6, 11.6 + abs(x - 13) * .3), (x + .8, 14.4 + abs(x - 13) * .2), (x + 2, 11.6 + abs(x - 13) * .3)], "S")
+g.rows(7, 7, "eee....eee\n.ee....ee.").tube("S", [(3, 16), (0, 20), (2, 24)], 1.4, .8).tube("S", [(25, 15), (27, 19), (25.6, 23)], 1.3, .8)
+add("lamp_eater", g, SHA, outline=DARK)
+
+g = G(28)                                                   # somebody walked here, and somebody else is still walking
+for x, y, c in ((2, 25, "v"), (6, 23, "v"), (9, 26, "V"), (13, 24, "V")): g.rect(x, y, 3, 1, c).px(x + 3, y, c).px(x, y + 1, c)
+g.poly([(12, 12), (9, 20), (12, 19), (13, 22), (16, 20), (18, 23), (21, 19), (22, 11), (17, 8)], "S").tube("U", [(15, 19), (13, 23), (14, 26)], 1.4, 1).tube("S", [(19, 18), (22, 22), (21, 26)], 1.5, 1.1).rect(13, 26, 4, 1, "U").rect(20, 26, 5, 1, "S").poly([(14, 9), (13, 4), (17, 1), (21, 2), (23, 6), (21, 10)], "S").poly([(16, 8), (16, 5), (19, 3.6), (22, 5), (22, 8), (19, 10)], "k").dots("e", (19, 6), (21, 6)).tube("S", [(20, 12), (24, 13), (26, 10)], 1.4, .9).dots("S", (27, 9), (27, 8), (26, 7), (25, 8)).tube("V", [(13, 13), (8, 15), (5, 12)], 1.3, .6).tube("V", [(12, 16), (7, 19)], 1.2, .5).dots("v", (4, 11), (5, 19), (6, 16), (3, 15))
+add("late_footstep", g, SHA, outline=DARK)
+
+g = G(36)                                                   # a circle of light, and what the hand does in it
+g.ell(19, 14, 15.6, 13.8, "p").ell(19, 14, 14.6, 12.8, "P")
+g.poly([(30, 25), (24, 19), (17, 18), (8, 17.6), (7, 15), (13, 14), (8, 12), (9, 9), (15, 8), (16, 4), (18, 8), (20, 3), (22, 8), (27, 11), (32, 19)], "k").ell(17.6, 11, 1.2, 1, "P").px(18, 11, "k")   # the dog
+for x, y in ((26, 5), (30, 9)): g.path("k", (x - 2, y - 1), (x, y), (x + 2, y - 1)).px(x, y + 1, "k")                          # two birds
+g.tube("S", [(35, 35), (32, 27), (30, 23)], 3.6, 2.8)
+for p in ((25, 18), (27, 17), (30, 16), (33, 17), (35, 20)): g.tube("S", [(31, 23), p], 1.2, .7)
+g.dots("e", (31, 26), (33, 26)).poly([(0, 35), (2, 30), (10, 30), (13, 35)], "S").rect(4, 23, 3, 8, "g").path("T", (6, 24), (6, 29)).rows(3, 18, "..f..\n.fff.\n.fxf.\n.FxF.\n..O..").ell(5, 20, 4.4, 4.6, "Q").rows(3, 18, "..f..\n.fff.\n.fxf.\n.FxF.\n..O..").rect(2, 30, 7, 1, "y").dots("e", (4, 33), (7, 33))
+add("shadow_theatre", g, SHA, outline=DARK)
+
+g = G(36)                                                   # the light is behind it. It always is
+g.poly([(6, 35), (0, 36), (36, 36), (29, 35), (26, 31), (9, 31)], "Q")
+g.rect(7, 1, 21, 34, "W").rect(9, 3, 17, 32, "P").rect(9, 3, 17, 3, "p").rect(7, 1, 21, 1, "w").rect(25, 18, 1, 2, "y")
+g.poly([(12, 35), (11.6, 20), (10, 15), (14, 12), (21, 12), (25, 15), (23.4, 20), (23, 35)], "S").ell(17.5, 8, 3.6, 4.2, "S").tube("S", [(11, 15), (9, 21), (9.6, 27)], 1.3, .9).tube("S", [(24, 15), (27, 12), (28, 8)], 1.3, .9)
+for d in (8, 10, 12): g.path("S", (10, 27), (d, 31))
+for p in ((27, 4), (29, 4), (31, 6)): g.path("S", (28, 8), p)
+g.dots("e", (16, 7), (19, 7), (16, 8), (19, 8)).poly([(12, 35), (15, 25), (17.5, 35)], "U").poly([(23, 35), (20, 25), (17.5, 35)], "U").rect(11, 34, 13, 2, "S").poly([(11, 36), (15, 33), (22, 33), (28, 36)], "S")
+add("shape_in_the_doorway", g, SHA, outline=DARK)
+
+g = G(40)                                                   # it wears the whole evening
+g.poly([(19.5, 8), (10, 13), (2, 26), (0, 39), (6, 36), (11, 39.6), (17, 36), (22, 39.6), (28, 36), (34, 39.6), (39.6, 37), (37, 25), (29, 13)], "U")
+g.poly([(19.5, 14), (13, 22), (10, 37), (17, 35), (22, 38), (29, 35), (26, 22)], "k")
+for i, (x, y) in enumerate(((15, 27), (19, 21), (23, 25), (17, 32), (25, 31), (21, 29), (14, 34), (20, 34), (7, 28), (32, 27), (5, 33), (34, 33), (11, 19), (28, 18), (9, 23), (31, 22))):
+    g.px(x, y, "x" if i % 3 else "E")
+    if i % 5 == 1: g.dots("n", (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+g.tube("S", [(10, 16), (4, 20), (3, 12)], 2, 1.2).tube("S", [(29, 16), (35, 20), (36, 12)], 2, 1.2)
+for bx, s in ((3, -1), (36, 1)):
+    for d in (-2, 0, 2): g.path("S", (bx, 11), (bx + d, 6 + abs(d) // 2))
+front(g, lambda t: t.ell(19.5, 9, 7, 7.4, "S"))
+g.ell(19.5, 9, 5.6, 6, "k").ell(18.4, 9, 4.8, 5.2, "Y").ell(20.6, 8.2, 4.4, 4.8, "k").dots("e", (20, 8), (23, 8), (20, 9), (23, 9)).poly([(13, 6), (11, -1), (17, 3)], "S").poly([(26, 6), (28, -1), (22, 3)], "S").poly([(17, 3), (19.5, -2), (22, 3)], "S").dots("v", (1, 23), (38, 22), (2, 30))
+add("nightfall", g, SHA, outline=DARK)
+
+# ---- what they leave behind
+SECTION[0] = "materials"
+g = G(12); g.poly([(2, 3), (6, 0), (10, 3), (9, 8), (6, 11.6), (3, 8)], "S").path("s", (6, 2), (6, 10)).path("s", (4, 4), (4, 8)).path("s", (8, 4), (8, 8)).dots("r", (3, 3), (5, 2), (7, 2), (8, 3), (4, 3), (6, 1)).px(5, 3, "R")
+add("mat_kobold_scale", g, "S:#c87c4c s:#94543c r:red=3 R:red=4 ")
+g = G(12); g.poly([(1, 11), (1, 6), (5, 4), (11.6, 0), (9, 6), (6, 11)], "S").path("l", (5, 5), (10, 1)).path("d", (3, 10), (4, 7)).path("d", (6, 8), (9, 4)).dots("m", (1, 10), (2, 10), (2, 9))
+add("mat_gargoyle_claw", g, "S:stone+1 l:stone=4 d:stone=1 m:green=3 ")
+g = G(12); g.poly([(1, 2), (4, 1), (6, 2.4), (9, 0), (11.6, 3), (9, 5), (10, 9), (11, 11.6), (7, 10), (3, 11.6), (1, 9), (3, 6)], "S")
+for x, y in ((3, 3), (6, 4), (8, 2), (4, 6), (7, 6), (5, 8), (8, 8), (4, 10)): g.px(x, y, "s").px(x + 1, y + 1, "l")
+add("mat_lizard_skin", g, "S:basilisk s:basilisk=1 l:basilisk=4 ")
+g = G(12); g.poly([(1, 5), (10, 5), (11, 11), (1, 11)], "W").rect(1, 5, 10, 1, "w").poly([(1, 5), (2, 1), (10, 1), (10.6, 5)], "w").rect(3, 2, 6, 2, "k").ell(5.6, 6.6, 2.7, 2.6, "Y").rect(5, 5, 1, 4, "k").px(4, 5, "x").rect(5, 10, 2, 1, "g")
+add("mat_basilisk_eye", g, "W:wood w:wood=1 k:#17131f Y:#ffd23c x:#ffffff g:gold ")
+g = G(12); g.ell(5.5, 5.5, 5, 5, "P").ell(5.5, 5.5, 3.6, 3.6, "p").dots("k", (4, 4), (7, 4), (4, 7), (7, 7)).path("t", (4, 4), (7, 7)).dots("x", (2, 3), (3, 2)).path("t", (7, 8), (9, 10), (8, 11))
+add("mat_fae_button", g, "P:petal p:petal=2 k:#3a2434 t:linen=4 x:#ffffff ")
+g = G(12); g.poly([(0, 3), (3, 1), (6, 2.6), (9, 0), (11.8, 2), (10, 6), (11.8, 10), (8, 9), (6, 11.8), (3, 9), (0, 11), (2, 6)], "S").path("L", (2, 3), (5, 5), (4, 8)).path("L", (8, 2), (7, 6), (9, 8)).path("K", (5, 3), (6, 7), (6, 10)).dots("v", (11, 11), (0, 0), (11, 0))
+add("mat_shadow_cloth", g, "S:umbra L:umbra=3 K:umbra=0 v:umbra=1@0.5~ ", outline="#0d0a16")
+# ================================================================ serpents, frogs, turtles, drifters and crows (data/species/tide_*.json)
+SECTION[0] = "tide"
+PALETTES.update({
+    "snake": {"kind": "gradient", "attune": 0.5, "rows": [["#f0d490", "#cca460", "#a07c4c"], ["#e4a484", "#bc705a", "#90524c"], ["#c8dc94", "#94b068", "#6c8c5c"]]},
+    "frogskin": {"kind": "gradient", "attune": 0.5, "rows": [["#c4e87c", "#80bc50", "#548c44"], ["#98dcc0", "#58a890", "#3e7c74"], ["#e4d080", "#b4984c", "#846c3c"]]},
+    "toadskin": {"kind": "gradient", "attune": 0.5, "rows": [["#e4c494", "#bc9668", "#90704f"], ["#d4acd4", "#a47eac", "#7c6088"], ["#ccd090", "#a0a464", "#7c7e50"]]},
+    "turtleshell": {"kind": "gradient", "attune": 0.45, "rows": [["#c8c0a0", "#94906c", "#68684e"], ["#d0a880", "#9c7854", "#6e543e"], ["#a8bcb4", "#74908a", "#50686a"]]},
+    "turtleskin": {"kind": "gradient", "attune": 0.4, "rows": [["#c0d090", "#8ca464", "#64784c"], ["#d8c898", "#a8986c", "#7c6e50"], ["#a8ccb8", "#749c88", "#527468"]]},
+    "jelly": {"kind": "gradient", "attune": 0.75, "rows": [["#c8f4ff", "#8cd0ec", "#64a4d0"], ["#e4d4ff", "#b8a0ec", "#9078c8"], ["#ffd4ec", "#ec9cc8", "#c070a4"]]},
+    "crowfeather": {"kind": "gradient", "attune": 0.4, "rows": [["#9ca0c8", "#6c7098", "#50547c"], ["#b098b8", "#786488", "#5a4868"], ["#a8a0a0", "#747078", "#58545e"]]},
+})
+SLOTS.update(("snake", "frogskin", "toadskin", "turtleshell", "turtleskin", "jelly", "crowfeather"))
+
+
+def curve(*pts, n=9):
+    """A soft line through the points."""
+    out, p = [], [pts[0], *pts, pts[-1]]
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        for i in range(n):
+            t = i / n
+            out.append(tuple(.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) for j in (0, 1)))
+    return out + [pts[-1]]
+
+
+# ---- serpents: a line with a head at one end
+SNK = coat("snake")
+def snake_body(g, pts, r0, r1, spots="d", every=5, body="F", size=.45, split=()):
+    """A snake along a line, with marks on its back. "split": where the line crosses itself, everything after that point lies in front."""
+    line_ = curve(*pts)
+    m = len(line_) - 1
+    cuts = [0, *[round(s * m) for s in split], m + 1]
+    for a, b in zip(cuts, cuts[1:]):
+        def piece(t):
+            for i in range(a, min(b + 1, m + 1)): r = r0 + (r1 - r0) * i / m; t.ell(*line_[i], r, r, body)
+            for i in range(a + 1, min(b, m - 2)):
+                if i % every == 2: r = max(.6, (r0 + (r1 - r0) * i / m) * size); t.ell(*line_[i], r, r, spots)
+        front(g, piece)
+    return line_
+
+
+g = G(20)
+snake_body(g, [(1.6, 15), (4, 16.6), (6.6, 13.6), (9.4, 16.4), (12.4, 14.6), (12.6, 10.4), (14.6, 7.6)], .8, 1.5, every=4)
+g.ell(15.6, 7, 2.3, 1.8, "H").px(16, 6, "k").path("r", (18, 8), (19, 8)).px(19, 7, "r")
+add("bootlace_snake", g, SNK)
+
+g = G(24)                                                   # a warm spiral with a zigzag, and small triangular head
+for x, y, rx, ry, c in ((10.6, 18.6, 9.4, 3.6, "F"), (10.8, 15.2, 7.2, 3.2, "G"), (11, 12.2, 4.8, 2.6, "F")): front(g, lambda t: t.ell(x, y, rx, ry, c))
+g.path("s", (2, 19), (5, 21), (8, 19), (11, 21), (14, 19), (17, 21), (19, 19)).path("s", (5, 15), (8, 17), (11, 15), (14, 17), (17, 15)).path("s", (8, 12), (11, 13), (13, 12))
+front(g, lambda t: t.tube("H", [(11, 11), (12.6, 7.6), (15, 6.4)], 1.7, 1.5).poly([(12.6, 6), (15, 3.8), (20.8, 6.2), (20.8, 7.6), (15, 9.6)], "H"))
+g.px(17, 5, "o").px(16, 6, "k").px(17, 6, "k").path("r", (21, 7), (23, 6)).px(23, 8, "r").px(22, 7, "r").dots("O", (3, 23), (20, 22), (1, 15), (21, 17)).dots("o", (20, 14))
+add("hearth_adder", g, SNK.replace("s:snake=0", "s:#4a2c28"))
+
+g = G(24)                                                   # it has tied itself, and is waiting for somebody to help
+snake_body(g, [(2.6, 20), (8, 19), (15, 14.6), (15.4, 7.6), (9.4, 5), (5, 9), (8.4, 15), (15, 19), (20, 16), (19.6, 10)], 1.7, 2.9, spots="d", every=4, size=.5, split=(.35, .62))
+front(g, lambda t: t.ell(19.6, 8, 3.2, 2.7, "H"))
+g.px(20, 7, "k").px(21, 7, "k").path("s", (18, 10), (22, 9)).px(23, 9, "r")
+add("knot_python", g, SNK)
+
+g = G(28)                                                   # stands up, spreads its collar, wears a bow tie
+for x, y, rx, ry, c in ((13.4, 23.6, 11, 3.4, "F"), (13.6, 20.6, 8, 3, "G")): front(g, lambda t: t.ell(x, y, rx, ry, c))
+for x in (5, 9, 14, 19): g.path("d", (x, 23), (x + 2, 25))
+front(g, lambda t: t.poly([(10.6, 21), (11.6, 16), (7, 12.6), (4.4, 7.6), (6.6, 4), (13.5, 1.6), (20.4, 4), (22.8, 7.6), (20, 12.6), (15.6, 16), (16.6, 21)], "F"))
+g.poly([(12, 21), (12.6, 14.6), (10.6, 11), (10.4, 5), (17, 5), (16.6, 11), (14.6, 14.6), (15.4, 21)], "l")
+for y in (13, 16, 18, 20): g.path("d", (12, y), (15, y))
+g.twin(lambda t: t.ell(7.8, 8, 1.8, 2.1, "s").ell(7.8, 8, .8, 1, "L"))
+front(g, lambda t: t.ell(13.5, 4.6, 3.4, 3.2, "H"))
+g.twin(lambda t: t.rect(11, 4, 2, 1, "y").px(12, 4, "k")).path("r", (13, 7), (13, 9)).px(12, 10, "r").px(14, 10, "r").poly([(13.5, 13), (9.6, 11), (9.6, 15)], "R").poly([(13.5, 13), (17.6, 11), (17.6, 15)], "R").rect(13, 12, 2, 2, "r")
+add("courteous_cobra", g, SNK + "R:red r:red=3 ")
+
+g = G(28)                                                   # a tail, a hill, and one end with an opinion
+snake_body(g, [(5, 25), (4.4, 19), (2, 15.6)], 1.7, .6, every=4)
+snake_body(g, [(8, 27), (8.4, 17), (12.4, 12.6), (16.6, 17), (17, 27)], 1.7, 2, every=5)
+snake_body(g, [(21.4, 27), (20.6, 17), (20.4, 11), (22, 7)], 2.3, 2.2, every=5)
+front(g, lambda t: t.poly([(17.6, 6), (20, 2.6), (24.4, 2), (27.6, 4.6), (27.6, 6.4), (23, 7), (27.4, 9), (26, 11), (21, 11), (18, 9.4)], "H"))
+g.poly([(21.6, 7), (27, 6), (26, 9.2)], "p").px(26, 6, "w").px(26, 7, "w").px(20, 4, "y").px(21, 4, "k")
+g.poly([(0, 27.6), (0, 22.6), (4, 21.4), (8, 23.6), (13, 21.4), (17, 23.2), (21, 21), (27.6, 23.4), (27.6, 27.6)], "t").dots("T", (4, 24), (9, 25), (14, 24), (19, 25), (24, 24), (6, 26), (16, 26)).dots("t", (17, 15), (6, 16), (25, 16), (12, 11), (7, 20), (23, 19))
+add("sand_swimmer", g, SNK)
+
+g = G(36)                                                   # everybody it has ever met is standing around very quietly
+for x, y, rx, ry, c in ((16, 30.4, 14, 4, "F"), (16.4, 26.4, 11, 3.6, "G"), (17, 22.8, 7.6, 3.2, "F")): front(g, lambda t: t.ell(x, y, rx, ry, c))
+for y, xs in ((31, range(4, 29, 4)), (27, range(8, 27, 4)), (23, range(12, 24, 4))):
+    for x in xs: g.rows(x, y, ".d.\ndld\n.d.")
+front(g, lambda t: t.tube("F", [(17, 22), (13.6, 16), (17, 10)], 3.6, 3.4))
+for y in (13, 16, 19): g.path("l", (14, y), (17, y))
+g.poly([(12.6, 13), (7, 11), (11.6, 9), (8, 5), (14, 6)], "R").poly([(13, 17), (8.6, 16), (12, 14)], "R")
+front(g, lambda t: t.poly([(12.6, 9.6), (15, 4.4), (20, 3.6), (27.6, 9), (27, 12), (20, 13.4), (14, 12.6)], "H"))
+g.rows(13, 0, "g..g..g\ngg.g.gg\nggrgrgg\nggggggg").path("d", (20, 12), (26, 11)).ell(20.6, 8, 2.1, 1.9, "k").ell(20.6, 8, 1.4, 1.3, "E").px(20, 8, "k").px(21, 7, "x")
+for a, b in (((23, 8), (35, 4)), ((23, 8), (35, 8)), ((23, 9), (35, 12))): g.path("q", a, b)
+g.path("r", (28, 11), (30, 12)).rows(30, 27, "Q.Q...\nS.S...\nQSSS..\nSkSk..\nSSSS..\n.QSSS.\n.SSSSI\n.SI.SI")
+add("crowned_basilisk", g, SNK + "R:red Q:stone=4 S:stone I:stone=1 q:element=3@0.4~ E:element=4 ")
+
+g = G(36)                                                   # a pillar, and something that is very fond of it
+g.rect(12, 3, 12, 30, "S").rect(12, 3, 2, 30, "Q").rect(22, 3, 2, 30, "I").rect(15, 3, 1, 30, "I").rect(19, 3, 1, 30, "I").rect(9, 0, 18, 3, "S").rect(9, 2, 18, 1, "I").rect(9, 32, 18, 3, "S").rect(9, 34, 18, 1, "I")
+front(g, lambda t: t.tube("F", [(3, 33), (6, 30), (12, 29)], .8, 2.6))
+for y in (27, 19.4, 11.8):
+    front(g, lambda t: t.tube("F", [(9.4, y + 2.4), (13, y + 3), (23, y - .6), (27, y - 3)], 3.1, 3.1))
+    for x in (11, 15, 19, 23): g.rows(x, round(y + 2.4 - (x - 11) * .36), ".d.\ndld\n.d.")
+front(g, lambda t: t.tube("F", [(27, 9), (30, 6), (29, 3.6)], 2.8, 2.4).poly([(24, 1), (31, 0), (35, 5), (34.4, 10), (31, 11), (27, 6)], "H"))
+g.px(31, 4, "y").px(31, 5, "k").px(32, 4, "y").path("r", (33, 11), (33, 14)).px(32, 15, "r").px(34, 15, "r").path("s", (34, 6), (32, 10)).dots("m", (10, 31), (13, 32), (24, 1), (11, 1), (17, 33)).dots("M", (12, 31), (25, 0))
+add("pillar_serpent", g, SNK + "Q:stone=4 S:stone I:stone=1 ")
+
+g = G(40)                                                   # the head is on the left, the tail also
+line_ = [(19.5 + 16 * math.cos(math.pi * a), 20.5 + 15.4 * math.sin(math.pi * a)) for a in np.linspace(1.36, 3.02, 90)]
+g.ell(19.5, 21.4, 12.6, 11.6, "0").ell(19.5, 26, 11, 6.4, "v").ell(19.5, 21, 11.6, 9, "N", only="0")
+for x, y in ((14, 17), (22, 15), (26, 19), (17, 14), (11, 20)): g.px(x, y, "U")
+g.ell(15, 26, 4, 1.4, "m").ell(25, 28, 4, 1.3, "m").rect(17, 22, 5, 4, "t").poly([(16, 22.4), (19.4, 18), (23, 22.4)], "R").rect(19, 23, 2, 3, "n").px(18, 23, "y").px(21, 23, "y").rect(12, 22, 1, 4, "T").ell(12, 21, 2.2, 2, "m").px(11, 20, "M").rect(27, 24, 1, 4, "T").ell(27, 22.6, 2, 2, "m").px(26, 22, "M").path("y", (19, 27), (19, 30)).px(20, 29, "y")
+for i, (x, y) in enumerate(line_): r = 1 + 2.6 * min(1, (i + 6) / 40); g.ell(x, y, r, r, "F")
+for i in range(4, 86, 5): x, y = line_[i]; r = .7 + 1.1 * min(1, (i + 6) / 40); g.ell(x, y, r, r, "d").px(round(x), round(y), "L")
+for i in range(6, 84, 3): x, y = line_[i]; g.px(round(19.5 + (x - 19.5) * .85), round(20.5 + (y - 20.5) * .85), "l")
+front(g, lambda t: t.poly([(.4, 20), (-.4, 13), (3, 7.6), (7.4, 7), (8.6, 11), (7.8, 17), (6, 21)], "H"))
+g.ell(5, 12, 1.5, 1.6, "k").ell(5, 12, 1, 1, "E").px(5, 12, "k").path("s", (4, 8), (7, 9)).path("r", (7, 6), (9, 4)).px(9, 3, "r").px(10, 4, "r").dots("L", (2, 14), (2, 17)).path("m", (30, 33), (33, 30)).path("m", (8, 34), (12, 36)).dots("M", (31, 32), (9, 34), (20, 37)).dots("m", (18, 37), (22, 37), (35, 17))
+add("long_way_round", g, SNK + "N:#2a2838 U:#ffffff@0.6 v:green=1 n:wood=1 T:wood=2 R:red ")
+
+
+# ---- frogs, looking at you
+FRG = coat("frogskin")
+def frog(g, k=1.0, cy=0.0, wide=1.0, eyes=1.0, belly="l", body="F", leg="G", lid=False):
+    """Sits in the middle and looks out of the picture, for a canvas of 20 pixels. cy moves it down."""
+    c = (g.w - 1) / 2
+    X = lambda x: c - (9.5 - x) * k * wide
+    Y = lambda y: cy + y * k
+    E_ = lambda t, x, y, rx, ry, ch: t.ell(X(x), Y(y), rx * k, ry * k, ch)
+    g.twin(lambda t: (E_(t, 3.8, 14, 2.9 * wide, 3, leg), t.tube(leg, [(X(3), Y(16.4)), (X(1), Y(17.2))], .8 * k)))
+    front(g, lambda t: t.ell(c, Y(12.4), 6 * k * wide, 4.7 * k, body))
+    g.ell(c, Y(14.6), 4 * k * wide, 2.6 * k, belly)
+    g.twin(lambda t: t.tube(leg, [(X(6.6), Y(14)), (X(6), Y(17))], 1 * k, .7 * k).tube(leg, [(X(6), Y(17.2)), (X(4.6), Y(17.4))], .5 * k))
+    front(g, lambda t: t.twin(lambda u: E_(u, 6, 7.4, 2.3 * eyes, 2.3 * eyes, "H")))
+    def eye(t):
+        E_(t, 6, 7.2, 1.35 * eyes, 1.35 * eyes, "y"); x, y = round(X(6)), round(Y(7.2)); t.px(x, y, "k").px(x + 1, y, "k")
+        if lid: t.rect(round(X(6) - 1.6 * k), round(Y(7.2) - 2 * k), round(3.6 * k), max(1, round(1.7 * k)), "D")
+    g.twin(eye)
+    g.path("s", (round(X(5.4)), round(Y(10.8))), (round(X(7)), round(Y(11.6))), (round(2 * c - X(7)), round(Y(11.6))), (round(2 * c - X(5.4)), round(Y(10.8))))
+    return X, Y
+
+
+g = G(20); frog(g, .98, -.2)
+g.dots("d", (8, 9), (11, 10), (3, 13), (16, 13))
+add("puddle_frog", g, FRG)
+
+g = G(24)                                                   # eyes shut, throat full
+frog(g, 1.1, 1.6)
+g.swap("y", "H").twin(lambda t: t.path("k", (6, 10), (7, 11), (9, 10))).swap("s", "F")
+front(g, lambda t: t.ell(11.5, 18, 6.6, 5, "p"))
+g.ell(9.8, 16.4, 2.4, 1.6, "e").path("k", (10, 13), (13, 13)).rows(18, 1, ".xx\n.x.\n.x.\nxx.\nxx.").rows(2, 2, ".x\n.x\nxx")
+add("choir_frog", g, FRG + "p:pink=3@0.92 e:pink=4 ")
+
+g = G(24)                                                   # from the side, and faster than the picture
+g.ell(4.4, 17.6, 4, 3.6, "D")
+front(g, lambda t: t.poly([(1, 18), (3, 12), (8, 7.6), (14, 7), (17.6, 10), (17, 13), (15, 15), (12, 20), (4, 20.6)], "F"))
+g.ell(9, 17, 4, 2.6, "l")
+front(g, lambda t: t.ell(5.4, 17.4, 3.7, 3.4, "G").rect(3, 20, 7, 1, "G"))
+front(g, lambda t: t.tube("G", [(12, 15), (12.6, 20)], 1.3, .9).rect(12, 20, 4, 1, "G"))
+front(g, lambda t: t.ell(12, 6.4, 2.6, 2.5, "H")); g.ell(12.4, 6.2, 1.5, 1.5, "y").rect(12, 6, 2, 1, "k")
+g.poly([(13, 11.6), (18, 9.6), (17, 14), (14, 14)], "R").path("e", (15, 12), (18, 12), (20, 10), (21, 7), (20, 4)).path("e", (15, 13), (18, 13), (21, 10), (22, 7), (21, 4)).ell(20, 3.4, 1.5, 1.3, "e")
+g.rows(18, 0, "U.U\n.k.\n.k.").dots("d", (6, 12), (9, 10), (8, 13), (4, 15))
+add("tongue_toad", g, FRG.replace(":frogskin", ":toadskin") + "e:pink=3 R:red=1 U:#ffffff@0.7~ ")
+
+g = G(24)
+frog(g, 1.12, .8, wide=1.06, eyes=.95, lid=True)
+for x, y in ((9, 11), (14, 12), (5, 16), (18, 15), (12, 9), (7, 14), (16, 18), (4, 19), (20, 18)): g.px(x, y, "Y").px(x - 1, y - 1, "Y").px(x - 1, y, "Y").px(x, y - 1, "z")
+g.swap("s", "k").rect(9, 14, 6, 1, "k").dots("k", (8, 15), (15, 15)).dots("z", (2, 13), (2, 14), (21, 11), (21, 12), (22, 21), (1, 20)).dots("Y", (2, 15), (21, 13))
+add("bitter_toad", g, FRG.replace(":frogskin", ":toadskin") + "Y:venom=3 z:venom=4 ")
+
+g = G(28)                                                   # tail coat, white shirt, a very small stick
+g.twin(lambda t: t.ell(6.6, 24, 3.6, 1.6, "G"))
+front(g, lambda t: t.poly([(9, 13), (18, 13), (21, 25), (6, 25)], "K"))
+g.poly([(11, 13), (16, 13), (15.6, 23), (11.4, 23)], "w").path("R", (13, 14), (14, 14)).path("R", (12, 15), (15, 15)).dots("k", (13, 18), (13, 21))
+front(g, lambda t: t.tube("K", [(18, 15), (22.6, 13), (23, 8.6)], 1.7, 1.4).ell(23, 7, 1.7, 1.6, "G").tube("K", [(9, 15), (5, 17), (4, 13.4)], 1.7, 1.4).ell(4, 12, 1.6, 1.5, "G"))
+g.path("x", (22, 7), (18, 0)).px(17, 0, "x")
+front(g, lambda t: t.ell(13.5, 9.4, 6.6, 4.4, "F")); front(g, lambda t: t.twin(lambda u: u.ell(9.6, 5, 2.6, 2.4, "H")))
+g.twin(lambda t: t.path("k", (8, 5), (9, 6), (11, 5)).path("d", (8, 3), (10, 3))).ell(13.5, 11.8, 2.2, 1.4, "R").path("k", (12, 12), (15, 12)).dots("x", (26, 3), (26, 4), (25, 5), (2, 7), (2, 8), (1, 9))
+add("choirmaster", g, FRG + "K:dark R:red ")
+
+g = G(28)                                                   # it is a chest. It has always been a chest
+g.twin(lambda t: t.ell(4, 21, 3.8, 3.8, "G").rect(1, 24, 7, 1, "G"))
+front(g, lambda t: t.rect(4, 13, 20, 11, "W"))
+g.rect(4, 17, 20, 1, "V").rect(4, 21, 20, 1, "V").rect(7, 13, 2, 11, "g").rect(19, 13, 2, 11, "g").rect(4, 23, 20, 1, "I")
+front(g, lambda t: t.poly([(3, 12), (4, 7), (8, 4.6), (19, 4.6), (23, 7), (24, 12)], "W"))
+g.rect(7, 5, 2, 7, "g").rect(19, 5, 2, 7, "g").path("V", (9, 8), (18, 8)).rect(4, 12, 20, 2, "0")
+for x in (5, 9, 12, 15, 18, 22): g.px(x, 12, "w")
+front(g, lambda t: t.poly([(11, 13), (17, 13), (17.6, 21), (14, 23.4), (10.6, 21)], "e"))
+g.path("j", (14, 14), (14, 21)).rows(13, 18, "gg\ngg")
+front(g, lambda t: t.twin(lambda u: u.ell(8.6, 4.4, 3.1, 3, "H"))); g.twin(lambda t: t.ell(8.8, 4.2, 1.8, 1.8, "y").path("k", (8, 4), (10, 4)).path("D", (7, 2), (10, 2)))
+g.twin(lambda t: t.tube("G", [(5.4, 19), (6, 24)], 1.5, 1.1).rect(3, 24, 5, 1, "G"))
+add("strongbox_toad", g, FRG.replace(":frogskin", ":toadskin") + "W:wood V:wood=1 I:iron e:pink=3 j:pink=2 ")
+
+g = G(32)                                                   # brings its own cloud
+g.ell(15.5, 28.6, 14, 2.6, "Z")
+frog(g, 1.24, 6.4)
+front(g, lambda t: t.poly([(4, 14), (9, 10.4), (15.5, 9), (22, 10.4), (27, 14), (20, 14.6), (15.5, 13.6), (11, 14.6)], "m"))
+g.path("M", (15, 9), (9, 13)).path("M", (15, 9), (15, 13)).path("M", (16, 9), (22, 13)).path("v", (15, 9), (15, 7))
+for x, y in ((3, 9), (6, 16), (2, 20), (28, 10), (25, 17), (29, 21), (4, 25), (27, 26), (8, 8), (23, 8)): g.path("Z", (x, y), (x - 1, y + 2))
+front(g, lambda t: t.ell(9, 4, 5, 3, "C").ell(16, 3, 6, 3.4, "C").ell(23, 4.4, 5, 2.8, "C").rect(6, 5, 20, 2, "C"))
+g.path("Y", (6, 7), (25, 7)).dots("z", (6, 28), (12, 30), (22, 29))
+add("rainmaker", g, FRG + "C:visitor=4 Y:visitor=3 Z:ice=3~ z:ice=4~ ")
+
+g = G(36)                                                   # a hill with a friendly door
+g.twin(lambda t: t.ell(5.6, 29, 5.6, 4.6, "G").rect(1, 33, 9, 1, "G"))
+front(g, lambda t: t.poly([(1.6, 31), (3, 20), (9, 12), (17.5, 9), (26, 12), (32, 20), (33.4, 31), (29, 34), (6, 34)], "F"))
+g.swap("F", "m", lambda x, y: y < 15 + (x * 7 % 4) and y < 33)
+g.dots("M", (12, 12), (16, 11), (20, 11), (24, 13), (9, 15), (27, 16), (14, 14), (22, 15), (6, 18), (30, 19), (18, 14))
+front(g, lambda t: t.twin(lambda u: u.ell(8.6, 13, 4, 3.8, "H"))); g.twin(lambda t: t.ell(8.8, 13, 2.4, 2.3, "y").rect(8, 12, 2, 2, "k").rect(5, 9, 8, 2, "D").path("m", (5, 9), (12, 9)))
+front(g, lambda t: t.poly([(5, 21), (17.5, 19), (30, 21), (29, 30), (24, 33), (11, 33), (6, 30)], "0"))
+g.poly([(8, 29), (17.5, 27), (27, 29), (26, 34.6), (9, 34.6)], "e").path("j", (17, 29), (17, 34))
+front(g, lambda t: t.rect(14, 21, 8, 9, "W").rect(15, 20, 6, 1, "W")); g.rect(17, 21, 1, 9, "V").rect(19, 21, 1, 9, "V").px(20, 26, "g").px(15, 23, "g").px(15, 28, "g")
+g.rows(23, 30, "gg...\ng.ggg\ngg.g.").dots("w", (8, 22), (11, 21), (24, 21), (27, 22)).rect(17, 5, 2, 5, "w").ell(17.6, 4.6, 3.4, 2.2, "R").dots("x", (16, 4), (19, 5)).rect(25, 8, 1, 4, "w").ell(25, 8, 1.8, 1.2, "R")
+add("toad_under_the_hill", g, FRG.replace(":frogskin", ":toadskin") + "W:wood V:wood=1 e:pink=3 j:pink=2 ")
+
+g = G(40)                                                   # the evening light lies on it, and it looks back
+g.ell(19.5, 27, 19, 11.6, "S").ell(19.5, 26.6, 17.4, 10, "b").ell(19.5, 26, 16, 8.6, "Z")
+for x, y in ((1, 25), (4, 33), (11, 37), (20, 38), (29, 37), (36, 32), (38, 25)): g.ell(x, y, 2.4, 1.6, "Q")
+for y, a, b_ in ((20, 12, 17), (31, 22, 30), (33, 13, 19), (28, 5, 8), (24, 30, 34)): g.path("z", (a, y), (b_, y))
+front(g, lambda t: t.twin(lambda u: u.ell(12, 18, 5.4, 5.6, "H"))); g.twin(lambda t: t.ell(12.4, 17.6, 3.5, 3.5, "y").rect(10, 17, 5, 2, "k").rect(7, 12, 10, 3, "D").path("z", (6, 23), (18, 23)).path("b", (7, 24), (17, 24)))
+g.path("b", (9, 27), (14, 30), (25, 30), (30, 27)).path("z", (10, 26), (14, 29), (25, 29), (29, 26))
+for x, y, r in ((6, 30, 3.6), (31, 31, 3.8), (20, 34, 3)): g.ell(x, y, r, r * .5, "m").path("M", (round(x - r + 1), round(y - 1)), (round(x), round(y - 1))).px(round(x + r - 1), round(y), "Z")
+g.ell(32, 29, 1.6, 1.5, "F").px(31, 27, "y").px(33, 27, "y").ell(5.4, 28.4, 1.5, 1.4, "F").px(5, 27, "y").px(7, 27, "y").rows(19, 31, "e.e\neye\n.e.")
+for x, y0, y1, l in ((3, 26, 10, -1), (5, 25, 14, 0), (35, 25, 8, 1), (37, 27, 13, 1), (33, 23, 13, 0)): g.path("v", (x, y0), (x + l, y1)).rect(x + l, y1, 1, 4, "n")
+g.path("m", (2, 26), (0, 18)).path("m", (36, 26), (39, 18)).dots("E", (20, 8), (9, 6), (28, 5), (15, 3), (24, 12)).dots("q", (21, 8), (19, 8), (9, 7), (28, 6), (15, 4))
+add("old_pond", g, FRG + "b:blue=1 Z:blue=2 z:blue=4 Q:stone+1 S:stone=1 n:wood=2 e:pink=4 E:#ffe898~ q:#ffe898@0.4~ ")
+
+
+# ---- turtles: a roof with somebody under it
+TRT = coat("turtleshell").replace("H:turtleshell", "H:turtleskin P:turtleskin X:turtleskin-1 z:turtleskin=1") + " "
+def dome(cx, base, rx, ry, a0=0.0, a1=1.0): return [(cx + rx * math.cos(math.pi * t), base - ry * math.sin(math.pi * t)) for t in np.linspace(a0, a1, 25)]
+def turtle(g, k=1.0, dx=0, dy=0, high=1.0, shell="F", head=True, scutes=True):
+    """Walks to the right, for a canvas of 24 pixels."""
+    P_, R_ = places(k, dx, dy)
+    g.tube("X", P_((7.6, 17), (8.2, 20.6)), 1.6 * k, 1.4 * k).tube("X", P_((15.4, 17), (16.2, 20.6)), 1.6 * k, 1.4 * k)
+    g.poly(P_((2.6, 15.6), (-.4, 18.8), (4, 18)), "P")
+    if head:
+        front(g, lambda t: t.tube("P", P_((16.4, 16.4), (20, 13.4)), 1.9 * k, 1.6 * k).ell(dx + 20.6 * k, dy + 12.2 * k, 2.7 * k, 2.2 * k, "H"))
+        x, y = R_((21.2, 11.6))[0]
+        g.px(x, y, "k").path("z", *R_((21, 13.6), (23, 13.4)))
+    front(g, lambda t: t.tube("P", P_((4.6, 17), (4.2, 20.6)), 1.9 * k, 1.6 * k).tube("P", P_((13, 17), (13.2, 20.6)), 1.9 * k, 1.6 * k))
+    front(g, lambda t: t.poly(P_(*dome(10, 17.4, 9, 10 * high)), shell).rect(*R_((1, 16.6))[0], round(18 * k), max(1, round(1.4 * k)), "G"))
+    if scutes:
+        for a, b in (((5, 16), (6.4, 17.4 - 5.4 * high)), ((6.4, 17.4 - 5.4 * high), (4.4, 17.4 - 7.4 * high)), ((6.4, 17.4 - 5.4 * high), (13.2, 17.4 - 5.4 * high)), ((13.2, 17.4 - 5.4 * high), (15.4, 17.4 - 7.6 * high)), ((13.2, 17.4 - 5.4 * high), (14.8, 16)), ((9.8, 17.4 - 5.4 * high), (9.8, 16))): g.path("d", *R_(a, b))
+    for fx in (3, 5, 12, 14): g.px(*R_((fx, 21.2))[0], "w")
+    return P_, R_
+
+
+g = G(20); turtle(g, .8, -.4, 1.4, high=.86)
+add("pebble_turtle", g, TRT)
+
+g = G(24); turtle(g, .96, -.2, 2.2, high=1.02)
+g.swap("F", "m", lambda x, y: y < 13 + (x * 5 % 4)).swap("d", "v", lambda x, y: y < 13 + (x * 5 % 4))
+g.dots("M", (5, 12), (8, 9), (12, 9), (10, 11), (14, 11), (7, 14), (15, 14), (3, 15))
+g.rect(6, 4, 2, 5, "w").rows(4, 2, ".RRRR.\nRRxRRR\nRRRRxR").path("v", (13, 9), (13, 4)).dots("m", (12, 5), (14, 5), (11, 6), (15, 6), (12, 3), (14, 3), (13, 2), (11, 8), (15, 8)).dots("y", (10, 7), (17, 12)).path("k", (19, 13), (21, 13))
+add("mossback", g, TRT + "R:red ")
+
+g = G(24)                                                   # all beak
+g.tube("P", [(5, 17), (1.6, 18.6), (.6, 15)], 1.5, .7).dots("w", (2, 16), (3, 15))
+turtle(g, .92, .4, 2.6, high=.76, head=False)
+for x, y, s in ((3, 12, 3), (7, 9, 4), (11, 9, 4), (15, 12, 3)): g.poly([(x - 1.6, y + 2), (x - 1, y - s), (x + 2, y + 2)], "l")
+front(g, lambda t: t.poly([(12, 13), (14, 7), (18, 4.4), (22.4, 5), (23.6, 9.4), (21.4, 9), (17.6, 11.4), (22.6, 15), (20, 17.4), (14, 17.6)], "H"))
+g.poly([(16.6, 11.4), (21.6, 9.4), (21.6, 14.4)], "e").poly([(21.4, 7), (23.6, 7.4), (22.6, 12)], "b").px(18, 7, "r").px(19, 7, "k").path("k", (17, 5), (20, 7)).path("b", (20, 15), (22, 14))
+add("grumbling_snapper", g, TRT + "e:pink=2 ")
+
+g = G(28); turtle(g, 1.1, -.2, 3.8, high=.68)
+g.swap("F", "m", lambda x, y: y < 17 + (x * 5 % 3)).swap("d", "v", lambda x, y: y < 17 + (x * 5 % 3)).dots("M", (6, 16), (10, 14), (14, 15), (17, 18), (4, 19))
+for x, y, r in ((4, 11, 3.6), (19, 11, 3.3), (11.4, 6.6, 4.8)):
+    front(g, lambda t: t.rect(round(x), round(y + 1), 2, 6, "n").ell(x + .5, y, r, r * .86, "M"))
+    g.ell(x + 1.2, y + 1, r * .7, r * .55, "m").dots("r", (round(x - r * .5), round(y)), (round(x + r * .6), round(y - 1)), (round(x + 1), round(y + 2)))
+g.dots("r", (12, 3), (9, 9), (22, 21), (8, 18)).path("k", (23, 17), (24, 17))
+add("orchard_tortoise", g, TRT + "n:wood=2 ")
+
+g = G(28); turtle(g, 1.1, -.2, 3, high=1.0, shell="S")
+g.swap("d", "I").swap("G", "I")
+front(g, lambda t: t.poly([(5, 19), (4, 13), (8, 9), (11, 11), (14, 8), (17, 13), (16, 19)], "0"))
+g.poly([(6, 19), (5.4, 13.6), (8, 10.6), (11, 12.6), (14, 10), (15.8, 13.6), (15, 19)], "A")
+for x, y, h, w, l in ((7, 19, 6, 1.4, -1), (14, 19, 7, 1.5, 1), (10.6, 19, 9, 1.8, 0)): crystal(g, x, y, h, w, l, "a", "A", "E")
+g.dots("x", (10, 11), (7, 14), (14, 13)).dots("q", (3, 8), (18, 6), (10, 5), (20, 10), (1, 13)).dots("E", (19, 4), (5, 5))
+add("geode_tortoise", g, TRT + "S:stone I:stone=1 ")
+
+g = G(28)
+for x0, y0, x1, y1 in ((5, 15, 1, 3), (9, 12, 8, 0), (13, 12, 15, 0), (16, 14, 21, 3), (3, 18, -2, 10)):
+    g.path("i", (x0, y0), (x1, y1)).path("J", (x0 + 1, y0), (x1 + 1, y1)); dx_, dy_ = (x1 - x0), (y1 - y0); mx, my = x0 + dx_ * .66, y0 + dy_ * .66
+    n_ = math.hypot(dx_, dy_); g.path("g", (round(mx - dy_ / n_ * 2), round(my + dx_ / n_ * 2)), (round(mx + dy_ / n_ * 2), round(my - dx_ / n_ * 2))).path("n", (round(mx), round(my)), (x1, y1))
+turtle(g, 1.1, -.2, 3.8, high=.8)
+for x, y in ((4, 14), (8, 11), (13, 11), (17, 13)): g.poly([(x - 1.6, y + 2.6), (x, y - 1.6), (x + 1.8, y + 2.6)], "l")
+g.path("k", (22, 15), (25, 17)).px(24, 17, "r").path("L", (22, 14), (22, 18)).path("z", (22, 20), (25, 19)).path("s", (6, 18), (8, 21)).path("s", (12, 16), (15, 18))
+add("old_grudge", g, TRT + "n:wood=2 J:iron=1 ")
+
+g = G(36); turtle(g, 1.42, -.2, 4.8, high=.55)
+g.swap("F", "m", lambda x, y: y < 23 + (x * 5 % 3)).swap("d", "v", lambda x, y: y < 23 + (x * 5 % 3)).dots("M", (6, 23), (10, 22), (22, 24), (25, 26), (4, 26))
+front(g, lambda t: t.rect(5, 19, 20, 2, "S").rect(7, 17, 16, 2, "S")); g.rect(5, 20, 20, 1, "I")
+g.rect(8, 11, 14, 6, "0").rect(13, 11, 4, 6, "N").rect(14, 13, 2, 4, "O")
+for x in (8, 12, 17, 21): g.rect(x, 11, 1, 6, "Q").px(x, 17, "S")
+front(g, lambda t: t.poly([(3, 11.4), (6, 8.6), (24, 8.6), (27, 11.4)], "R").poly([(6.6, 6), (9, 3.4), (21, 3.4), (23.4, 6)], "R").rect(9, 6, 12, 2, "Q"))
+g.path("g", (3, 11), (27, 11)).path("g", (7, 6), (23, 6)).path("g", (15, 3), (15, 0)).px(14, 1, "g").px(16, 1, "g").dots("0", (11, 7), (14, 7), (17, 7), (19, 7)).path("n", (3, 12), (3, 13)).rect(2, 14, 3, 3, "y").path("n", (27, 12), (27, 13)).rect(26, 14, 3, 3, "y").dots("E", (1, 9), (30, 8), (20, 1), (8, 1)).path("k", (30, 21), (31, 21)).path("z", (30, 24), (33, 24))
+for y in (21, 22, 23): g.rect(13, y, 4, 1, "Q" if y % 2 else "S")
+add("temple_tortoise", g, TRT + "S:stone+1 I:stone=1 Q:stone=4 R:red n:wood=1 N:#ffd98a O:#fff4c8 E:#ffe898~ ")
+
+g = G(36)                                                   # the light at the back is real. Everything else is a mouth
+front(g, lambda t: t.poly([(1, 35), (1, 20), (4, 9), (10, 3), (18, 1), (27, 3), (33, 11), (35, 22), (35, 35)], "S"))
+for a in (((5, 12), (10, 8)), ((26, 6), (31, 12)), ((3, 24), (5, 30)), ((32, 20), (33, 28)), ((15, 3), (20, 4))): g.path("I", *a)
+g.swap("S", "m", lambda x, y: y < 6 + (x * 7 % 4)).dots("M", (9, 5), (14, 3), (20, 3), (25, 5), (17, 5), (30, 9)).path("m", (4, 11), (4, 17)).path("m", (32, 13), (32, 18))
+g.twin(lambda t: t.ell(9, 11, 3.2, 2.4, "I").ell(9, 11.4, 2, 1.4, "E").path("k", (9, 11), (9, 12)).rect(6, 8, 7, 2, "S"))
+front(g, lambda t: t.poly([(5, 33), (5, 23), (9, 17.6), (17.5, 15.6), (26, 17.6), (30, 23), (30, 33)], "0"))
+g.poly([(9, 32), (10, 24), (17.5, 20), (25, 24), (26, 32)], "n").ell(17.5, 29, 6.4, 4.4, "f").rect(20, 28, 5, 2, "R").rect(20, 27, 2, 1, "w").rect(20, 30, 1, 1, "V").rect(24, 30, 1, 1, "V").rows(12, 26, "..o.\n.oO.\noOOf\n.nn.")
+for x, h in ((8, 4), (12, 5), (17, 4), (22, 5), (26, 4)): g.poly([(x - 1.6, 17 + abs(x - 17) * .32), (x + 1.8, 17 + abs(x - 17) * .32), (x, 18 + h + abs(x - 17) * .3)], "b")
+for x, h in ((7, 4), (11, 3), (24, 3), (28, 4)): g.poly([(x - 1.6, 33.4), (x + 1.8, 33.4), (x, 33 - h)], "b")
+front(g, lambda t: t.poly([(3, 35.6), (4, 32), (31, 32), (32, 35.6)], "S")); g.path("I", (4, 34), (31, 34)).dots("m", (6, 33), (13, 33), (27, 33)).twin(lambda t: t.ell(2.6, 33, 3, 2.6, "P").dots("w", (1, 35), (3, 35), (5, 35)))
+add("cave_in_the_east_wall", g, TRT + "S:stone I:stone=1 R:blue V:wood=1 n:#4a3428 f:#ffb860@0.5 O:flame=3 o:flame=4 E:#ffd84a ")
+
+g = G(48)                                                   # it brings its own horizon
+turtle(g, 1.86, -.2, 6.6, high=.52)
+g.swap("F", "m", lambda x, y: y < 32 + (x * 5 % 4)).swap("d", "v", lambda x, y: y < 32 + (x * 5 % 4))
+front(g, lambda t: t.poly([(4, 30), (10, 17), (13, 12), (16, 15), (21, 5), (26, 13), (29, 11), (36, 28), (34, 32), (6, 32)], "S"))
+g.poly([(21, 5), (26, 13), (29, 11), (36, 28), (28, 30), (24, 18)], "I").poly([(21, 5), (17.6, 12), (20, 11), (21.4, 14), (23.6, 11.4), (25, 13)], "x").poly([(13, 12), (10.6, 16.6), (13, 15.6), (15, 17), (15.4, 14.6)], "x").poly([(29, 11), (27.4, 14), (29.6, 14), (31, 16)], "x")
+g.ell(12, 31, 9.4, 3.6, "m").ell(29, 31.6, 7.6, 3.2, "m").ell(20, 33, 10, 2.6, "m")
+g.path("O", (22, 16), (21, 20), (22, 24), (20, 28), (22, 32), (20, 36)).path("o", (23, 16), (22, 20), (23, 24), (21, 28), (23, 32), (21, 36)).ell(21, 34, 3.4, 1.4, "o").path("O", (19, 34), (23, 34))
+for x, y, r in ((7, 26, 2.8), (12, 27, 2.2), (31, 27, 2.6)): g.rect(x, y + 1, 1, 4, "n").poly([(x - r, y + 2), (x + .5, y - r * 2), (x + r + 1, y + 2)], "v").poly([(x - r + 1, y + 1), (x + .5, y - r * 2 + 1), (x + 1, y + 1)], "m")
+g.rect(27, 30, 3, 2, "t").poly([(26, 30.4), (28.4, 27.6), (31, 30.4)], "R").px(28, 31, "y").dots("M", (9, 32), (14, 33), (26, 34), (31, 32), (17, 31)).dots("e", (8, 33), (15, 31), (25, 32), (33, 32)).dots("w", (15, 34), (13, 34))
+front(g, lambda t: t.ell(6, 10, 5, 2.4, "C").ell(9, 8.4, 3.4, 2.4, "C")); front(g, lambda t: t.ell(36, 6, 5.4, 2.4, "C").ell(33.4, 4.6, 3.4, 2.4, "C"))
+for x, y in ((3, 14), (6, 15), (9, 14), (5, 18)): g.path("o", (x, y), (x - 1, y + 2))
+g.path("k", (39, 27), (41, 27)).path("z", (38, 32), (43, 31)).path("m", (36, 26), (37, 24)).dots("m", (40, 24), (38, 24)).px(39, 23, "e").path("n", (17, 8), (18, 7), (19, 8)).path("n", (30, 7), (31, 8), (32, 7))
+add("wandering_valley", g, TRT + "S:stone+1 I:stone C:visitor=4 o:blue=3 O:blue=4 n:wood=2 R:red e:pink=4 ")
+
+
+# ---- drifters: a bell of light, and threads that arrive later
+JEL = "F:jelly@0.88 G:jelly+1@0.88 l:jelly=4 d:jelly=1@0.9 D:jelly-1@0.9 t:jelly=3@0.8~ T:jelly=2@0.55~ E:element=4 e:element=3~ q:element=3@0.3~ Q:element=3@0.14~ x:#ffffff~ X:#ffffff k:#17131f w:white=4 W:white=3 v:white=2 g:gold G2:gold y:gold=4 r:red=3 R:red u:red=1 n:leather=1 o:#fff0b8~ O:#ffd070@0.45~ p:pink=4 P:pink=3 K:dark-1 N:#28244e M:#3e3878 b:bone=4 B:bone=2 0:#1d1a24 ".replace("G2:gold ", "")
+def thread(g, c, x, y, n, sway=1.0, phase=0.0, step=.7):
+    """Hangs down and moves a little."""
+    for i in range(n): g.px(round(x + sway * math.sin(i * step + phase) * min(1, i / 3)), y + i, c)
+    return g
+
+
+def bell(g, cx, cy, rx, ry, c="F", rim="G", scallops=4):
+    """An umbrella: round on top, wavy at the bottom."""
+    g.poly(dome(cx, cy, rx, ry), c)
+    for i in range(scallops): g.ell(cx - rx + rx * (2 * i + 1) / scallops, cy, rx / scallops * .95, 1.3, rim)
+    return g
+
+
+g = G(20)
+for i, x in enumerate((5, 8, 11, 14)): thread(g, "tT"[i % 2], x, 9, (7, 10, 9, 6)[i], 1.1, i * 1.7)
+bell(g, 9.5, 8.6, 6.4, 7)
+g.ell(9.5, 6, 2, 1.8, "q").ell(9.5, 6, 1, .9, "E").path("l", (5, 6), (7, 3)).px(6, 4, "X")
+add("drift_bell", g, JEL)
+
+g = G(24)                                                   # more thread than bell
+for i, x in enumerate((3, 5, 7, 9, 12, 14, 16, 18, 20)):
+    thread(g, "rtR"[i % 3], x, 9, (9, 13, 11, 14, 12, 14, 13, 14, 9)[i], 1.6, i * 1.3)
+    if i % 2: g.dots("p", (x + 1, 13 + i % 4), (x - 1, 18 - i % 3))
+bell(g, 11.5, 8.8, 9.6, 6.6, scallops=6)
+g.twin(lambda t: t.path("R", (11, 3), (8, 8)).path("R", (8, 3), (4, 8))).ell(11.5, 6, 2, 1.2, "P").path("l", (5, 5), (8, 3)).px(6, 4, "X")
+add("nettle_veil", g, JEL + "r:red=3@0.9~ R:red=2@0.8~ ")
+
+g = G(24)                                                   # somebody has left a book open
+g.poly([(7, 11), (16, 11), (22, 21), (1, 21)], "O").ell(11.5, 20.6, 9, 2.4, "O")
+for i, x in enumerate((6, 17)): thread(g, "t", x, 10, 6, 1, i * 2)
+g.poly([(9, 1.6), (14.4, 1.6), (18.6, 9.6), (4.6, 9.6)], "F").rect(5, 9, 14, 1, "l")
+for x in (6, 9, 13, 16): g.path("d", (x, 8), (round(11.5 + (x - 11.5) * .5), 2))
+for i in range(5): g.ell(5.8 + i * 2.9, 10.4, 1.4, 1, "G")
+g.ell(11.5, 11, 2.2, 1.6, "o").px(11, 11, "x").px(12, 11, "x").rect(11, 0, 2, 1, "l")
+g.poly([(11.5, 19), (5, 17.4), (5, 21), (11.5, 22.6)], "w").poly([(11.6, 19), (18.4, 17.4), (18.4, 21), (11.6, 22.6)], "W").path("n", (4, 21), (11, 23), (12, 23), (19, 21)).path("v", (6, 19), (10, 20)).path("v", (13, 20), (17, 19)).path("v", (6, 20), (9, 21))
+add("reading_lamp", g, JEL)
+
+g = G(28)                                                   # white, and a very long train
+for i in range(9):
+    pts = curve((16 + i * .5, 9), (15 + i * .3, 15), (10 + i * .9, 20 + i * .1), (1 + i * 2.4, 25.6 - (i % 2)))
+    for a, b_ in zip(pts, pts[1:]): g.line(round(a[0]), round(a[1]), round(b_[0]), round(b_[1]), "WwV"[i % 3])
+for x, y in ((5, 24), (9, 22), (12, 25), (15, 21), (18, 24), (8, 25), (13, 18), (20, 21)): g.px(x, y, "p")
+bell(g, 18, 9.6, 6.6, 8.4, c="H", rim="w", scallops=5)
+g.path("w", (14, 6), (16, 3)).path("t", (18, 2), (18, 8)).path("t", (21, 4), (22, 8)).path("t", (15, 4), (14, 8)).rows(13, 1, ".p.g.p.g\np.p.p.p.").ell(18, 6.4, 1.6, 1.3, "q").px(18, 6, "E")
+add("bridal_drifter", g, JEL + "H:white@0.94 w:white=4@0.92 W:white=3@0.8~ V:jelly=4@0.6~ ")
+
+g = G(28)
+g.ell(13.5, 11.6, 13.4, 11.6, "Q").ell(13.5, 11.6, 11, 10, "q")
+for i, x in enumerate((8, 11, 14, 17, 19)): thread(g, "tT"[i % 2], x, 18, (6, 8, 9, 7, 5)[i], 1, i * 1.4)
+g.ell(13.5, 11.4, 8.2, 8.2, "Y")
+for x, y, r in ((10, 7, 1.9), (17, 14, 2.1), (16, 6, 1.2), (8.6, 13, 1.3), (12.6, 17, 1.2)): g.ell(x, y, r, r * .9, "Z")
+g.path("Z", (11, 11), (12, 12), (13, 11)).path("Z", (15, 11), (16, 12), (17, 11)).path("Z", (13, 14), (15, 14)).dots("x", (2, 3), (25, 5), (24, 21), (3, 20))
+add("low_moon", g, JEL + "Y:#f4ecc4 Z:#c8b888 q:#ffe898@0.3~ Q:#ffe898@0.16~ ")
+
+g = G(28)                                                   # motion carried
+row = curve((23, 22), (17, 21.6), (10, 22), (4.4, 18), (5, 10.6), (11, 7), (20.6, 8), n=8)
+for a, b_ in zip(row, row[1:]): g.line(round(a[0]), round(a[1]), round(b_[0]), round(b_[1]), "t")
+for n_, i in enumerate(range(0, len(row) - 6, 6)):
+    x, y = row[i]; r = 1.7 + n_ * .2
+    thread(g, "tT"[n_ % 2], round(x) - 1, round(y) + 1, 4 + n_ % 3, .8, n_); thread(g, "T", round(x) + 1, round(y) + 1, 5 - n_ % 2, .8, n_ + 1)
+    front(g, lambda t: t.poly(dome(x, y + 1.4, r + .5, r + 1.6), "F").rect(round(x - r), round(y + 1), round(2 * r + 1), 1, "G")); g.px(round(x), round(y - .4), "E" if n_ % 3 else "o").px(round(x - 1), round(y - 1), "l")
+for i, x in enumerate((17, 20, 23, 25)): thread(g, "tT"[i % 2], x, 10, 6 + i % 2 * 2, 1, i)
+front(g, lambda t: t.poly(dome(21, 9, 5.4, 8), "F").rect(16, 9, 11, 1, "G")); g.ell(21, 5.4, 1.6, 1.4, "E").path("l", (17, 6), (19, 3))
+add("crowd_of_one", g, JEL)
+
+g = G(36)                                                   # every candle is one of its arms
+g.ell(17.5, 19, 17.4, 14, "Q")
+g.twin(lambda t: (t.tube("F", curve((16, 14), (10, 18), (4, 15), (4, 11)), .9), t.tube("F", curve((16, 19), (12, 24), (8, 22), (8.6, 18.6)), .8)))
+for x, y in ((4, 10), (31, 10), (9, 18), (26, 18)):
+    g.rect(x - 1, y, 3, 1, "g").rect(x, y - 3, 1, 3, "w").ell(x, y - 5, 2.4, 2.6, "O").rows(x - 1, y - 6, ".o.\nooo\n.x.")
+bell(g, 17.5, 11.6, 7, 8.6, scallops=5)
+g.ell(17.5, 7.6, 2.8, 2.4, "O").ell(17.5, 7.6, 1.5, 1.4, "o").path("l", (12, 8), (15, 4)).px(13, 6, "X")
+g.rect(17, 12, 2, 12, "g").ell(17.5, 17, 2.2, 1.6, "g").ell(17.5, 24, 2.8, 1.9, "g").px(17, 16, "y").px(16, 23, "y")
+g.twin(lambda t: [t.path("t", (x, y), (x, y + n_)).px(x, y + n_, "E").px(x, y + n_ + 1, "x") for x, y, n_ in ((4, 16, 5), (7, 19, 5), (10, 24, 5), (13, 22, 6), (15, 25, 6), (2, 13, 4))])
+g.path("t", (17, 26), (17, 32)).path("t", (18, 26), (18, 32)).rect(17, 32, 2, 2, "E").path("g", (17, 2), (17, 0)).path("g", (18, 2), (18, 0))
+add("chandelier", g, JEL)
+
+g = G(36)
+def folds(t, x0, x1, bottom, chars):
+    for x in range(x0, x1): t.rect(x, 7, 1, round(bottom(x)) - 7, chars[(x - x0) % len(chars)])
+for i in range(7): thread(g, "r", 4 + i * 4 + (i > 3) * 2, 28, 7 - i % 3, 1.2, i * 1.9)
+g.rect(5, 8, 26, 21, "0")
+g.twin(lambda t: folds(t, 1, 17, lambda x: 31.6 - (x - 1) * .1 - 13 * max(0, (x - 9) / 8) ** 2 + (x % 3 == 0), "RrRuu"))
+g.twin(lambda t: [t.rect(x, round(31.6 - (x - 1) * .1 - 13 * max(0, (x - 9) / 8) ** 2) - 1, 1, 2, "g" if x % 2 else "y") for x in range(1, 17)])
+g.dots("y", (16, 23), (19, 23)).dots("k", (16, 24), (19, 24)).path("y", (15, 27), (17, 28), (18, 28), (20, 27))
+front(g, lambda t: t.poly(dome(17.5, 8, 17, 7.4), "F")); g.twin(lambda t: [t.ell(3 + i * 4.4, 8.4, 2.2, 2, "R").px(round(3 + i * 4.4), 10, "y") for i in range(4)])
+g.path("l", (6, 5), (12, 2)).ell(17.5, 4.6, 3, 1.8, "q").ell(17.5, 4.6, 1.4, 1, "E").twin(lambda t: t.path("g", (1, 15), (4, 17), (8, 16)).ell(1.4, 17.4, 1.2, 1.8, "g"))
+add("last_curtain", g, JEL + "R:red r:red-1 u:red=1 ")
+
+g = G(40)                                                   # it is always a clear night under there
+for i in range(12):
+    x = 3 + i * 3; n_ = (9, 14, 11, 17, 13, 18, 16, 19, 12, 16, 13, 9)[i]
+    thread(g, "TtT"[i % 3], x, 20, n_, 1.3, i * 1.1)
+    if i % 2: g.rows(x - 1 + round(1.3 * math.sin((n_ - 1) * .7 + i * 1.1)), 19 + n_, ".x.\nxXx\n.x.")
+g.poly(dome(19.5, 19.4, 19.4, 18.6), "N")
+for i in range(9): g.ell(2 + i * 4.4, 19.4, 2.3, 1.7, "M")
+g.poly(dome(19.5, 19.4, 17, 15, .06, .94) + [(6, 17), (19.5, 13), (33, 17)], "M").ell(20, 17, 13, 4.4, "N")
+for a, b_ in (((8, 11), (12, 7)), ((12, 7), (17, 9)), ((17, 9), (21, 5)), ((21, 5), (27, 7)), ((27, 7), (31, 12)), ((17, 9), (19, 14))): g.path("T", a, b_)
+for x, y in ((8, 11), (12, 7), (17, 9), (21, 5), (27, 7), (31, 12), (19, 14)): g.px(x, y, "X").dots("e", (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+g.dots("X", (5, 15), (14, 12), (24, 11), (29, 15), (34, 16), (16, 4), (24, 3), (10, 15), (25, 16), (14, 17))
+g.path("l", (4, 12), (9, 5)).path("l", (10, 4), (14, 2))
+add("borrowed_sky", g, JEL + "N:#28245c M:#40388c X:#fff8d8 T:jelly=3@0.6~ ")
+
+
+# ---- crows
+CRW = coat("crowfeather")
+def crow(g, k=1.0, dx=0, dy=0, legs=True, head=(16.4, 7.4)):
+    """Stands and looks to the right, for a canvas of 24 pixels."""
+    P_, R_ = places(k, dx, dy)
+    hx, hy = head
+    if legs:
+        for x in (9.6, 12.6): g.path("n", *R_((x, 17), (x + .4, 21))).path("n", *R_((x - 1, 21.4), (x + 2.4, 21.4)))
+    g.poly(P_((6, 13), (-.4, 19), (1.6, 20.6), (3.4, 19.8), (4.6, 20.8), (9, 17)), "D")
+    front(g, lambda t: t.poly(P_((hx - 2.6, hy - 1), (hx + 2, hy + 1), (16.6, 13), (13.6, 17.2), (8, 17.8), (5, 16), (6.6, 11.6)), "F"))
+    front(g, lambda t: t.poly(P_((hx + 1.4, hy - 1.6), (hx + 6.6, hy + 1), (hx + 6, hy + 2.2), (hx + 1.4, hy + 2)), "K").ell(dx + hx * k, dy + hy * k, 3.1 * k, 2.8 * k, "H"))
+    front(g, lambda t: t.poly(P_((12.6, 10), (13.4, 13.6), (9, 17), (2.6, 18.6), (6, 13.4), (8.4, 10.6)), "G"))
+    g.path("d", *R_((11.4, 13), (6, 16.6))).path("d", *R_((10.4, 11.8), (6, 14.6)))
+    x, y = R_((hx + .8, hy - .6))[0]
+    g.px(x, y, "y").path("J", *R_((hx + 2.6, hy + .8), (hx + 5.4, hy + 1.2)))
+    return P_, R_
+
+
+g = G(20); crow(g, .84, 0, .6)
+add("cellar_crow", g, CRW + "K:dark+1 J:dark=0 ")
+
+g = G(24); crow(g, .98, 0, .8)
+g.ell(22, 11.4, 1.9, 1.9, "g").px(21, 10, "y").dots("k", (22, 11), (22, 12))
+for x, y, c in ((12, 11, "r"), (14, 12, "w"), (16, 12, "E"), (17, 11, "g")): g.ell(x, y, .9, .9, c)
+g.path("i", (8, 18), (8, 20)).dots("g", (8, 21), (7, 21), (8, 22), (3, 22), (5, 21), (1, 22)).px(4, 22, "w")
+add("button_crow", g, CRW + "K:dark+1 J:dark=0 ", hand=[21, 10])
+
+g = G(24)                                                   # the hat is borrowed from the guest of honour
+crow(g, 1, -.6, 1.6, head=(16.4, 10))
+g.poly([(12, 13), (17, 14), (17, 16.6), (12, 15.6)], "w").dots("v", (13, 15), (15, 16))
+front(g, lambda t: t.rect(12, 7, 9, 1, "N").rect(13, 1, 6, 6, "N")); g.rect(13, 5, 6, 1, "R").rect(14, 1, 1, 4, "K").px(19, 10, "l").path("d", (15, 9), (18, 9))
+add("grave_crow", g, CRW + "K:dark+1 J:dark=0 N:dark=1 v:white=2 R:purple ")
+
+g = G(28)                                                   # one wing says enough
+for x in (11, 15): g.path("n", (x, 23), (x, 26)).path("n", (x - 1, 26), (x + 1, 26))
+g.poly([(9, 20), (13, 27), (17, 20)], "D")
+front(g, lambda t: t.poly([(9, 10), (6, 16), (8, 23), (13, 25), (18, 23), (20, 16), (17, 10)], "F"))
+front(g, lambda t: t.poly([(9, 11), (3, 15), (1, 24), (4, 22), (5, 25), (7.4, 22), (9.6, 23), (11, 15)], "G"))
+front(g, lambda t: t.poly([(16, 11), (22, 11), (27.6, 9), (27.6, 11), (24.6, 12.6), (26, 14), (22.6, 14.8), (23, 17), (18, 17)], "G"))
+g.path("d", (18, 13), (24, 12)).path("d", (18, 15), (22, 14)).path("d", (8, 14), (4, 20)).path("d", (9, 16), (7, 21))
+front(g, lambda t: t.ell(13, 7, 4.8, 5, "H"))
+g.ell(10.6, 5.6, 1.7, 1.7, "y").ell(15.4, 5.6, 1.7, 1.7, "y").px(11, 5, "k").px(11, 6, "k").px(15, 5, "k").px(15, 6, "k").path("s", (8, 3), (11, 4)).path("s", (15, 4), (18, 3))
+front(g, lambda t: t.poly([(10.6, 7.6), (15.6, 7.6), (14.4, 11), (13, 15.6), (11.8, 11)], "K")); g.path("J", (13, 9), (13, 13))
+for x, y in ((11, 16), (15, 16), (13, 19), (10, 20), (16, 20)): g.px(x, y, "y").px(x + 1, y, "k")
+add("crow_witness", g, CRW + "K:dark+1 J:dark=0 ")
+
+g = G(28)                                                   # it knows exactly how high the pile is
+g.ell(13.5, 25, 13, 3.4, "g").ell(12, 22.6, 8.4, 2.6, "g")
+for x, y in ((3, 25), (7, 23), (10, 25), (14, 24), (18, 23), (21, 25), (24, 25), (6, 26), (16, 26), (12, 22)): g.path("y", (x, y), (x + 1, y)).px(x + 2, y, "z")
+g.ell(22, 23, 1.2, 1.2, "E").ell(5, 23, 1.1, 1.1, "r").path("i", (24, 22), (26, 18)).px(25, 21, "i").px(25, 19, "i").ell(26, 17, 1.2, 1.2, "i")
+crow(g, 1.04, 1, 1, legs=False)
+front(g, lambda t: t.poly([(12, 13), (20, 12), (21, 18), (13, 19)], "R")); g.path("w", (13, 18), (20, 17)).path("g", (14, 14), (19, 13)).path("g", (14, 15), (17, 15))
+g.ell(18.8, 8, 2.2, 2.2, "g").ell(18.8, 8, 1.3, 1.3, "x").px(19, 8, "k").path("g", (17, 10), (15, 13)).rect(15, 2, 5, 2, "V").rect(14, 4, 8, 1, "v").px(16, 2, "M")
+add("crow_treasurer", g, CRW + "K:dark+1 J:dark=0 z:gold=1 V:green=2 v:green=1 R:leather ", hand=[24, 11])
+
+g = G(36)                                                   # order
+front(g, lambda t: t.poly([(9, 15), (4, 21), (2, 30), (33, 30), (31, 21), (26, 15)], "R"))
+g.twin(lambda t: t.path("u", (8, 19), (6, 28)).path("u", (12, 18), (11, 28))).poly([(14, 16), (21, 16), (20, 24), (17.5, 26), (15, 24)], "w").path("v", (17, 18), (17, 24))
+front(g, lambda t: t.twin(lambda u: (u.ell(8.6, 9.6, 3.4, 3.2, "w"), u.ell(7.8, 14, 3, 3, "w"), u.ell(8, 18, 2.6, 2.6, "w"), u.ell(11.6, 5, 3.6, 3.2, "w"))).ell(17.5, 3.6, 4.6, 3, "w"))
+g.twin(lambda t: t.path("W", (6, 12), (10, 12)).path("W", (6, 16), (10, 16)).dots("W", (9, 9), (11, 6), (8, 18), (15, 4)))
+front(g, lambda t: t.ell(17.5, 10.6, 5.6, 5.2, "H")); g.twin(lambda t: t.ell(15, 9.4, 1.7, 1.5, "y").rect(15, 9, 1, 2, "k").path("d", (12, 7), (16, 8))).poly([(15.4, 12), (19.8, 12), (17.6, 18)], "K").path("J", (17, 13), (17, 16))
+front(g, lambda t: t.rect(1, 27, 34, 8, "V")); g.rect(1, 27, 34, 1, "L").rect(4, 30, 12, 4, "Y").rect(20, 30, 12, 4, "Y").rect(5, 31, 10, 2, "V").rect(21, 31, 10, 2, "V").rows(16, 29, ".g.\nggg\n.g.\n.g.")
+front(g, lambda t: t.poly([(26, 20), (31, 17), (33.4, 21), (29, 25)], "G").path("Y", (31, 18), (28, 11)).path("L", (32, 18), (29, 11)).tube("V", [(25, 12), (31, 9.6)], 1.8))
+g.path("L", (25, 11), (30, 9)).dots("g", (26, 13), (31, 11))
+add("crow_high_judge", g, CRW + "K:dark+1 J:dark=0 R:red u:red=1 W:white=2 v:white=2 V:wood Y:wood=1 L:wood=4 ")
+
+g = G(36)                                                   # the sleeves are too long. So is the title
+for x in (13, 19): g.path("n", (x, 31), (x, 34)).path("n", (x - 1, 34), (x + 2, 34))
+front(g, lambda t: t.poly([(13, 13), (6, 20), (1, 34), (8, 33), (12, 34.6), (20, 33), (26, 34), (25, 20), (21, 13)], "R"))
+g.path("u", (9, 20), (6, 31)).path("u", (14, 22), (13, 32)).path("u", (22, 22), (22, 31)).poly([(16, 14), (20, 14), (21, 31), (18, 31)], "F")
+front(g, lambda t: t.poly([(16, 14), (17.6, 14), (18.6, 33), (15.6, 33.4)], "w").tube("w", [(2, 33), (9, 32.6), (16, 33.4)], 1.4).tube("w", [(19, 32.6), (26, 33)], 1.4)); g.dots("k", (17, 18), (17, 23), (18, 28), (5, 33), (10, 33), (22, 33))
+front(g, lambda t: t.ell(12, 15, 4.4, 3, "w").ell(20, 15, 4.4, 2.8, "w")); g.dots("k", (10, 15), (13, 16), (19, 16), (22, 15)).rect(15, 15, 3, 2, "g").px(16, 15, "E")
+front(g, lambda t: t.poly([(21, 8), (30.6, 10.4), (30, 12.4), (21, 12.6)], "K").ell(18, 9.4, 5, 4.6, "H")); g.ell(20.4, 8.8, 1.3, 1.3, "y").px(21, 9, "k").path("J", (23, 11), (29, 11))
+front(g, lambda t: t.rows(13, 1, "g...g...g\ngg.ggg.gg\nggggggggg\ngrggEggrg\nggggggggg")); g.dots("y", (13, 1), (17, 1), (21, 1), (14, 3), (17, 3))
+front(g, lambda t: t.tube("R", [(23, 18), (28, 22), (30, 20)], 2.4, 2.2).ell(30.6, 19, 1.9, 2.2, "w")); g.path("g", (31, 18), (31, 5)).path("G", (32, 18), (32, 5)).ell(31.4, 4, 2, 2, "g").px(31, 3, "r").px(32, 4, "r")
+add("crow_in_the_kings_coat", g, CRW + "K:dark+1 J:dark=0 R:red u:red=1 G:gold=1 ", hand=[31, 17])
+
+g = G(40)                                                   # those are not feathers along the wings. They have eyes
+g.ell(19.5, 12, 11, 11, "Q").ell(19.5, 12, 8.6, 8.6, "q")
+g.poly([(16, 26), (14, 39), (17, 37), (19.5, 39.6), (22, 37), (25, 39), (23, 26)], "D")
+g.twin(lambda t: t.poly([(16, 16), (9, 9), (1, 7), (0, 13), (1.6, 20), (0, 27), (4, 25), (5, 32), (9, 28), (11, 34), (14, 28), (17, 30)], "G"))
+g.twin(lambda t: t.path("d", (14, 17), (4, 13), (2, 18)).path("d", (14, 20), (7, 19), (4, 25)).path("d", (15, 23), (10, 24), (9, 28)).path("L", (15, 15), (9, 9), (1, 7)))
+for x, y in ((2, 4), (6, 5), (10, 7), (33, 4), (29, 5), (25, 7)):
+    s = 1 if x < 19 else -1
+    front(g, lambda t: t.rows(x, y, ("KKK.\n.KKK\nKKKK\n.KK." if s < 0 else ".KKK\nKKK.\nKKKK\n.KK."))); g.px(x + (1 if s < 0 else 2), y, "y")
+front(g, lambda t: t.poly([(14, 14), (12.4, 24), (15, 32), (19.5, 35), (24, 32), (26.6, 24), (25, 14)], "F"))
+for y in (20, 24, 28): g.twin(lambda t: t.path("d", (15, y), (17, y + 2), (19, y + 1)))
+front(g, lambda t: t.ell(19.5, 12, 5.4, 5, "H")); g.twin(lambda t: t.ell(17, 11, 1.7, 1.6, "y").px(17, 11, "k").px(17, 12, "k").path("s", (14, 9), (18, 10))).poly([(17.4, 13), (21.6, 13), (19.6, 19)], "K").path("J", (19, 14), (19, 17))
+front(g, lambda t: t.rows(14, 1, "g....gg....g\ngg...gg...gg\nggg.gggg.ggg\nggggggggggggg\ngrgggEEgggrg\n.gggggggggg.")); g.dots("y", (14, 1), (19, 1), (25, 1), (16, 4), (20, 4))
+g.twin(lambda t: t.path("g", (14, 18), (17, 22), (19, 23))); g.rows(18, 23, ".gg.\ng..g\n.gg.\n.g..\n.gg.\n.g..\n.gg.").dots("y", (19, 23))
+g.twin(lambda t: t.path("n", (17, 34), (17, 37)).dots("n", (16, 38), (18, 38)))
+add("majesty_in_black", g, CRW.replace("F:crowfeather G:crowfeather", "F:crowfeather-1 G:crowfeather-1").replace("d:crowfeather=1", "d:crowfeather=0") + "K:dark+1 J:dark=0 q:#c8b0f0@0.22~ Q:#c8b0f0@0.12~ ", hand=[33, 24])
+
+# ---- what they leave behind
+SECTION[0] = "materials"
+add("mat_snake_skin", """
+..FFF.........
+.FdFlF....FF..
+.FlF.FF..FdFF.
+..F...FlFFlF..
+.......FdFF...
+....FFFFFF....
+..FFlFFdF.....
+.FdFFF........
+.FFlFFFFFF....
+...FFdFFlFFF..
+......FFFdFlF.
+.........FFF..
+""", SNK)
+add("mat_frog_slime", """
+......FF......
+.....FFFF.....
+..iiiiiiiiii..
+...iFFFFFFi...
+..iFFLFFFFFi..
+.iFFLFFFFdFFi.
+.iFFFFFLFFFFi.
+.iFdFFFFFFFFi.
+.iFFFFFFdFFFi.
+..iFFFFFFFFi..
+...iiiiiiii...
+""", FRG + "i:ice=4@0.6 ")
+add("mat_turtle_shell", """
+.....FFFF.....
+...FFFddFFF...
+..FFFdFFdFFF..
+.FFFdFFFFdFFF.
+.FddFFLFFFddF.
+FFFdFFFFFFdFFF
+FFFFdFFFFdFFFF
+.FFFFddddFFFF.
+GGGGGGGGGGGGGG
+.GGdGGGGGGdGG.
+""", TRT)
+add("mat_drift_glass", """
+.....FFFF.....
+...FFGGGGFF...
+..FGGXXGGGGF..
+.FGXXGGGGGGGF.
+.FGXGGGEEGGGF.
+.FGGGGEEEEGGF.
+.FGGGGGEEGGGF.
+..FGGGGGGGGF..
+..F.FF.FF.FF..
+..t..t..t..t..
+...t..t..t....
+""", JEL)
+add("mat_crow_feather", """
+...........FF.
+.........FFGF.
+........FFGGF.
+......FFGGwFF.
+.....FFGGwFF..
+....FFGGwFFF..
+...FFGGwFFF...
+...FGGwFF.....
+..FFGwFF......
+..FFwF........
+...w..........
+..w...........
+.w............
+""", CRW)
+
+
+
+# ================================================================ night items: things from data/items/night_items.json and data/traps/night_traps.json
+SECTION[0] = "night_items"
+
+# ---- weapons
+add("item_soup_ladle", """
+.......bbbb.
+......bbbbbb
+......bSSSSb
+......bSSSSc
+.......bbbc.
+......hc....
+.....hw.....
+....hw......
+...hw.......
+..hw........
+.gw.........
+gg..........
+""", ITEM + "S:flame=2 ")
+add("item_sharpened_spoon", """
+.........aa.
+........aab.
+.......aab..
+.......ab...
+......cb....
+.....cb.....
+....cb......
+...bbb......
+..bccbb.....
+..bcccb.....
+..bbccb.....
+...bbb......
+""", ITEM)
+add("item_pebble_sling", """
+.WW.....WW..
+.WwL...LWw..
+.WwzL.LzWw..
+..Wwz.zWw...
+..WwwLLwW...
+...WwsswW...
+....WssW....
+.....Ww.....
+.....Ww.....
+.....hh.....
+.....hh.....
+.....ww.....
+""", ITEM)
+add("item_stinger_rapier", """
+...........N
+..........nN
+.........nm.
+........nm..
+.......km...
+......yk....
+.....ky.....
+.g..yk......
+.ggky.......
+..gggg......
+..hg.gg.....
+.hh...g.....
+kh..........
+""", ITEM + "k:#1f1a29 y:gold=3 ")
+add("item_shell_hammer", """
+...VVVVV....
+..VVVvVVVV..
+.VVVVvVVVVV.
+.VVVVvVVVVV.
+.VVVVvVVVV..
+..VVVvWVV...
+...VVWwv....
+....Wwv.....
+...Wwv......
+..hhv.......
+.hh.........
+hh..........
+""", ITEM + "V:beetle v:beetle=0 ")
+add("item_wing_bow", """
+PPPPPp.........
+z..kPPPPp......
+.z...kPPPPp....
+..z..k.kPPPp...
+...z....k.PP...
+....z......hh..
+.....z.....hh..
+......z...kPP..
+.......z...PP..
+........z.kPPp.
+.........z..PP.
+..........z..P.
+...........zPP.
+.............p.
+""", ITEM + "k:dark=1 ")
+add("item_dust_staff", """
+...V....V....
+..VVV..VVV...
+.VVxVVVVxVV..
+.VVVVxxVVVV..
+..VVVxxVVV...
+....VwwV.....
+.....ww...x..
+....Ww.......
+...Ww....x...
+...Ww........
+..hh.........
+..hh.........
+.Ww..........
+.w...........
+""", ITEM + "V:purple ")
+blade("item_mantis_sword", 9, "N", "n", "m", "Q", "H", wide=3, also=lambda g: g.dots("n", (5, 6), (7, 4), (9, 2)).dots("N", (4, 5), (6, 3), (8, 1)).dots("q", (2, 12), (1, 14)))
+add("item_grave_spade", """
+........bbb.
+.......baaab
+......baaabb
+.....baaabbc
+.....bbabbc.
+......bbbc..
+.....wwbc...
+....ww......
+...ww.......
+..ww........
+WWw.........
+.WW.........
+..WW........
+""", ITEM)
+add("item_ogre_toothpick", """
+..........qq
+.........qqq
+........qqq.
+.......qqqQ.
+......bbqQ..
+.....hbbb...
+.....hhb....
+....Wh......
+...Ww.......
+..Ww........
+.Ww.........
+Ww..........
+""", ITEM)
+add("item_letter_opener", """
+.........aa.
+........aab.
+.......aab..
+......aab...
+.....aab....
+....Gab.....
+...GGG......
+..tGG.......
+.ttT........
+tttT........
+tTT.........
+""", ITEM)
+add("item_bell_of_noon", """
+..GggggggG..
+.GgxgggggGG.
+.gg.kkkk.GG.
+.gkkkxkkkkG.
+.gkkkxkkkkG.
+.gkkkxxxkkG.
+.gg.kkkk.GG.
+.GggggggGGG.
+..GGgWwGGG..
+....gWwG....
+.....Ww.....
+.....Ww.....
+.....hh.....
+.....hh.....
+""", ITEM + "k:#231c30 ")
+add("item_two_brothers", """
+..........AA
+.........AAB
+........AABC
+.......rABC.
+......rrrC..
+.....wrr....
+....hh......
+....h.......
+...Ww.......
+..Bw........
+.BB.........
+Ww..........
+w...........
+""", ITEM + "r:red B:blue=3 ")
+add("item_unfinished_song", """
+.GggggG.......
+.gz.z.gG......
+.gz.z..gg.....
+.g.z.z..gG....
+.G.z.z...g....
+..g.z.z..hh...
+..g.z.z..hh...
+...g.z.z..g...
+...G.z.z..g...
+....g.z.z.G...
+.....ggz.zg...
+.......GgggG..
+""", ITEM)
+add("item_wanderers_staff", """
+....WWWW.....
+...WW..WW....
+..WW.ff.WW...
+..W..fx..W...
+..WW.ff.WW...
+...WW..Ww....
+.....WWw.....
+.....Ww..gg..
+.....Ww.gxxg.
+.....hh.g..g.
+.....hh..gg..
+.....Ww......
+.....Ww......
+.....Ww......
+""", ITEM)
+add("item_last_argument", """
+..AA...AA...
+.AAAg.gAAA..
+AAABgWgBAAA.
+AABBGWGBBAA.
+AABBGWGBBAA.
+AAABgWgBAAA.
+.AAAgWgAAA..
+..AA.w.AA...
+.....W......
+.....w......
+.....t......
+.....t......
+.....w......
+.....g......
+""", ITEM)
+blade("item_the_quiet_one", 7, "V", "k", "k", "v", "k", wide=2, extra="k:#1b1726 V:dark=3 v:dark=2 ", also=lambda g: g.dots("p", (4, 11)))
+
+# ---- armour. The outlines are the same as for older things, the patterns make the difference.
+add("item_many_pockets", """
+..VV....VV..
+.VVVV..VVVV.
+VVVVVkkVVVVV
+VVVVVVkVVVVV
+.VhhhVkhhhV.
+.VlllVklllV.
+.VlllVklllV.
+.VVVVVkVVVV.
+.VhhhVkhhhV.
+.VlxlVklllV.
+.VlllVkltlV.
+.VVVVVkVttV.
+.VVVV..VVVV.
+""", ITEM + "V:leather+1 l:leather=1 h:tan=4 ")
+armor("item_bone_vest", VEST, "dark-1", lambda g: g.line(7, 4, 7, 13, "q").line(8, 4, 8, 13, "Q").line(4, 5, 11, 5, "q").line(4, 7, 11, 7, "q").line(4, 9, 11, 9, "q").line(5, 11, 10, 11, "q").dots("q", (3, 4), (12, 4)))
+armor("item_beetle_cuirass", VEST, "beetle", all_of(lambda g: g.line(7, 4, 7, 13, "k").line(4, 6, 11, 6, "k").line(3, 5, 6, 5, "V"), lambda g: g.dots("N", (5, 8), (10, 8), (5, 11), (10, 11)).dots("x", (4, 4), (5, 4))))
+armor("item_moth_wool_cloak", CLOAK, "tan+1", lambda g: g.ell(5, 11, 1.6, 1.6, "H").ell(11, 11, 1.6, 1.6, "H").dots("f", (5, 11), (11, 11)).dots("H", (5, 1), (4, 0), (10, 1), (11, 0)))
+armor("item_wasp_scale", VEST, "gold+1", pattern("k", lambda x, y: y % 3 == 1 or y == 14))
+armor("item_grave_robe", ROBE, "dark+1", lambda g: g.ell(8, 9, 1.8, 1.8, "e").px(8, 9, "x").px(8, 6, "i").line(8, 6, 8, 7, "i").line(3, 14, 12, 14, "s"))
+armor("item_troll_apron", """
+...LL..LL...
+..L.L..L.L..
+..L.VVVV.L..
+....VVVV....
+.LLVVVVVVLL.
+L..VVVVVV..L
+...VVVVVV...
+..VVVVVVVV..
+..VVVVVVVV..
+..VVVVVVVV..
+..VVVVVVVV..
+...VVVVVV...
+""", "green", lambda g: g.ell(8, 9, 1.7, 1.7, "t").px(7, 8, "x").dots("T", (5, 12), (10, 11), (6, 13)))
+armor("item_sunday_coat", ROBE, "blue-1", lambda g: g.line(7, 3, 7, 9, "z").line(8, 3, 8, 9, "z").dots("t", (7, 4), (8, 4), (6, 4), (9, 4)).dots("g", (6, 8), (6, 10), (6, 12)).dots("f", (10, 6)).dots("t", (11, 6)))
+armor("item_borrowed_mail", SHIRT, "iron-1", all_of(pattern("c", lambda x, y: (x + y) % 2 == 0), lambda g: g.rect(5, 7, 6, 3, "z").dots("t", (6, 8), (7, 8), (9, 8))))
+armor("item_coat_of_first_snow", CLOAK, "white", lambda g: g.dots("A", (5, 8), (4, 9), (6, 9), (5, 10), (10, 11), (9, 12), (11, 12), (10, 13)).dots("x", (5, 9), (10, 12)).dots("A", (4, 4), (11, 4)))
+add("item_door_of_the_old_inn", """
+..WWWWWWWW..
+.WWWWWWWWWW.
+.WwWWwWWwWW.
+.bbbbbbbbWW.
+.WwWWwWWwWW.
+.WwWWwWWwWW.
+.WwWkkkkwWW.
+.WwWkffkwgW.
+.WwWkffkwgW.
+.WwWkkkkwWW.
+.WwWWwWWwWW.
+.bbbbbbbbWW.
+.WwWWwWWwWW.
+.WwWWwWWwWW.
+""", ITEM + "w:wood=1 W:wood ")
+armor("item_robe_without_seams", ROBE, "ice+1", lambda g: g.path("x", (4, 5), (6, 6), (9, 7), (11, 9), (8, 11), (5, 12), (4, 14)).path("p", (5, 5), (8, 6), (11, 7), (10, 10), (6, 11), (4, 13)).dots("g", (7, 3), (8, 3)))
+armor("item_last_guards_armor", SHIRT, "steel", all_of(lambda g: g.line(5, 11, 10, 11, "t").line(4, 5, 11, 12, "t").line(4, 6, 10, 12, "T"), lambda g: g.dots("g", (2, 5), (3, 5), (2, 6), (12, 5), (13, 5), (13, 6), (7, 3), (8, 3)).dots("k", (9, 6), (5, 9)).dots("t", (1, 3), (14, 3), (1, 2), (14, 2))))
+
+# ---- trinkets
+add("item_knuckle_dice", """
+..qqqqq.....
+.qqqqqqQ....
+.qkqqkqQ....
+.qqqqqqQ....
+.qkqqkqQqqq.
+.qqqqqqqqqqQ
+..QQQQqqkqqQ
+.....qqqqqkQ
+.....qqkqqqQ
+.....qqqqqQQ
+......QQQQQ.
+""", ITEM)
+add("item_string_with_a_knot", """
+............
+............
+...tt..tt...
+..t..tt..t..
+..t.tRRt.t..
+...ttRRtt...
+....tRRt....
+...tt..tt...
+..tt....tt..
+.tt......tt.
+.t........tt
+.tt........t
+""", ITEM + "R:red=1 ")
+add("item_sleep_pouch", """
+.........x..
+..x.........
+....h..h....
+.....hh..x..
+....ggGg....
+...LLLLLL...
+..LLLyyLLL..
+.LLLyyLLLLL.
+.LLLyLLLLLL.
+.LLLyyLLyLL.
+.LLLLyyyLLl.
+..LLLLLLll..
+""", ITEM + "L:blue l:blue=1 y:gold=4 ")
+add("item_gilded_tooth", """
+..gggggggg..
+.gxxgggggGg.
+.gxgggggGGg.
+.gggggggGGg.
+.ggggggGGGg.
+..ggggggGG..
+..gggGGggG..
+..ggG..ggG..
+..ggG..ggG..
+..gG....gG..
+...G....G...
+""", ITEM)
+add("item_warm_heartstone", """
+...ssssss...
+..sssssssss.
+.sss.tt.sssS
+.ss.tttt.ssS
+sss.txtt.sSS
+ssstttttttSS
+.ss.tttt.SSS
+.sss.tt.SSS.
+..sssssSSS..
+...SSSSSS...
+""", ITEM)
+add("item_demon_whistle", """
+.........rr.
+........rrT.
+....gg.rrT..
+...ggGrrr...
+..ttttrT....
+.ttttttT....
+.tt..ttT....
+.tt..ttT....
+.ttttttT....
+..tttTT.....
+""", ITEM + "r:red=1 T:red=0 t:red ")
+add("item_wooden_button", """
+...WWWWW....
+..WWWWWWW...
+.WWwwwwwWW..
+.WwWWWWWwW..
+WWwWkWkWwWW.
+WWwWWtWWwWv.
+WWwWkWkWwWv.
+.WwWWWWWwv..
+.WWwwwwwWv..
+..WWWWvvv...
+...vvvvv....
+""", ITEM)
+add("item_spectacles", """
+gg........gg
+g..........g
+g..........g
+gGGGG.gGGGGg
+G.AxBGG....G
+GAxBB..G...G
+GABBB..G...G
+G.BBG..G..G.
+.GGG....GG..
+""", ITEM + "A:ice=4 B:ice=3 ")
+add("item_pocket_door", """
+....SSSS....
+..SSssssSS..
+.SstttttRsS.
+.SttRttRtRS.
+.SttRttRtRS.
+.SttRttRtRS.
+.SttRttRgRS.
+.SttRttRtRS.
+.SttRttRtRS.
+.SttRttRtRS.
+.SffffffffS.
+..ffffffff..
+...f.ff.f...
+""", ITEM + "R:red=1 t:red ")
+add("item_letter_home", """
+zzzzzzzzzzzz
+zlzzzzzzzzlz
+zzlzzzzzzlzz
+zzzlzzzzlzzz
+zzzzlttlzzzz
+zzzztttRzzzz
+zzzzttRRzzzz
+zzlzztRzzlzz
+zlzzzzzzzzlz
+zzzzzzzzzzzz
+""", ITEM + "z:linen=4 l:linen=1 R:red=1 ")
+add("item_stopped_watch", """
+.....gg.....
+....g..g....
+.....gg.....
+...gggggg...
+..gzzzzzzg..
+.gzzzkzzzzg.
+.gzzzkzzzzG.
+.gzzzkkkzzG.
+.gzzzzzzzzG.
+.gzzzzzzzzG.
+..gzzzzzzG..
+...GGGGGG...
+""", ITEM + "z:white=3 ")
+add("item_jar_of_summer", """
+...hhhhhh...
+...HHHHHH...
+...x....z...
+..xAAAAAAz..
+.xAAAAyyAAz.
+.xAAAAyyAAz.
+.xAAAAAAAAz.
+.xAnAAAnAAz.
+.xnnnAnnnnz.
+.xnNnnnNnnz.
+.xnnnnnnnnz.
+..zzzzzzzz..
+""", ITEM + "A:ice=3 n:green=3 N:pink=3 y:gold=4 ")
+add("item_ring_for_two", """
+......tt....
+.....txtt...
+.....tttR...
+......tR....
+....ggggg...
+..gg.....g..
+.gg......gG.
+.g........G.
+.g........G.
+.gg......GG.
+..gG....GG..
+....GGGG....
+""", ITEM + "R:red=1 ")
+add("item_star_in_a_box", """
+......f.....
+......x.....
+.f...fxf...f
+..f.fxxxf.f.
+.ffxxxxxxxff
+...fxxxxxf..
+wwwwfxxxfwww
+WW.fxxfxxf.W
+WWWfxWWWxfWW
+WttttttttttW
+WtTTTTTTTTtW
+WttttttttttW
+WWWWWWWWWWWW
+""", ITEM + "f:flame=3~ x:#fff8d0~ t:red T:red=1 ")
+add("item_coin_of_the_ferryman", """
+...CCCCCC...
+..CBBBBBBC..
+.CBAABBBBBC.
+CBABBBwBBBBc
+CBBBBBwwBBBc
+CBBBBBwwwBBc
+CBBBBBwBBBBc
+CBwwwwwwwwBc
+CBBwwwwwwBBc
+.CBBBBBBBBc.
+..CBBBBBBc..
+...cccccc...
+""", ITEM + "w:steel=0 ")
+
+# ---- traps
+g = G(16)
+g.rect(1, 1, 14, 14, "s").line(1, 5, 14, 5, "S").line(1, 10, 14, 10, "S").line(5, 1, 5, 5, "S").line(10, 1, 10, 5, "S").line(4, 10, 4, 14, "S").line(11, 10, 11, 14, "S")
+g.poly([(4, 5), (12, 4), (13, 11), (5, 12)], "k").poly([(3, 6), (11, 4), (12, 9), (5, 11)], "T")
+add("trap_loose_slab", g, "s:stone-1 S:stone=1 k:#0a0810 T:stone+1")
+add("trap_comfortable_rug", """
+.f.f.f.f.f.f.
+.rrrrrrrrrrr.
+.rgggggggggr.
+.rgrrrrrrrgr.
+.rgrrgggrrgr.
+.rgrggxggrgr.
+.rgrgxxxgrgr.
+.rgrggxggrgr.
+.rgrrgggrrgr.
+.rgrrrrrrrgr.
+.rgggggggggr.
+.rrrrrrrrrrr.
+.f.f.f.f.f.f.
+""", "r:red g:gold=2 x:linen=4 f:tan=4 ")
+add("trap_spore_pot", """
+...p...P....
+.p...p....p.
+....PpP..p..
+..p.ppp.....
+...eeeeee...
+..eEppppEe..
+...eeeeee...
+..eeeeeeee..
+.eexeeeeeEe.
+.eexeeeeeEe.
+.eeeeeeeEEe.
+..eeeeeEEe..
+...eeeeee...
+""", "e:earth+1 E:earth=1 p:purple=3~ P:purple=4~ x:earth=4")
+add("trap_swinging_log", """
+r..........r
+.r........r.
+.r........r.
+..r......r..
+..r......r..
+.WWWWWWWWWw.
+WyWWWWWWWyyw
+yyyWvWWvyyyy
+yvyWWWWWyvyy
+yyyWWvWWyyyy
+WyWWWWWWWyyw
+.wwwwwwwwww.
+""", "r:tan=3 W:wood w:wood=1 v:wood=1 y:wood=4 ")
+add("trap_singing_kettle", """
+..z...z.....
+...z...z....
+.....hh.....
+....iiii....
+..iiiiiiii.i
+.iixiiiiiiii
+.ixiiiiiiiI.
+.iiiiiiiiII.
+.iiiiiiiiII.
+..iiiiiiII..
+.f.fFffF.f..
+.ffFeFFeFff.
+..feeffeef..
+""", "i:iron I:iron=1 h:leather=2 z:white=3~ x:#ffffff f:flame=3~ F:flame=2~ e:flame=4~")
+add("trap_tempting_lever", """
+.........tt.
+........tttt
+........tttR
+.......bbRR.
+......bb....
+zzzz.bb.....
+zrrzbb......
+zrrzb.......
+zzzssssssss.
+.w.sSSkkSSs.
+.w.sSSkkSSs.
+.w.ssssssss.
+.w.SSSSSSSS.
+""", "t:red R:red=1 b:iron=3 z:linen=4 r:red=2 s:stone S:stone=1 k:#0a0810 w:wood ")
+
+
+def sheet_night_items(path):
+    """The new items and traps, large, beside some older ones for comparison."""
+    old = ["item_iron_axe", "item_mage_robe", "item_heart_amulet", "item_sage_eye", "trap_spike_pit", "trap_fire_rune"]
+    ids = [i for i in SPRITES if (SPRITES[i]["layers"][0].get("file") or "").startswith("night_items/")] + old
+    big = board([(i.split("_", 1)[1], compose(i)) for i in ids], 11, 20, 6, (70, 66, 64)).convert("RGB")
+    small = board([("", compose(i)) for i in ids], 30, 20, 2, (70, 66, 64)).convert("RGB")
+    im = Image.new("RGB", (max(big.width, small.width), big.height + small.height + 10), (33, 29, 29))
+    im.paste(big, (0, 0)); im.paste(small, (0, big.height + 10))
+    im.save(path)
+
+
+
+# ================================================================ what people believe in: the shrine beside the temple, and the chair below everything
+SECTION[0] = "faith"
+
+
+def prop_shrine():
+    """A small roof on two posts. The game puts one of those it is for inside."""
+    s = Stage(24, 32)
+    s.slab(2, 24, 20, 6, "old", top=2).slab(4, 21, 16, 4, "old", top=2)
+    s.lay(s.area(6, 9, 12, 12), 1.2 - (s.y - 9) * .06, "old", INK)                                  # the back wall, in the shadow of the roof
+    s.slab(4, 9, 2, 13, "root").slab(18, 9, 2, 13, "root")
+    roof = s.shape([(11.5, 1), (23, 9), (23, 11), (0, 11), (0, 9)])
+    s.lay(roof, 2.6 - (s.x > 11.5) * 1.1 - (s.y > 9.4) * .9, "wine", INK).line(ROW["wine"][4], (11, 2), (2, 8)).dots(ROW["brass"][3], (11, 1), (12, 1))
+    s.ball(5.5, 27, 2.6, 1.7, "slate", base=2.6).dots("#e8dcc0", (5, 26), (6, 26))                  # a bowl, and something in it
+    s.lay(s.area(17, 26, 2, 3), 3, "wax", INK).dots("#ffc84c", (17, 25), (18, 25)).dots("#fff6c8", (17, 24)).glow(17.5, 24.5, 4.4, 4.4, "#ffc860", .1)
+    daisy(s, (11, 29, "#e8dcc0"), (14, 30, "#cc8088"))
+    blades(s, (1, 30), (22, 30))
+    s.done("prop_shrine", [(13, 29.5, 11, 1.8)], outline="#33272a")
+
+
+def place_last_stairs(f):
+    """Stairs that lead further down than there is anything. At the bottom somebody has left a light on, for a chair."""
+    s = Stage()
+    rim = s.shape([(3, 45), (1, 14), (6, 5), (14, 1), (34, 1), (42, 5), (46, 14), (44, 45)])
+    s.lay(rim, 2.2 - (s.x > 40) - (s.y > 40) * .6, "slate", INK)
+    bricks(s, 1, 1, 46, 45, "slate", 9, 6, 12, rim)
+    hole = s.shape([(8, 43), (8, 12), (39, 12), (39, 43)])
+    s.lay(hole, 0, "coal", INK)
+    # Every step is a little shorter and darker than the one before.
+    for i in range(7):
+        w, y = 30 - i * 3, 40 - i * 3
+        s.lay(s.area(8.5 + i * 1.5, y, w, 3), 2.6 - i * .36, "slate").lay(s.area(8.5 + i * 1.5, y, w, 1), 3.4 - i * .4, "slate")
+    s.glow(23.5, 16, 11 + f, 8 + f, "#ffdf9a", .1 + .02 * f, 4, only=hole)
+    # the chair
+    s.slab(20, 12, 8, 6, "root", face=3).lay(s.area(22, 14, 4, 3), .4, "coal").slab(20, 18, 8, 2, "root", top=1, face=3)
+    s.lay(s.area(20, 20, 2, 3), 2, "root", INK).lay(s.area(26, 20, 2, 3), 1, "root", INK).dots("#fff0c0", (20, 12), (21, 12), (22, 12))
+    for x, y, k in ((4, 45, 3), (44, 45, 2.6), (41, 46, 1.8)): s.ball(x, y, k, k * .75, "slate", base=2.2)
+    if f: s.dots("#fff6d8", (31, 9), (16, 20)).dots("#c8b890", (30, 25))
+    else: s.dots("#fff6d8", (33, 13), (15, 16)).dots("#c8b890", (18, 27))
+    return s, [(25, 45, 22, 2.6)]
+
+
+prop_shrine()
+for f in range(2):
+    s, ground_ = place_last_stairs(f)
+    s.done("place_last_stairs" + (f"_{f}" if f else ""), ground_)
+
+
+# ================================================================ trades: what hands make, and the signs of those who make it
+SECTION[0] = "trades"
+
+BOTTLE = """
+......cc......
+......CC......
+.....g##g.....
+......gg......
+......gg......
+.....gLLg.....
+....gLLLLg....
+...gLwLLLLg...
+...gLwLLLLg...
+...gLLLLLDg...
+...gLLLLDDg...
+....gLDDDg....
+.....gggg.....
+"""
+FLASK = """
+.....ccc......
+.....CCC......
+.....g#g......
+.....g#g......
+....gLLLg.....
+...gLwLLLg....
+..gLwLLLLLg...
+..gLLLLLLLg...
+.gLLLLLLLDDg..
+.gLLLLLLDDDg..
+.gLLLLDDDDDg..
+..ggggggggg...
+"""
+BOWL = """
+....s...s.....
+...s...s......
+....s...s.....
+..............
+..kLLLLLLLLk..
+.kLLwLLLDLLLk.
+.kkLLLDLLLLkk.
+.kKkkkkkkkkKk.
+..kKKKKKKKKk..
+...kKKKKKKk...
+....kkkkkk....
+"""
+SLIP = """
+..PPPPPPPPP...
+..PpppppppPP..
+..PppLLpppP...
+..PpLppLppP...
+..PppLLpLpP...
+..PpLppppLP...
+..PpppLLppP...
+..PppLppppP...
+..PpppLLLpP...
+.PPpppppppP...
+..PPPPPPPPP...
+"""
+STONE = """
+..............
+..............
+...LLLLLLLL...
+..LwwLLLLLLD..
+.LwLLLLLLLDD..
+.LLLLLLLLDDD..
+..LLLLLLDDD...
+...DDDDDDD....
+..............
+"""
+
+
+def darker(h, f): return "#" + "".join(f"{int(int(h[i:i + 2], 16) * f):02x}" for i in (1, 3, 5))
+
+
+def provisions():
+    import re
+    text = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "provisions", "provisions.json"), encoding="utf-8").read()
+    for m in re.finditer(r'"id": "(\w+)".*?"level": (\d+), "kind": "(\w+)".*?"color": "(#\w{6})"', text):
+        id, level, kind, color = m[1], int(m[2]), m[3], m[4]
+        art = {"potion": FLASK if level >= 6 else BOTTLE, "meal": BOWL, "rune": SLIP, "tool": STONE}[kind]
+        leg = f"L:{color} D:{darker(color, 0.7)} w:#ffffff@0.75 g:#c4d4dc@0.9 #:{darker(color, 0.85)} c:#b98a54 C:#8a6238 k:#8a6a4c K:#64492f s:#ffffff@0.45~ P:#e8dcbc p:#d8c8a0 "
+        if kind == "rune": leg = f"L:{darker(color, 0.62)} P:#efe5cb p:#dccfa9 "
+        add(f"prov_{id}", art, leg)
+
+
+provisions()
+
+add("trade_smith", """
+..............
+.....mmmm.....
+.....mmmmhhh..
+.....mmmm.....
+......hh......
+..aaaaaaaaaa..
+.aaAAAAAAAAaaa
+..AAAAAAAAAa..
+....AAAAA.....
+.....AAA......
+....AAAAA.....
+...aaaaaaa....
+""", "m:#b8bcc6 h:#9a6a3c a:#7c8290 A:#5a5f6c ")
+add("trade_alchemist", """
+.....ccc......
+.....g.g......
+.....g.g......
+....g...g.....
+...gLLLLLg....
+..gLLwLLLLg...
+..gLwLLLLLg...
+.gLLLLLbLLLg..
+.gLLbLLLLLLg..
+.gLLLLLLDDDg..
+..ggggggggg...
+""", "c:#b98a54 g:#d4e4ea L:#7ec07a D:#549a58 w:#ffffff@0.7 b:#d4f4c8 ")
+add("trade_runemaker", """
+....SSSSSS....
+...SsssssSS...
+..SsssLsssSS..
+..SssLLLssSS..
+..SsLsLsLsSS..
+..SsssLsssSS..
+..SssLsLssSS..
+..SsLsssLsSS..
+..SssssssSSS..
+..SSSSSSSSSS..
+""", "S:#6c7088 s:#8c90aa L:#d4dcff ")
+add("trade_cook", """
+.....s..s.....
+....s..s......
+.....s..s.....
+..............
+.kkkkkkkkkkkk.
+kkLLLLLLLLLLkk
+.kKkkkkkkkkKk.
+.kKKKKKKKKKKk.
+.kKKKKKKKKKKk.
+..kKKKKKKKKk..
+...kk....kk...
+..f.ff.ff.f...
+""", "k:#6a6e7a K:#4a4d58 L:#d6a45c s:#ffffff@0.45~ f:#f08a3c ")
+
+SECTION[0] = "town"
+sign("sign_apothecary", """
+...cc.....
+...gg.....
+...gg.....
+..gLLg....
+.gLwLLg...
+.gLLLLg.hh
+.gLLDDg.HH
+..gggg..HH
+""", "c:#b98a54 g:#d4e4ea L:#7ec07a D:#549a58 w:#ffffff h:#c89050 H:#94602e ")
+
+SECTION[0] = "materials"
+add("mat_raw_meat", """
+......bb......
+.....bwwb.....
+......bb......
+...rrrbbrr....
+..rrRRrrrrr...
+.rrRRRRrrfrr..
+.rrRRRrrffrr..
+..rrrrrrrrr...
+...ffrrrrr....
+.....rrr......
+""", "r:#c4544c R:#e07a68 f:#f0d4c0 b:#e8e0cc w:#ffffff ")
+
+# ================================================================ signs of the halls
+SECTION[0] = "town"
+sign("sign_wizard_tower", "....y.....\n...yyy....\n.yyyyyyy..\n..yyyyy...\n..yy.yy...\n.y.....y..\n", "y:#ffe27a ")
+sign("sign_warriors_hall", "a.......a.\naa.....aa.\n.aa...aa..\n..aa.aa...\n...aaa....\n.b.aaa.b..\n..bb.bb...\n.bb...bb..\n", "a:#d8dce6 b:#9a6a3c ")
+sign("sign_hunters_lodge", "..bb......\n.b..b.....\nb....b..a.\nb.aaaaaaaa\nb....b..a.\n.b..b.....\n..bb......\n", "b:#b98a54 a:#e6e0d0 ")
+sign("sign_quiet_house", "..........\n..pppppp..\n.pp....pp.\np..www...p\np..wkw...p\n.pp....pp.\n..pppppp..\n", "p:#8a7aa8 w:#f0e8ff k:#2a2030 ")
+sign("sign_music_hall", "...ggggg..\n...g...g..\n...g...g..\n...g...g..\n.ggg.ggg..\nggg.ggg...\n.g...g....\n", "g:#ecc868 ")
+sign("sign_cloister", "...bb.....\n..bbbb....\n..bbbb....\n.bbbbbb...\n.bbbbbb...\nbbbbbbbb..\n...yy.....\n", "b:#c89a48 y:#ffe9b0 ")
+sign("sign_menagerie", ".pp..pp...\n.pp..pp...\npp.pp.pp..\n..pppp....\n.pppppp...\n.pppppp...\n..pp.pp...\n", "p:#e0c49a ")
+
+# ================================================================ shapes: things put together from a shape and a material. One drawing for each shape, in the colours of every material that fits.
+SECTION[0] = "made"
+
+SHAPES = {
+"knife": """
+...........aa.
+..........aAb.
+.........aAb..
+........aAb...
+.......aAb....
+......aAb.....
+.....aAb......
+..mmaAb.......
+...mmb........
+..wWmm........
+.wW..m........
+wW............
+""",
+"broadsword": """
+..........aaa.
+.........aAAb.
+........aAABb.
+.......aAABb..
+......aAABb...
+.....aAABb....
+....aAABb.....
+.m.aAABb......
+.mmAABb.......
+..mmBb........
+.wWmm.........
+wW.mmm........
+W.............
+""",
+"hand_axe": """
+....aaaa......
+...aAAABw.....
+..aAAABBWw....
+..aAABB.wW....
+..aABB.wW.....
+...bb.wW......
+.....wW.......
+....wW........
+...wW.........
+..wW..........
+.wW...........
+.W............
+""",
+"maul": """
+.....aaaaa....
+....aAAAABb...
+....aAAAABb...
+....aAAABBb...
+.....aAABb....
+......wWb.....
+.....wW.......
+....wW........
+...wW.........
+..wW..........
+.wW...........
+.W............
+""",
+"pike": """
+...........aa.
+..........aAb.
+.........aAb..
+.......maBb...
+.......mwm....
+......wW......
+.....wW.......
+....wW........
+...wW.........
+..wW..........
+.wW...........
+.W............
+""",
+"hunting_bow": """
+.....aAAb.....
+...aAb...s....
+..aB.....s....
+.aB......s....
+.aA......s....
+.AB......s....
+.aA......s....
+.aB......s....
+..aB.....s....
+...aAb...s....
+.....aAAb.....
+""",
+"war_bow": """
+......aAAAb...
+....aAb....s..
+...aB......s..
+.mmB.......s..
+.aB........s..
+aA.........s..
+aB.........s..
+aA.........s..
+.aB........s..
+.mmB.......s..
+...aB......s..
+....aAb....s..
+......aAAAb...
+""",
+"wand": """
+..........xx..
+.........xXx..
+.........mxx..
+........aAm...
+.......aAb....
+......aAb.....
+.....aAb......
+....aAb.......
+...aAb........
+..aAb.........
+.aAb..........
+..b...........
+""",
+"great_staff": """
+.......aAAa...
+......aA..aA..
+......aA.x.Ab.
+.......aXxxA..
+........xXAb..
+.......aAAb...
+......aAb.....
+.....aAb......
+....mAm.......
+...aAb........
+..aAb.........
+.aAb..........
+.Ab...........
+""",
+"jerkin": """
+...aa....aa...
+..aAAaaaaAAb..
+.aAAAAllAAAAb.
+.aAbAAllAAbAb.
+.aA.aAllAb.Ab.
+....aAllAb....
+....mmmmmm....
+....aAllAb....
+....aAAAAb....
+....aAAAAb....
+.....bbbb.....
+""",
+"long_coat": """
+...aa....aa...
+..aAAammaAAb..
+.aAAAAllAAAAb.
+.aAbAAllAAbAb.
+.aA.aAllAb.Ab.
+.aA.aAllAb.Ab.
+....mmmmmm....
+....aAllAb....
+...aAAllAAb...
+...aAAllAAb...
+..aAAAllAAAb..
+..bbbb..bbbb..
+""",
+"breastplate": """
+..aa......aa..
+.aAAa....aAAb.
+.aAAAaaaaAAAb.
+..aAAAwAAABb..
+...aAAAAABb...
+...aAAAAABb...
+...maAAABbm...
+....aAAABb....
+....aAABBb....
+.....aABb.....
+......bb......
+""",
+"full_harness": """
+.....aaaa.....
+....aAAAAb....
+....akkkkb....
+.aaa.aAAb.aab.
+aAAAaaaaaaAABb
+aABaAAwAABbaAb
+aA.aAAAAABb.Ab
+aA.maAAABbm.Ab
+....mmmmmm....
+...aAAb.aAAb..
+...aAAb.aAAb..
+...bbb...bbb..
+""",
+"mantle": """
+.....mmmm.....
+...aaAAAAab...
+..aAAAAAAAAb..
+..aAAlAAlAAb..
+.aAAAlAAlAAAb.
+.aAAAlAAlAAAb.
+.aAAlAAAAlAAb.
+aAAAlAAAAlAAAb
+aAAAlAAAAlAAAb
+aAAlAAAAAAlAAb
+.bbbbbbbbbbbb.
+""",
+"great_robe": """
+.....mmmm.....
+....aAxxAb....
+..aaAAxxAAab..
+.aAAAAmmAAAAb.
+aAAAaAAAAbAAAb
+aAAb.aAAb.aAAb
+mmm..aAAb..mmm
+....aAllAb....
+...aAAllAAb...
+...aAAllAAb...
+..aAAAllAAAb..
+..mmmmmmmmmm..
+""",
+"ring": """
+.....xx.......
+....xXxx......
+.....xx.......
+....aAAb......
+..aA....Ab....
+..aA....Ab....
+.aA......Ab...
+.aA......Ab...
+..aA....Ab....
+..aAb..aAb....
+....aAAb......
+""",
+"amulet": """
+..m........m..
+..m........m..
+..mm......mm..
+...m......m...
+...mm....mm...
+....mm..mm....
+.....mmmm.....
+....aAAAAb....
+...aAxXxxAb...
+...aAXxxxAb...
+...aAxxxxBb...
+....aAxxBb....
+.....aABb.....
+......bb......
+""",
+"charm": """
+......mm......
+.....m..m.....
+.....m..m.....
+....aammAb....
+....aAAAAb....
+....aAxxAb....
+....aAAxAb....
+....aAxAAb....
+....aAxxAb....
+....aAAAAb....
+....bBBBBb....
+.....bmmb.....
+......ss......
+......s.......
+""",
+}
+
+
+GRAIN = {"wolfpelt": "fur", "bearhide": "fur", "rabbitfur": "fur", "rathide": "fur", "boarhide": "stitch", "lizardskin": "scale", "snakeskin": "bands", "dragonscale": "scale", "turtleshell": "tiles", "beetleshell": "shine", "chitin": "segments", "crowfeather": "feather", "angelfeather": "feather",
+         "silk": "folds", "shadowcloth": "stars", "iron": "edge", "gold": "edge", "bone": "bone", "tusk": "rings", "orctusk": "rings", "demonhorn": "rings", "gargoyle": "chips", "mantis": "teeth", "moonfang": "shine", "antler": "knots", "heartwood": "wood", "driftglass": "shine"}
+
+
+def grain(art, body, family):
+    """What a thing is made of can be seen: fur is ragged, scales overlap, a mantis blade has teeth."""
+    rows = [list(r.ljust(14, ".")) for r in art.strip("\n").split("\n")]
+    h, kind, flesh = len(rows), GRAIN.get(body, ""), "aABb"
+    old = [r[:] for r in rows]
+    def at(x, y): return old[y][x] if 0 <= y < h and 0 <= x < 14 else "."
+    for y in range(h):
+        for x in range(14):
+            c = at(x, y)
+            if c not in flesh: continue
+            inner = all(at(x + dx, y + dy) != "." for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if kind == "fur":
+                if inner: rows[y][x] = "n" if (x * 3 + y * 5) % 7 == 0 else "t" if (x * 3 + y * 5) % 7 == 1 else c
+                if at(x, y + 1) == "." and x % 2 == y % 2 and y + 1 < h: rows[y + 1][x] = "b"
+                if at(x - 1, y) == "." and y % 3 == 1 and x > 0: rows[y][x - 1] = "a"
+                if at(x + 1, y) == "." and y % 3 == 2 and x < 13: rows[y][x + 1] = "b"
+            elif kind == "scale" and inner: rows[y][x] = ("n", "A", "t", "A")[(x + 2 * (y % 2)) % 4] if y % 2 else ("A", "n", "A", "n")[(x + y) % 4]
+            elif kind == "bands" and inner: rows[y][x] = "n" if (y + abs(x - 7) // 2) % 4 == 0 else "o" if (y + abs(x - 7) // 2) % 4 == 1 and x % 3 == 0 else c
+            elif kind == "tiles" and inner: rows[y][x] = "n" if y % 4 == 3 or (x + 2 * (y // 4 % 2)) % 5 == 0 else "t" if y % 4 == 0 else c
+            elif kind == "segments" and inner: rows[y][x] = "n" if y % 3 == 2 else "o" if y % 3 == 0 and x % 5 == 2 else c
+            elif kind == "feather":
+                if inner: rows[y][x] = "n" if (y + abs(x - 7)) % 3 == 0 else "t" if (y + abs(x - 7)) % 3 == 1 else c
+                if at(x, y + 1) == "." and x % 3 == 0 and y + 1 < h: rows[y + 1][x] = "b"
+            elif kind == "folds" and inner: rows[y][x] = "n" if (x * 2 + y // 3) % 7 == 0 else "o" if (x * 2 + y // 3) % 7 == 2 else c
+            elif kind == "stars" and inner: rows[y][x] = "o" if (x * 7 + y * 11) % 19 == 0 else c
+            elif kind == "stitch" and inner: rows[y][x] = "s" if (x + y) % 9 == 0 and y % 2 else c
+            elif kind == "edge" and c == "a": rows[y][x] = "o" if (x + y) % 3 else "a"
+            elif kind == "shine": rows[y][x] = "o" if c == "a" and (x + y) % 2 == 0 or inner and (x + y) % 7 == 0 else c
+            elif kind == "rings" and (x - y) % 4 == 0 and family in ("blade", "staff"): rows[y][x] = "n"
+            elif kind == "bone" and c in "aA" and (x * 5 + y * 3) % 11 == 0: rows[y][x] = "n"
+            elif kind == "chips":
+                if c == "a" and (x + 2 * y) % 5 == 0 and family == "blade": rows[y][x] = "."
+                elif (x * 3 + y * 7) % 8 == 0: rows[y][x] = "n"
+            elif kind == "teeth" and c == "a" and at(x, y - 1) == "." and x % 2 == 0 and y > 0: rows[y - 1][x] = "o"
+            elif kind == "knots" and (x * 3 + y) % 8 == 0: rows[y][x] = "o" if c in "aA" else "n"
+            elif kind == "wood" and inner is False and (x + y * 3) % 6 == 0: rows[y][x] = "n"
+    if body == "heartwood" and family in ("bow", "staff"):
+        for x, y in ((3, 2), (4, 9)):                                       # it still puts out leaves
+            if at(x, y) != "." and x > 0: rows[y][x - 1] = "g"
+    return "\n".join("".join(r) for r in rows) + "\n"
+
+
+def made_things():
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+    def entries(p): return json.loads(re.sub(r"^\s*//.*$", "", open(os.path.join(root, p), encoding="utf-8").read(), flags=re.M))
+    for shape in entries("patterns/patterns.json"):
+        for body in entries("components/components.json"):
+            if body.get("slot") != "body" or shape["family"] not in body["for"]: continue
+            c = body["color"]
+            add(f"item_{body['id']}_{shape['id']}", grain(SHAPES[shape["id"]], body["id"], shape["family"]), f"o:{shift(c, .52)} n:{shift(c, -.22)} t:{shift(c, .14)} a:{shift(c, .3)} A:{c} B:{shift(c, -.14)} b:{shift(c, -.3)} l:{shift(c, -.42)} m:#c8a050 w:#a87848 W:#74502f s:#e4dcc8 x:#8ec8f0 X:#e4f6ff g:#7ac05a k:#1c181f ")
+
+
+made_things()
+
+SECTION[0] = "materials"
+for shard_, tone_ in (("fire", "#ff7a2a"), ("water", "#4aa8e0"), ("earth", "#a8844a"), ("wind", "#a8e0c0"), ("light", "#ffe89a"), ("dark", "#7a5ab0")):
+    add(f"mat_shard_{shard_}", """
+......a.......
+.....aAb......
+.....aAb..a...
+....aAAb.aAb..
+....aAAb.aAb..
+.a..aAABbaAb..
+aAb.aAABbaAb..
+aAb.aAABbABb..
+aABbaAABbABb..
+.bbbbbbbbbb...
+""", f"a:{shift(tone_, .4)} A:{tone_} B:{shift(tone_, -.2)} b:{shift(tone_, -.38)} ")
+
+# ================================================================ houses of their own: every special building is drawn as a whole, for every stage and size.
+# The middle of the picture is the door, the lower edge the threshold. "snow" and "lit" are laid over it in winter and at night.
+SECTION[0] = "houses"
+
+INK = "#241c26"
+ROOFS = {"slate": ("#5b7391", "#4b617e", "#6d87a6"), "red": ("#b1563f", "#94432f", "#c96d52"), "thatch": ("#c79a4e", "#a87c38", "#dcb66c"), "green": ("#5f7d4a", "#4c683a", "#78985e"),
+         "blue": ("#4d5fae", "#3c4b92", "#6579c8"), "violet": ("#6a4aa0", "#543a84", "#8463bc"), "dark": ("#4a4258", "#393245", "#5e5570"), "gold": ("#cf9f3f", "#ad7f2a", "#ecc264"), "brown": ("#8a6242", "#704c30", "#a67a56"), "teal": ("#3f8078", "#2f665f", "#569c92")}
+WALLS = {"stone": ("#a19a90", "#8b847b", "#b8b1a6"), "white": ("#ddd6c6", "#c4bba8", "#f0eadc"), "brick": ("#a8644c", "#8c4f3a", "#bf7b60"), "plaster": ("#e6d8b8", "#cfbd98", "#f4ead0"), "log": ("#94694a", "#7a5338", "#ae8160"),
+         "dark": ("#5d5468", "#4b4356", "#70667e"), "rune": ("#767a9e", "#62668a", "#9094ba"), "red": ("#8e4a42", "#743a34", "#a65e54"), "sand": ("#cdb98c", "#b39d70", "#e2d0a6")}
+
+
+class House:
+    def __init__(self, tiles, deep, up):
+        self.fw, self.m = tiles * 16, 14
+        self.w, self.h = self.fw + 2 * self.m, deep * 16 + up + 90  # the empty rows above are cut off in done()
+        self.p, self.cx, self.b = Canvas(self.w, self.h), self.m + self.fw // 2, self.h
+        self.l, self.r = self.m, self.m + self.fw
+        self.roof_, self.panes = np.zeros((self.h, self.w), bool), []
+
+    # ---- walls
+    def wall(self, x, y, w, h, kind="stone", foot=True, eaves=True):
+        p, (c, d, l) = self.p, WALLS[kind]
+        p.rect(x, y, w, h, c)
+        if kind in ("stone", "white", "sand", "rune", "red"):
+            for j in range(0, h, 5):
+                off = (j // 5 % 2) * 4
+                for i in range(-off, w, 9):
+                    a, b = max(0, i), min(w, i + 8)
+                    if b <= a: continue
+                    t = ((i * 7 + j * 13) % 5 - 2) * .035
+                    p.rect(x + a, y + j, b - a, min(4, h - j), shift(c, t) if t >= 0 else shift(c, t)).rect(x + a, y + j, b - a, 1, shift(l, t if t > 0 else 0), .75)
+                p.rect(x, y + j + 4, w, 1, d, .8)
+                for i in range(-off, w, 9):
+                    if 0 <= i + 8 < w: p.rect(x + i + 8, y + j, 1, min(4, h - j), d, .8)
+        elif kind == "brick":
+            for j in range(0, h, 3):
+                for i in range(-(j // 3 % 2) * 3, w, 6):
+                    a, b = max(0, i), min(w, i + 5)
+                    if b > a: p.rect(x + a, y + j, b - a, min(2, h - j), shift(c, ((i * 5 + j * 11) % 7 - 3) * .04))
+                p.rect(x, y + j + 2, w, 1, d, .7)
+        elif kind == "log":
+            for j in range(0, h, 5): p.rect(x, y + j, w, 5, c).rect(x, y + j, w, 1, l).rect(x, y + j + 1, w, 1, shift(c, .08)).rect(x, y + j + 4, w, 1, d).rect(x, y + j + 3, w, 1, shift(c, -.1))
+            for j in range(2, h, 5):
+                for q in (x - 2, x + w - 1): p.rect(q, y + j - 2, 3, 4, shift(l, -.05)).rect(q, y + j - 2, 3, 1, l).px(q + 1, y + j, d)
+        elif kind == "plaster":
+            for i in range(0, w, 1):
+                if (i * 13) % 7 == 0: p.rect(x + i, y + (i * 5) % max(1, h), 2, 1, d, .35)
+        elif kind == "dark":
+            for i in range(0, w, 4): p.rect(x + i, y, 1, h, d).rect(x + i + 1, y, 1, h, l, .35)
+        # light from the left, shade on the right, and under the eaves
+        p.rect(x, y, 2, h, "#ffffff", .14).rect(x + w - 4, y, 4, h, "#1a1020", .12).rect(x + w - 2, y, 2, h, "#1a1020", .14)
+        if eaves:
+            for j, k in enumerate((.42, .3, .2, .1)): p.rect(x, y + j, w, 1, "#1a1020", k)
+        if foot and h > 10: p.rect(x - 1, y + h - 4, w + 2, 4, "#827b74").rect(x - 1, y + h - 4, w + 2, 1, "#a69f96").rect(x - 1, y + h - 1, w + 2, 1, "#5b554f")
+        p.rect(x - 1, y, 1, h, INK).rect(x + w, y, 1, h, INK)
+        return self
+
+    def beams(self, x, y, w, h, step=12, color="#6e4a34"):
+        """The timber of a half-timbered wall."""
+        p = self.p
+        for i in range(0, w - 2, step): p.rect(x + i, y, 2, h, color).rect(x + i, y, 1, h, shift(color, .2))
+        p.rect(x + w - 2, y, 2, h, color).rect(x, y, w, 2, color).rect(x, y, w, 1, shift(color, .2)).rect(x, y + h - 2, w, 2, color)
+        for i in range(0, w - step, step * 2):
+            for k in range(min(step, h)): p.rect(x + i + 1 + k, y + h - 2 - int(k * (h - 3) / step), 1, 2, color)
+        return self
+
+    # ---- roofs
+    def hip(self, x, y, w, h, kind="slate", inset=None, over=4):
+        """A roof seen from the front: narrower at the ridge, rows of tiles, a dark edge at the eaves."""
+        p, (c, d, l) = self.p, ROOFS[kind]
+        inset = h * 0.45 if inset is None else inset
+        for j in range(h):
+            t = j / max(1, h - 1)
+            a, b = int(round(x - over + inset * (1 - t))), int(round(x + w + over - inset * (1 - t)))
+            row = j // 4
+            for i in range(a, b):
+                u = (i - a) / max(1, b - a)
+                tone = shift(c, .17 - .34 * u + (.06 if (i + row * 3) % 6 < 3 else -.03))
+                if j % 4 == 3: tone = shift(d, -.05 - .1 * u)
+                elif j % 4 == 0 and j: tone = shift(l, .05 - .2 * u)
+                elif (i + row * 3) % 6 == 0: tone = shift(d, .02 - .1 * u)
+                p.px(i, y + j, tone)
+            p.px(a - 1, y + j, INK).px(b, y + j, INK)
+            self.roof_[max(0, y + j), max(0, a):b] = True
+        a, b = int(round(x - over + inset)), int(round(x + w + over - inset))
+        p.rect(a - 1, y - 2, b - a + 2, 3, shift(d, -.1)).rect(a - 1, y - 2, b - a + 2, 1, shift(l, .25)).rect(a - 2, y - 3, b - a + 4, 1, INK)
+        p.rect(x - over - 1, y + h, w + 2 * over + 2, 2, shift(d, -.3)).rect(x - over - 1, y + h + 2, w + 2 * over + 2, 1, INK).rect(x - over - 1, y + h, w + 2 * over + 2, 1, shift(d, .12))
+        return self
+
+    def gable(self, cx, y, w, h, wall="white", kind="slate", thick=4):
+        """The end of a house: a triangle of wall between two slopes."""
+        p, (c, d, l), (wc, wd, wl) = self.p, ROOFS[kind], WALLS[wall]
+        for j in range(h):
+            half = (j + 1) / h * w / 2
+            a, b = int(round(cx - half)), int(round(cx + half))
+            p.rect(a, y + j, b - a, 1, shift(wc, .02))
+            if j % 5 == 4: p.rect(a, y + j, b - a, 1, wd, .7)
+            for k in range(thick):
+                p.px(a + k, y + j, shift(l if k == 0 else c, .1 - .04 * k)).px(b - 1 - k, y + j, shift(d if k == 0 else c, -.05 - .05 * (thick - k)))
+                self.roof_[max(0, y + j), a + k] = self.roof_[max(0, y + j), b - 1 - k] = True
+            if b - a > 2 * thick + 2: p.px(a + thick, y + j, INK, .5).px(b - 1 - thick, y + j, INK, .5)
+            p.px(a - 1, y + j, INK).px(b, y + j, INK)
+        p.rect(cx - 1, y - 2, 2, 3, shift(l, .2)).px(cx - 2, y - 1, INK).px(cx + 1, y - 1, INK)
+        return self
+
+    def spire(self, cx, y, w, h, kind="slate", tip="#ecc868"):
+        p, (c, d, l) = self.p, ROOFS[kind]
+        for j in range(h):
+            half = max(.6, ((j + 1) / h) ** 1.08 * w / 2)
+            a, b = int(round(cx - half)), int(round(cx + half))
+            for i in range(a, b):
+                u = (i - a + .5) / max(1, b - a)
+                p.px(i, y + j, shift(d if j % 4 == 3 else c, .3 - .62 * u))
+            p.px(a - 1, y + j, INK).px(b, y + j, INK)
+            self.roof_[max(0, y + j), max(0, a):b] = True
+        p.rect(int(cx - w / 2) - 1, y + h, w + 2, 2, shift(d, -.25)).rect(int(cx - w / 2) - 1, y + h + 2, w + 2, 1, INK)
+        if tip: p.rect(cx - 1, y - 5, 2, 6, tip).px(cx - 1, y - 5, shift(tip, .5)).rect(cx - 2, y - 3, 4, 1, tip)
+        return self
+
+    def dome(self, cx, y, r, c, ribs=5):
+        p = self.p
+        for j in range(r):
+            half = int(round(math.sqrt(r * r - (r - j - .5) ** 2) * 1.06))
+            for i in range(-half, half):
+                u = (i + half + .5) / (2 * half); n = (i / max(1, half) * ribs) % 1
+                p.px(cx + i, y + j, shift(c, .38 - .8 * u ** 1.15 + (.1 if n < .16 else 0) + (.12 if j < r * .35 and .2 < u < .42 else 0)))
+            p.px(cx - half - 1, y + j, INK).px(cx + half, y + j, INK)
+            self.roof_[max(0, y + j), cx - half:cx + half] = True
+        return self
+
+    def tower(self, cx, y, w, bottom, wall="stone"):
+        """A round tower."""
+        p, (c, d, l) = self.p, WALLS[wall]
+        for i in range(w):
+            u = (i + .5) / w
+            p.rect(cx - w // 2 + i, y, 1, bottom - y, shift(c, .26 - .72 * u ** 1.3 if u > .16 else .1 + .6 * u))
+        for j in range(y, bottom, 5):
+            p.rect(cx - w // 2, j, w, 1, INK, .14)
+            for i in range((j // 5 % 2) * 4 + 1, w, 7): p.rect(cx - w // 2 + i, j + 1, 1, min(4, bottom - j - 1), INK, .12)
+        p.rect(cx - w // 2 - 1, y, 1, bottom - y, INK).rect(cx - w // 2 + w, y, 1, bottom - y, INK)
+        for j, k in enumerate((.4, .26, .14)): p.rect(cx - w // 2, y + j, w, 1, "#1a1020", k)
+        return self
+
+    def merlons(self, x, y, w, wall="stone", size=5):
+        p, (c, d, l) = self.p, WALLS[wall]
+        p.rect(x - 2, y, w + 4, 5, c).rect(x - 2, y, w + 4, 1, l).rect(x - 2, y + 4, w + 4, 1, d).rect(x - 2, y + 5, w + 4, 1, INK, .6)
+        n = max(2, round((w + 4) / (size * 1.8)))
+        for k in range(n):
+            q = int(round(x - 2 + k * (w + 4 - size) / (n - 1)))
+            p.rect(q, y - 5, size, 5, c).rect(q, y - 5, size, 1, shift(l, .15)).rect(q + size - 1, y - 5, 1, 5, d).rect(q - 1, y - 5, 1, 5, INK).rect(q + size, y - 5, 1, 5, INK).rect(q - 1, y - 6, size + 2, 1, INK)
+        return self
+
+    # ---- openings
+    def window(self, cx, y, w=6, h=8, glass="#7fa0b4", frame="#5a4032", arch=True, lit="#ffd98a", bars=True):
+        p, x = self.p, cx - w // 2
+        p.rect(x - 1, y - 1, w + 2, h + 2, frame).rect(x, y, w, h, shift(glass, -.12)).rect(x, y, w, h // 2, glass).rect(x, y, max(1, w // 2 - 1), max(1, h // 2 - 1), shift(glass, .35), .8)
+        if arch: p.rect(x - 1, y - 2, w + 2, 1, frame).rect(x, y - 2, w, 1, shift(frame, .25)); p.px(x, y, frame).px(x + w - 1, y, frame)
+        if bars: p.rect(cx - (w + 1) % 2, y, 1, h, frame, .9).rect(x, y + h // 2, w, 1, frame, .9)
+        p.rect(x - 1, y + h + 1, w + 2, 1, "#d8d0c2", .8)
+        self.panes.append((x, y, w, h, lit))
+        return self
+
+    def rose(self, cx, cy, r, colors):
+        p = self.p
+        for y in range(-r - 1, r + 2):
+            for x in range(-r - 1, r + 2):
+                q = math.hypot(x, y)
+                if q > r + 1.2: continue
+                if q > r - .1: p.px(cx + x, cy + y, "#6d655c"); continue
+                k = int((math.atan2(y, x) + math.pi) / (2 * math.pi) * 8) % 8
+                p.px(cx + x, cy + y, "#fff6d8" if q < 1.3 else shift(colors[k % len(colors)], .25 if q < r * .6 else 0))
+        self.panes.append((cx - r + 1, cy - r + 1, 2 * r - 1, 2 * r - 1, "#ffe9b8"))
+        return self
+
+    def door(self, w=12, h=18, color="#7a4c38", arch=True, frame=None, steps=True, cx=None):
+        """A door set back into a frame of cut stone or of timber: one leaf with a handle, two for the great ones."""
+        p, cx = self.p, self.cx if cx is None else cx
+        two = w >= 14; w = w if two else max(8, w - 2); h = h if two else h - 1
+        x, y = cx - w // 2, self.b - h - (2 if steps else 0)
+        stone = frame or "#c9c0b0"; edge, light = shift(stone, -.45), shift(stone, .3)
+        # the frame, with a shadow line around it, so that it stands out from any wall
+        def layer(d, c):
+            if not arch: p.rect(x - d, y - d, w + 2 * d, h + d, c); return
+            p.rect(x - d, y, w + 2 * d, h, c)
+            r = w / 2 + d
+            for j in range(int(r * .62)):
+                half = int(round(math.sqrt(max(0, 1 - ((j + .5) / (r * .62)) ** 2)) * r)); p.rect(cx - half, y - 1 - j, 2 * half, 1, c)
+        layer(3, edge); layer(2, stone)
+        for j in range(y + 1, y + h, 4): p.rect(x - 2, j, 2, 1, shift(stone, -.18)).rect(x + w, j, 2, 1, shift(stone, -.18))
+        p.rect(x - 2, y, 1, h, light)
+        top = y - (int((w / 2 + 2) * .62) if arch else 2); p.rect(cx - 1, top, 2, 2, light)
+        layer(0, shift(color, -.6))                                         # the dark behind the edge of the leaf
+        rise = int(w / 2 * .62) if arch else 0
+        for k in range(1, w):                                               # planks, only just told apart
+            i = x + k
+            if i >= x + w: break
+            t = (k // 3 * 7) % 3 * .05 - .04
+            off = 0 if not arch else int(round(rise * (1 - math.sqrt(max(0, 1 - ((k + .5 - w / 2) / (w / 2)) ** 2)))))
+            p.rect(i, y - rise + off + 1, 1, h + rise - off - 1, shift(color, t if t >= 0 else t))
+        for k in range(3, w - 1, 3): p.rect(x + k, y, 1, h, shift(color, -.2))
+        p.rect(x + 1, y - rise + 1, w - 1, 2, "#1a1020", .22)               # the frame throws a shadow on it
+        iron = "#3c3a44"
+        if two:
+            p.rect(cx, y - rise + 1, 1, h + rise - 1, shift(color, -.55))
+            for j in (3, h - 5): p.rect(x + 1, y + j, w // 2 - 3, 1, iron).rect(cx + 3, y + j, w // 2 - 3, 1, iron)
+            p.rect(cx - 2, y + h // 2, 1, 2, "#e8c468").rect(cx + 2, y + h // 2, 1, 2, "#e8c468")
+        else:
+            for j in (2, h - 5): p.rect(x + 1, y + j, w // 2, 1, iron)
+            p.rect(x + w - 2, y + h // 2, 1, 2, "#e8c468")
+        if steps: p.rect(x - 4, self.b - 2, w + 8, 1, "#ded6c8").rect(x - 4, self.b - 1, w + 8, 1, "#8f877b")
+        return self
+
+    # ---- things
+    def banner(self, x, y, color, w=8, h=15, sign=None):
+        p = self.p
+        p.rect(x - 1, y - 1, w + 2, 2, "#6e4a34").rect(x, y + 1, w, h, color).rect(x, y + 1, 1, h, shift(color, .25)).rect(x + w - 1, y + 1, 1, h, shift(color, -.3)).rect(x, y + 1, w, 1, shift(color, -.35))
+        for i in range(w): p.a[y + h - abs(i - w // 2) % 3: y + h + 1, x + i] = p.a[y + h - abs(i - w // 2) % 3: y + h + 1, x + i]
+        if sign: p.art(x + 1, y + 4, sign, {"o": "#f4e2b0"})
+        return self
+
+    def torch(self, x, y):
+        self.p.rect(x, y, 2, 6, "#6e4a34").rect(x - 1, y - 1, 4, 2, "#8a8f9c").rect(x, y - 4, 2, 3, "#ffb03c").px(x, y - 5, "#ffe08a")
+        self.panes.append((x - 1, y - 5, 4, 5, "#ffcf6a"))
+        return self
+
+    def board(self, cx, y, art, colors, back="#7c5438", w=16, h=11):
+        self.p.rect(cx - w // 2 - 1, y - 1, w + 2, h + 2, INK).rect(cx - w // 2, y, w, h, back).rect(cx - w // 2, y, w, 1, shift(back, .3)).rect(cx - w // 2, y + h - 1, w, 1, shift(back, -.3))
+        rows = art.strip("\n").split("\n"); self.p.art(cx - max(map(len, rows)) // 2, y + (h - len(rows)) // 2, art, colors)
+        return self
+
+    def chimney(self, x, y, h=12, c="#94604c"):
+        self.p.rect(x, y, 7, h, c).rect(x, y, 2, h, shift(c, .2)).rect(x + 5, y, 2, h, shift(c, -.25)).rect(x - 1, y - 2, 9, 3, shift(c, -.2)).rect(x - 1, y - 2, 9, 1, shift(c, .25)).rect(x + 1, y - 2, 5, 1, INK).rect(x - 1, y, 1, h, INK).rect(x + 7, y, 1, h, INK)
+        return self
+
+    def crate(self, x, w=8, h=8, c="#a07848"):
+        y = self.b - h
+        self.p.rect(x - 1, y - 1, w + 2, h + 1, INK).rect(x, y, w, h, c).rect(x, y, w, 1, shift(c, .3)).rect(x, y + h - 1, w, 1, shift(c, -.3)).rect(x, y + h // 2, w, 1, shift(c, -.25))
+        return self
+
+    def done(self, id):
+        top = max(0, int(np.where(self.p.a[..., 3].any(axis=1))[0][0]) - 1)
+        self.p.a, self.roof_, self.h, self.panes = self.p.a[top:], self.roof_[top:], self.h - top, [(x, y - top, w, h, c) for x, y, w, h, c in self.panes]
+        add_rgb(id, self.p.a)
+        snow = np.zeros((self.h, self.w, 4))
+        r = np.random.default_rng(7)
+        for x in range(self.w):
+            col = np.where(self.roof_[:, x])[0]
+            if len(col) == 0: continue
+            runs = np.split(col, np.where(np.diff(col) > 1)[0] + 1)
+            for run in runs:
+                keep = len(run) - (int(r.integers(2, 6)) if len(run) > 8 else 1)
+                for k, y in enumerate(run[:max(1, keep)]):
+                    if self.p.a[y, x, 3] == 0: continue
+                    snow[y, x] = (*rgb("#ffffff" if k < 2 else "#eef4fb" if (x + y) % 5 else "#dbe6f2"), 235 if k < 3 else 205)
+        add_rgb(f"{id}_snow", snow)
+        lit = Canvas(self.w, self.h)
+        for x, y, w, h, c in self.panes: lit.rect(x, y, w, h, c).rect(x, y, w, max(1, h // 2), shift(c, .3)).rect(x + w // 2, y, 1, h, "#7a5030", .5)
+        add_rgb(f"{id}_lit", lit.a)
+
+EYE = ["#4c86b8", "#e0b84c", "#b85c5c", "#6fa86a"]
+SWORDS = "o.....o\n.o...o.\n..o.o..\n...o...\n..o.o..\n.b...b.\n"
+
+
+def house_temple(s, W, H):
+    up = (26, 34, 46, 62, 78)[s]; q = House(W, H, up); cx, b, l, r = q.cx, q.b, q.l, q.r
+    wall, roof = "white", "slate"; fh = 30 + 2 * s; nave = 42 + (W - 5) * 8 + 2 * s; top = b - min(H, 6) * 16 + 8
+    # the long nave behind, and lower aisles beside it
+    q.wall(l + 2, b - fh + 6, q.fw - 4, fh - 6, wall); q.hip(l + 2, top + 12, q.fw - 4, b - fh + 6 - top - 12, roof, inset=6)
+    for i, x in enumerate(range(l + 10, cx - nave // 2 - 4, 12)):
+        for xx in (x, 2 * cx - x): q.window(xx, b - fh + 14, 5, 9, EYE[i % 4])
+    q.wall(cx - nave // 2, b - fh, nave, fh, wall, eaves=False)
+    gh = 24 + 3 * s; q.gable(cx, b - fh - gh, nave + 6, gh, wall, roof, 5)
+    q.rose(cx, b - fh - 5, 6 + s // 2, EYE)
+    for side in (-1, 1): q.window(cx + side * (nave // 2 - 7), b - fh + 6, 5, 11 + s, EYE[(side + 1) // 2]); q.p.rect(cx + side * (nave // 2 - 1) - 1, b - fh, 3, fh, "#f4eee0").rect(cx + side * (nave // 2 - 1) + 1, b - fh, 1, fh, "#a89e8a")
+    q.door(12, 17 + s // 2, "#7a4c38")
+    if s == 0: q.tower(cx, b - fh - gh - 12, 8, b - fh - gh + 5, wall).spire(cx, b - fh - gh - 24, 12, 12, roof); q.p.rect(cx - 1, b - fh - gh - 9, 3, 4, INK).rect(cx - 1, b - fh - gh - 8, 3, 3, "#d8a848")
+    if s >= 1:
+        n = 1 if s == 1 else 2
+        for side in ((1,) if n == 1 else (-1, 1)):
+            x = cx + side * (nave // 2 + 7); h = 58 + 11 * s; w = 14 + (s >= 3)
+            q.wall(x - w // 2, b - h, w, h, wall, eaves=False).spire(x, b - h - 14 - 4 * s, w + 6, 14 + 4 * s, roof, "#ffe08a" if s >= 3 else "#ecc868")
+            q.p.rect(x - 3, b - h + 5, 7, 9, INK).rect(x - 2, b - h + 4, 5, 2, INK).rect(x - 2, b - h + 7, 5, 5, "#d8a848").rect(x - 2, b - h + 7, 2, 4, "#ffe08a")
+            for k in range(s): q.window(x, b - h + 21 + k * 13, 4, 8, EYE[(k + 1) % 4])
+            q.p.rect(x - w // 2 - 1, b - h + 16, w + 2, 2, "#f4eee0").rect(x - w // 2 - 1, b - h + 18, w + 2, 1, "#a89e8a")
+    if s >= 3:
+        q.tower(cx, b - fh - gh - 16, 14, b - fh - gh + 6, wall).spire(cx, b - fh - gh - 40 - 4 * (s - 3), 19, 24 + 4 * (s - 3), roof, "#ffe08a")
+        for side in (-1, 1): q.window(cx + side * 3, b - fh - gh - 11, 3, 8, "#8ab4e0")
+    if s == 4:
+        for k in range(16): a = k / 16 * 2 * math.pi; q.p.rect(int(cx + 13 * math.cos(a)), int(b - fh - 5 + 12 * math.sin(a)), 2, 1, "#ffe9a0")
+    return q
+
+
+def house_wizard_tower(s, W, H):
+    s -= 1; up = (30, 48, 62, 80, 92)[s]; q = House(W, H, up); cx, b = q.cx, q.b; roof = ("blue", "blue", "blue", "violet", "violet")[s]
+    # a walled garden of herbs, with the tower in the middle of it
+    q.wall(q.l + 2, b - 13, q.fw - 4, 13, "stone", eaves=False)
+    q.p.rect(q.l, b - 15, q.fw, 3, "#b8b1a6").rect(q.l, b - 15, q.fw, 1, "#d4cec2").rect(q.l, b - 12, q.fw, 1, INK, .5)
+    r_ = np.random.default_rng(3)
+    for k in range(26):
+        x = int(r_.integers(q.l + 3, q.r - 5)); q.p.rect(x, b - 19 - int(r_.integers(0, 5)), 3, 5, ["#5c7c44", "#6f9450", "#86a85e"][k % 3])
+        if k % 4 == 0: q.p.px(x + 1, b - 20, ["#e08ab8", "#8ab4f0", "#f0d060"][k % 3])
+    tw = 30 + 2 * s; t = b - 52 - (6, 22, 34, 48, 58)[s]
+    if s >= 2: x = cx + tw // 2 + 5; q.tower(x, b - 58 - 8 * s, 15, b - 6).spire(x, b - 82 - 9 * s, 21, 24, roof); [q.window(x, b - 50 - 8 * s + k * 16, 4, 7, "#8fc0ff") for k in range(s)]
+    if s >= 3: x = cx - tw // 2 - 5; q.tower(x, b - 46 - 7 * s, 15, b - 6).spire(x, b - 68 - 8 * s, 21, 22, roof); [q.window(x, b - 38 - 7 * s + k * 16, 4, 7, "#8fc0ff") for k in range(s - 1)]
+    q.tower(cx, t, tw, b - 2, "rune" if s >= 3 else "stone")
+    # a balcony under the roof
+    q.p.rect(cx - tw // 2 - 4, t + 9, tw + 8, 4, "#8a6448").rect(cx - tw // 2 - 4, t + 9, tw + 8, 1, "#b48a64").rect(cx - tw // 2 - 4, t + 13, tw + 8, 1, INK)
+    for i in range(cx - tw // 2 - 4, cx + tw // 2 + 4, 4): q.p.rect(i, t + 4, 1, 5, "#8a6448")
+    q.p.rect(cx - tw // 2 - 4, t + 3, tw + 8, 1, "#b48a64")
+    q.spire(cx, t - 34 - 2 * s, tw + 12, 34 + 2 * s, roof, "#ffe27a")
+    for k in range(5 + 3 * s): x = int(r_.integers(-8, 8)); y = int(r_.integers(10, 30 + s)); q.p.px(cx + int(x * y / 34), t - 34 - 2 * s + y, "#ffe9a8")
+    for k in range(1 + (b - t - 60) // 15): q.window(cx + (-7 if k % 2 else 7), t + 19 + k * 15, 5, 9, "#8fc0ff", lit="#ffe08a" if k % 3 else "#a8d8ff")
+    q.door(11, 17, "#4c4a8a", steps=True)
+    q.p.rect(cx - 2, b - 32, 4, 4, "#ffe27a").px(cx - 2, b - 32, "#fff8d0")
+    if s == 4:
+        for k in range(11): a = k / 11 * 2 * math.pi; q.p.rect(int(cx + (tw // 2 + 10) * math.cos(a)), int(t - 6 + 9 * math.sin(a)), 2, 2, ["#c9b8ff", "#8fd0ff", "#ffe9a8"][k % 3])
+    return q
+
+
+def house_warriors_hall(s, W, H):
+    s -= 1; q = House(W, H, (6, 14, 24, 44, 54)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r; red = "#b03c34"
+    if s == 0:
+        q.wall(l + 4, b - 26, q.fw - 8, 26, "log").hip(l + 4, b - 58, q.fw - 8, 32, "thatch")
+        q.p.rect(cx - 13, b - 24, 26, 24, INK).rect(cx - 12, b - 23, 24, 23, "#3a2c28")
+        for x in (cx - 13, cx + 11): q.p.rect(x, b - 26, 3, 26, "#7a5338").rect(x, b - 26, 1, 26, "#a67a56")
+        q.p.rect(cx - 2, b - 15, 4, 11, "#d8b86c").rect(cx - 6, b - 13, 12, 2, "#a67a56").rect(cx - 2, b - 19, 4, 4, "#e8cc88")  # the straw man
+        q.banner(l + 8, b - 24, red, 8, 14).banner(r - 16, b - 24, red, 8, 14)
+        for k in range(3): q.p.rect(r - 30 + k * 4, b - 18, 1, 16, "#c8ccd6").rect(r - 31 + k * 4, b - 4, 3, 2, "#7a5338")
+        return q
+    h = 42 + 5 * s; q.wall(l + 6, b - h, q.fw - 12, h, "stone", eaves=False).merlons(l + 6, b - h - 2, q.fw - 12)
+    q.p.rect(l + 6, b - h + 22, q.fw - 12, 2, "#b8b1a6").rect(l + 6, b - h + 24, q.fw - 12, 1, INK, .4)
+    for side in (-1, 1):
+        x = cx + side * (q.fw // 2 - 8); th = h + 8 + 6 * s
+        q.tower(x, b - th, 19, b).merlons(x - 9, b - th - 1, 19)
+        for k in range(1 + s // 2): q.p.rect(x - 1, b - th + 14 + 17 * k, 3, 9, INK).rect(x - 2, b - th + 17 + 17 * k, 5, 2, INK)
+        if s >= 3: q.spire(x, b - th - 24, 23, 19, "red", None); q.p.rect(x, b - th - 34, 1, 11, INK).rect(x + 1, b - th - 34, 7, 5, red).rect(x + 1, b - th - 34, 7, 1, shift(red, .3))
+    if s >= 2: k = 34 + 2 * s; q.wall(cx - k // 2, b - h - 16 - 5 * (s - 2), k, 18 + 5 * (s - 2), "stone", foot=False, eaves=False).merlons(cx - k // 2, b - h - 18 - 5 * (s - 2), k); [q.window(cx + o, b - h - 10, 4, 8, "#c89a5a") for o in (-9, 0, 9)]
+    if s == 4: q.p.rect(cx - 6, b - h - 34, 12, 6, "#e8c050").rect(cx - 6, b - h - 34, 12, 1, "#fff0b0").rect(cx - 6, b - h - 28, 12, 1, INK); [q.p.rect(cx + o, b - h - 38, 2, 4, "#e8c050").px(cx + o, b - h - 39, "#e0503c") for o in (-6, -1, 4)]
+    q.door(16, 21, "#6a4632")
+    for side in (-1, 1): q.banner(cx + side * 21 - 4, b - h + 6, red if s < 4 else "#c8963c", 9, 18, "..o\n.ooo\n..o\n..o\n"); q.torch(cx + side * 13 - 1, b - 20)
+    q.board(cx, b - h + 6, SWORDS, {"o": "#dfe4ee", "b": "#c89a48"}, "#5a4032", 15, 11)
+    return q
+
+
+def house_hunters_lodge(s, W, H):
+    s -= 1; q = House(W, H, (4, 18, 34, 48)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r
+    if s >= 2:
+        x, t = r - 14, b - 74 - 12 * (s - 1)
+        for xx in (x - 9, x + 7): q.p.rect(xx, t + 12, 3, b - t - 14, "#7a5338").rect(xx, t + 12, 1, b - t - 14, "#a67a56").rect(xx + 3, t + 12, 1, b - t - 14, INK)
+        for j in range(t + 24, b - 20, 12): [q.p.rect(x - 7 + k, j + k // 2, 1, 2, "#8a6242") for k in range(15)]
+        q.wall(x - 12, t, 25, 12, "log", foot=False).hip(x - 12, t - 17, 25, 16, "green", inset=9); q.window(x, t + 3, 6, 6, "#7fa0b4", arch=False)
+    q.wall(l + 3, b - 27, q.fw - 6, 27, "log")
+    q.hip(l + 3, b - 62 - 2 * s, q.fw - 6, 34 + 2 * s, "green", inset=10)
+    gw = 40 + 4 * s; gh = 28 + 3 * s; q.wall(cx - gw // 2 + 4, b - 29, gw - 8, 29, "log", eaves=False); q.gable(cx, b - 29 - gh, gw + 4, gh, "log", "green", 5)
+    for side in (-1, 1): q.window(cx + side * (gw // 2 + 8), b - 21, 7, 8, "#7fa0b4", arch=False)
+    q.door(12, 17, "#5c4030")
+    # antlers over the door
+    y = b - 27 - gh // 3
+    for side in (-1, 1):
+        for dx, dy, h in ((2, 2, 2), (3, 0, 3), (5, -2, 3), (7, -5, 4), (9, -8, 4), (6, -6, 3), (10, -3, 2), (12, -5, 3), (4, -5, 3)): q.p.rect(cx + side * dx - (side < 0), y + dy, 2, h, "#f0e6cc").px(cx + side * dx - (side < 0), y + dy + h - 1, "#bfae88")
+    q.p.rect(cx - 3, y + 1, 6, 7, "#9a6e4a").rect(cx - 3, y + 1, 6, 1, "#c4966a").px(cx - 2, y + 4, INK).px(cx + 1, y + 4, INK)
+    q.p.rect(l + 7, b - 20, 12, 1, "#6e4a34"); [q.p.rect(l + 8 + k * 4, b - 19, 3, 7, c).px(l + 9 + k * 4, b - 12, c) for k, c in enumerate(("#a87c5a", "#8a8a92", "#c89a6c"))]  # hides drying
+    q.p.rect(r - 17, b - 7, 13, 7, "#8a6242"); [q.p.rect(r - 17 + k * 4, b - 7 + j * 4, 3, 3, "#c49a6c").px(r - 16 + k * 4, b - 6 + j * 4, "#7a5338") for k in range(3) for j in range(2)]
+    if s == 3: x, y = l + 16, b - 104; q.p.rect(x - 4, y - 1, 9, 3, "#ffe27a").rect(x - 1, y - 4, 3, 9, "#ffe27a").rect(x - 1, y - 1, 3, 3, "#ffffff"); [q.p.rect(x - 6 - k, y - 3 - k // 2, 1, 2, "#ffe27a", .9 - k * .06) for k in range(14)]
+    return q
+
+
+def house_quiet_house(s, W, H):
+    s -= 1; q = House(W, H, (6, 18, 34, 48)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r; vio = "#c8a0e8"
+    q.wall(l + 6, b - 26, q.fw - 12, 26, "dark")
+    if s == 0: q.hip(l + 6, b - 58, q.fw - 12, 32, "dark", inset=16)
+    else:
+        q.hip(l + 4, b - 40, q.fw - 8, 14, "dark", inset=4)
+        q.wall(l + 14, b - 62, q.fw - 34, 23, "plaster" if s > 1 else "dark", foot=False); 
+        if s > 1: q.beams(l + 14, b - 62, q.fw - 34, 23, 11, "#4a3a44")
+        q.window(l + 24, b - 55, 6, 8, "#5a5470", lit=vio); q.window(cx + 8, b - 55, 6, 8, "#5a5470", lit=vio)
+        y = b - 62
+        if s >= 2: q.hip(l + 12, y - 12, q.fw - 30, 12, "dark", inset=4); q.wall(cx - 8, y - 32, 34, 21, "dark", foot=False); q.window(cx + 9, y - 25, 7, 8, "#5a5470", lit=vio); y -= 32
+        if s >= 3: q.hip(cx - 10, y - 10, 38, 10, "dark", inset=4); q.wall(cx - 14, y - 26, 26, 17, "dark", foot=False); q.window(cx - 2, y - 21, 5, 7, "#5a5470", lit=vio); y -= 26
+        m = (cx - 1, cx + 9, cx - 1)[s - 1]; w = (q.fw - 34, 34, 26)[s - 1]; q.hip(m - w // 2 - 1, y - 22, w + 2, 22, "dark", inset=12)
+        q.chimney(m + w // 2 - 10, y - 26, 12, "#4a4252")
+        q.p.rect(m - 8, y - 29, 4, 6, "#1c181f").rect(m - 9, y - 32, 6, 4, "#1c181f").px(m - 9, y - 33, "#1c181f").px(m - 4, y - 33, "#1c181f").px(m - 8, y - 31, "#ffe27a").px(m - 6, y - 31, "#ffe27a").rect(m - 4, y - 26, 5, 1, "#1c181f")
+    q.door(10, 16, "#4a3c56", arch=False, frame="#7a7088")
+    q.p.rect(cx - 14, b - 17, 3, 5, "#4a3a44").rect(cx - 14, b - 16, 3, 3, vio)
+    for side in (-1, 1): q.window(cx + side * 22, b - 20, 8, 8, "#4c4660", arch=False, lit=vio); q.p.rect(cx + side * 22 - 4, b - 20, 8, 4, "#6a5a80")
+    q.crate(l + 8).crate(r - 18, 10, 9, "#7a6a52")
+    return q
+
+
+def house_music_hall(s, W, H):
+    s -= 1; q = House(W, H, (4, 16, 26, 38, 46)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r; gold = "#e0b04c"
+    if s == 0:
+        q.wall(l + 4, b - 28, q.fw - 8, 28, "log").hip(l + 4, b - 62, q.fw - 8, 34, "red", inset=14)
+        q.p.rect(cx - 15, b - 25, 30, 25, "#4a3430").rect(cx - 14, b - 24, 28, 24, "#5e2f34"); [q.p.rect(cx - 14 + i, b - 24, 2, 24, "#8e3c44" if i % 4 else "#a84c54") for i in list(range(0, 9)) + list(range(19, 27))]
+        q.p.rect(cx - 5, b - 22, 10, 22, INK).rect(cx - 4, b - 20, 8, 20, "#ffcf7a", .5)
+        for side in (-1, 1): q.window(cx + side * 27, b - 20, 8, 8, "#7fa0b4", arch=False)
+    else:
+        q.wall(l + 4, b - 40, q.fw - 8, 40, "sand", eaves=False)
+        q.dome(cx, b - 42 - 26 - 4 * s, 26 + 4 * s, ("#a8504a", "#b85c48", "#c8743c", "#d89a3c")[s - 1], 6)
+        q.p.rect(l + 1, b - 45, q.fw - 2, 6, "#f0e4c8").rect(l + 1, b - 45, q.fw - 2, 1, "#ffffff").rect(l + 1, b - 40, q.fw - 2, 1, "#a8956c").rect(l + 1, b - 39, q.fw - 2, 1, INK, .5)
+        for i in range(l + 3, r - 3, 5): q.p.rect(i, b - 43, 2, 2, "#c8a868")
+        n = min(3 if s < 3 else 4, (q.fw // 2 - 14) // 9 + 1)
+        for k in range(n):
+            for side in (-1, 1):
+                x = cx + side * (12 + k * 9); q.p.rect(x - 2, b - 38, 5, 36, "#f2e8d0").rect(x - 2, b - 38, 1, 36, "#ffffff").rect(x + 2, b - 38, 1, 36, "#b8a67c").rect(x - 3, b - 39, 7, 2, "#fff8e4").rect(x - 3, b - 3, 7, 3, "#d8c8a0")
+                if k < n - 1: q.window(x + side * 4 + (side > 0), b - 28, 4, 13, "#b85c5c" if k % 2 else "#d8a848")
+        q.p.rect(cx - 9, b - 30, 18, 30, INK).rect(cx - 8, b - 29, 16, 29, "#6e2a34"); [q.p.rect(cx - 8 + i, b - 29, 1, 29, "#a83c48" if i % 3 else "#c8545c") for i in range(16) if not 5 <= i <= 10]
+        q.p.rect(cx - 3, b - 26, 6, 26, "#ffd98a").rect(cx - 3, b - 26, 6, 2, "#fff0c0"); q.panes.append((cx - 3, b - 26, 6, 26, "#fff0c0"))
+        q.p.rect(cx - 13, b - 2, 26, 2, "#d8c8a0")
+        if s >= 3: [q.tower(cx + side * (q.fw // 2 - 7), b - 64 - 4 * s, 13, b - 45, "sand").dome(cx + side * (q.fw // 2 - 7), b - 73 - 4 * s, 9, "#d89a3c", 3) for side in (-1, 1)]
+    y = q.b - (62 if s == 0 else 70 + 4 * s)
+    q.p.rect(cx, y - 12, 1, 12, INK).rect(cx - 5, y - 14, 4, 3, gold).rect(cx + 3, y - 16, 4, 3, gold).rect(cx - 2, y - 23, 1, 10, gold).rect(cx + 6, y - 25, 1, 10, gold).rect(cx - 2, y - 26, 9, 3, gold).rect(cx - 2, y - 26, 9, 1, "#fff0b0")
+    return q
+
+
+def house_cloister(s, W, H):
+    s -= 1; q = House(W, H, (8, 26, 40, 50)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r
+    if s == 3:
+        tall = 134; q.p.a[:] = 0; q.roof_[:] = False
+        for j in range(tall - 4):
+            u = j / (tall - 5); half = int((q.fw // 2 + 2) * (u ** .85) + 3 * math.sin(j * .5) * u + 3)
+            for i in range(-half, half):
+                k = (i + half) / (2 * half); snowy = j < 26 + 5 * math.sin(i * .9)
+                q.p.px(cx + i, b - tall + 4 + j, shift("#f2f7fb" if snowy else "#8d979c" if (i // 3 + j // 4) % 5 else "#7d878c", .2 - .55 * k))
+            q.p.px(cx - half - 1, b - tall + 4 + j, INK).px(cx + half, b - tall + 4 + j, INK)
+        for i, (x, y) in enumerate(((-20, 44), (12, 52), (-4, 70), (24, 32), (-30, 24), (2, 40))): q.window(cx + x, b - y - 6, 6, 9, "#8fa8b4", "#5b5550")
+        for k in range(9): q.p.rect(cx - 6 - k * 3, b - 4 - k * 5, 9, 2, "#c8c0b0").rect(cx - 6 - k * 3, b - 2 - k * 5, 9, 1, INK, .5)
+        q.door(13, 18, "#6a4632"); return q
+    q.wall(l + 3, b - 26, q.fw - 6, 26, "sand", eaves=False)
+    # the garden inside, seen over the wall
+    t = b - 58; q.p.rect(l + 4, t, q.fw - 8, 32, "#7d9a5c")
+    r_ = np.random.default_rng(5); [q.p.rect(int(r_.integers(l + 6, r - 8)), int(r_.integers(t + 2, t + 26)), 2, 1, "#94b270") for _ in range(40)]
+    q.p.rect(cx - 3, t, 6, 32, "#d8caa0").rect(l + 4, t + 13, q.fw - 8, 5, "#d8caa0"); q.p.rect(cx - 7, t + 10, 14, 11, "#b8b0a0").rect(cx - 5, t + 12, 10, 7, "#6fa8c8").rect(cx - 4, t + 13, 5, 2, "#c4e4f4")
+    for x, y in ((l + 14, t + 1), (r - 26, t + 1), (l + 14, t + 17), (r - 26, t + 17)): q.p.rect(x + 4, y + 6, 3, 5, "#7a5338").rect(x, y - 2, 11, 9, "#557a40").rect(x + 1, y - 2, 6, 3, "#7ba05a").rect(x - 1, y - 2, 1, 9, INK, .5)
+    for x, w in ((l + 3, 9), (r - 12, 9)): q.p.rect(x, t - 3, w, 35, "#b1563f").rect(x, t - 3, 2, 35, "#c96d52").rect(x + w - 1, t - 3, 1, 35, INK); q.roof_[max(0, t - 3):t + 32, x:x + w] = True; [q.p.rect(x, j, w, 1, "#94432f") for j in range(t, t + 32, 4)]
+    q.hip(l + 3, t - 13, q.fw - 6, 13, "red", inset=3)
+    q.hip(l + 3, b - 34, q.fw - 6, 8, "red", inset=1)
+    for k in range(-4, 5):
+        x = cx + k * 9
+        if abs(k) > 1 and l + 6 < x < r - 6: q.p.rect(x - 3, b - 18, 7, 15, INK).rect(x - 2, b - 20, 5, 2, INK).rect(x - 2, b - 17, 5, 14, "#6e5c48").rect(x - 2, b - 17, 5, 3, "#4a3c34")
+    q.door(12, 17, "#7a5338")
+    if s >= 1:
+        x, h = r - 16, 78 + 14 * s; q.wall(x - 9, b - h, 18, h - 24, "sand", foot=False, eaves=False).spire(x, b - h - 18, 25, 18, "red")
+        q.p.rect(x - 5, b - h + 5, 11, 13, INK).rect(x - 4, b - h + 3, 9, 3, INK).rect(x - 3, b - h + 8, 7, 7, "#c8963c").rect(x - 4, b - h + 14, 9, 2, "#e8bc5c").rect(x - 3, b - h + 8, 2, 6, "#f4d488").rect(x, b - h + 16, 1, 2, "#7a5a28")
+        if s == 2: q.p.rect(x + 1, b - h + 8, 1, 3, INK).px(x, b - h + 11, INK).px(x + 1, b - h + 12, INK).px(x + 2, b - h + 13, INK)
+        for k in range(s + 1): q.window(x, b - h + 25 + 13 * k, 4, 7, "#8fa8b4")
+    return q
+
+
+def house_menagerie(s, W, H):
+    s -= 1; q = House(W, H, (4, 12, 22, 40)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r
+    if s == 0:
+        q.wall(l + 5, b - 25, q.fw - 10, 25, "log").hip(l + 5, b - 56, q.fw - 10, 31, "brown")
+        for k in (-1, 1): x = cx + k * 24; q.p.rect(x - 7, b - 17, 14, 17, INK).rect(x - 5, b - 19, 10, 3, INK).rect(x - 3, b - 9, 2, 2, "#ffe27a").rect(x + 2, b - 9, 2, 2, "#ffe27a").rect(x - 6, b - 2, 12, 2, "#a67a56")
+        q.door(11, 16, "#6a4632"); return q
+    R = 34 + 3 * s; base = b - 24
+    q.p.rect(cx - R + 2, base - 4, 2 * R - 4, 8, "#5f7a4a")
+    r_ = np.random.default_rng(9)
+    for k in range(9): x = cx - R + 12 + k * (2 * R - 24) // 8; h = int(r_.integers(8, 20 + 4 * s)) if abs(x - cx) < R * .7 else 7; q.p.rect(x, base - h, 2, h, "#6e5030").rect(x - 5, base - h - 5, 12, 9, ["#4f7a3c", "#5f8e48", "#6f9f54"][k % 3]).rect(x - 4, base - h - 5, 6, 3, "#8abf6c")
+    for x, y, c in ((-15, 20, "#e0604c"), (11, 28, "#4c8ad8"), (2, 15, "#e8b83c"))[:s + 1]: q.p.rect(cx + x, base - y, 6, 4, c).rect(cx + x + 5, base - y - 3, 4, 4, c).px(cx + x + 9, base - y - 1, "#f4c84c").px(cx + x + 7, base - y - 2, INK).rect(cx + x - 3, base - y + 1, 3, 2, shift(c, -.3))
+    for j in range(R):
+        half = int(round(math.sqrt(R * R - (R - j - .5) ** 2) * (1.02 + (q.fw / 2 - R) / R * .5))); y = base - R + j
+        q.p.rect(cx - half, y, 2 * half, 1, "#c8f0e4", .26)
+        for k in range(-4, 5): q.p.px(int(cx + half * k / 4.25), y, "#4c7466").px(int(cx + half * k / 4.25) + 1, y, "#8ab8a8", .8)
+        if j % 11 == 10: q.p.rect(cx - half, y, 2 * half, 1, "#4c7466").rect(cx - half, y + 1, 2 * half, 1, "#8ab8a8", .6)
+        q.p.px(cx - half - 1, y, INK).px(cx + half, y, INK); q.roof_[max(0, y), cx - half:cx + half] = j < R * .45
+    for k in range(6): q.p.rect(cx - R // 2 - 3 + k * 2, base - R + 14 + k * 3, 2, 5, "#ffffff", .5)
+    q.wall(l + 3, b - 24, q.fw - 6, 24, "stone", eaves=False); q.p.rect(l + 1, b - 26, q.fw - 2, 4, "#c8c0b0").rect(l + 1, b - 26, q.fw - 2, 1, "#e8e0d0").rect(l + 1, b - 22, q.fw - 2, 1, INK, .5)
+    for side in (-1, 1): x = cx + side * 25; q.p.rect(x - 9, b - 18, 18, 14, INK).rect(x - 8, b - 17, 16, 12, "#38482f").rect(x - 3, b - 9, 7, 4, "#a87c4c" if side < 0 else "#8a8a92").rect(x + 2, b - 12, 4, 4, "#a87c4c" if side < 0 else "#8a8a92"); [q.p.rect(x - 7 + i, b - 17, 1, 12, "#b8bcc6") for i in range(0, 16, 3)]
+    q.door(12, 17, "#5f7a4a")
+    if s == 3: y = base - R - 2; q.p.rect(cx - 8, y - 20, 16, 20, INK).rect(cx - 7, y - 21, 14, 2, INK).rect(cx - 6, y - 18, 12, 17, "#8a5cd0").rect(cx - 4, y - 16, 8, 13, "#c8a0ff").rect(cx - 2, y - 13, 4, 8, "#f4e8ff"); q.panes.append((cx - 6, y - 18, 12, 17, "#dcb8ff"))
+    return q
+
+
+def house_apothecary(s, W, H):
+    q = House(W, H, (14, 24, 36, 48)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r; liquid = ("#6fc07a", "#6fc07a", "#e0a03c", "#f4d04c")[s]
+    q.wall(l + 4, b - 32, q.fw - 8, 32, "plaster").beams(l + 4, b - 32, q.fw - 8, 28, 14, "#4f6a4c")
+    if s == 2: q.dome(cx, b - 34 - 38, 38, "#8ccab4", 7)
+    else: q.hip(l + 4, b - 32 - 30, q.fw - 8, 30, "teal", inset=12)
+    # the window with everything that can be bought
+    for side in (-1, 1):
+        x = cx + side * (q.fw // 4 + 3); q.p.rect(x - 11, b - 25, 22, 17, "#3f5434").rect(x - 10, b - 24, 20, 15, "#2f3a3c").rect(x - 10, b - 17, 20, 1, "#8a6a4c").rect(x - 10, b - 10, 20, 1, "#8a6a4c")
+        for k in range(5):
+            for j in range(2): c = ["#e05c50", "#5a9ae0", "#6fc07a", "#e8c84c", "#c88ae0"][(k + 2 * j + (side > 0)) % 5]; q.p.rect(x - 9 + k * 4, b - 21 + 7 * j, 3, 4, c).rect(x - 9 + k * 4, b - 21 + 7 * j, 1, 3, shift(c, .5)).px(x - 8 + k * 4, b - 22 + 7 * j, "#e8e0d0")
+        q.panes.append((x - 10, b - 24, 20, 15, "#ffe0a0")) if s < 0 else None
+        for i in range(-12, 13, 4): q.p.rect(x + i - 1, b - 30, 4, 5, "#5f9a6c" if i % 8 else "#f0ead8").rect(x + i - 1, b - 25, 4, 1, INK, .4)
+    q.door(11, 17, "#4c7a5c")
+    # the great flask on the roof
+    R = 11 + 3 * s; fy = b - 66 - R - (6 if s == 2 else 0)
+    for y in range(-R, R + 1):
+        half = int(math.sqrt(max(0, R * R - y * y)))
+        for i in range(-half, half + 1): u = (i + half) / (2 * half + 1); q.p.px(cx + i, fy + y, shift(liquid if y > -2 else "#b8e4d8", .25 - .5 * u), .95)
+        q.p.px(cx - half - 1, fy + y, INK).px(cx + half + 1, fy + y, INK)
+    q.p.rect(cx - 4, fy - R - 8, 8, 10, "#b8e4d8").rect(cx - 4, fy - R - 8, 2, 10, "#e8fff8").rect(cx - 5, fy - R - 8, 1, 9, INK).rect(cx + 4, fy - R - 8, 1, 9, INK).rect(cx - 5, fy - R - 12, 10, 5, "#b0824c").rect(cx - 5, fy - R - 12, 10, 1, "#d8b07c").rect(cx - 6, fy - R - 13, 12, 1, INK)
+    q.p.rect(cx - R // 2, fy - R // 2 - 1, 3, 5, "#ffffff", .85).rect(cx - R, fy + R, 2 * R, 4, "#7a5338").rect(cx - R, fy + R, 2 * R, 1, "#a67a56"); [q.p.px(cx + x, fy + y, "#ffffff", .8) for x, y in ((3, 4), (-3, 6), (5, 1), (0, 2))]
+    q.panes.append((cx - R // 2, fy, R, R // 2, shift(liquid, .4)))
+    if s >= 1: x = r - 15; q.chimney(x, b - 76 - 6 * s, 22 + 6 * s, "#b87c4c"); [q.p.rect(cx + 5 + k, fy - R - 4 + int(k * k * .02), 1, 3, "#c88a54") for k in range(x - cx - 4)]
+    if s == 3: [q.p.rect(cx + side * (q.fw // 2 - 5) - 1, b - 32, 3, 30, "#e8c050") for side in (-1, 1)]
+    return q
+
+
+def house_smithy(s, W, H):
+    q = House(W, H, (12, 24, 36, 46)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r
+    q.wall(l + 3, b - 30, q.fw - 6, 30, "brick" if s else "stone")
+    for i in range(1 + s): x = (l + 8, r - 17, l + 22, r - 31)[i]; q.chimney(x, b - 72 - (4, 12, 0, 6)[i] - 6 * s, 30 + 8 * s, "#8c5644"); q.p.rect(x + 1, b - 75 - (4, 12, 0, 6)[i] - 6 * s, 5, 1, "#ff9a3c")
+    q.hip(l + 3, b - 62, q.fw - 6, 32, "slate" if s < 2 else "dark", inset=11)
+    # the open front with the fire in it
+    x = l + 11; w = q.fw // 2 - 21
+    q.p.rect(x - 2, b - 25, w + 4, 25, "#4a3a34").rect(x, b - 23, w, 23, "#2a1c1c").rect(x + 2, b - 12, 11, 12, "#6a625c").rect(x + 2, b - 12, 11, 1, "#948a80").rect(x + 4, b - 10, 7, 7, "#e0562c").rect(x + 5, b - 9, 5, 5, "#ffa83c").rect(x + 6, b - 7, 3, 3, "#ffe08a")
+    q.panes.append((x, b - 23, w, 22, "#ff9a4c"))
+    q.p.rect(cx + 14, b - 9, 13, 3, "#9aa0ae").rect(cx + 14, b - 9, 13, 1, "#d8dce6").rect(cx + 11, b - 8, 4, 2, "#9aa0ae").rect(cx + 18, b - 6, 5, 3, "#6d7280").rect(cx + 16, b - 3, 9, 3, "#7a5338")  # the anvil
+    q.window(r - 14, b - 24, 8, 8, "#7fa0b4", arch=False)
+    q.door(11, 17, "#6a4632")
+    y = b - 47; q.p.rect(cx - 3, y - 2, 4, 18, "#9a6a40").rect(cx - 3, y - 2, 1, 18, "#c89a64").rect(cx - 11, y - 8, 20, 9, "#a8aebc").rect(cx - 11, y - 8, 20, 2, "#e0e4ee").rect(cx - 11, y, 20, 1, "#5f6472").rect(cx - 12, y - 8, 1, 9, INK).rect(cx + 9, y - 8, 1, 9, INK).rect(cx - 11, y - 9, 20, 1, INK).rect(cx - 11, y + 1, 20, 1, INK)
+    if s >= 2: q.wall(l + 14, b - 86, q.fw - 44, 20, "brick", foot=False).hip(l + 14, b - 104, q.fw - 44, 18, "dark", inset=8); q.window(cx - 12, b - 80, 6, 8, "#d88a4c"); q.window(cx + 1, b - 80, 6, 8, "#d88a4c")
+    if s == 3: [q.p.rect(cx - 9 + k * 4, y - 6, 2, 4, "#9fe3ff") for k in range(5)]; q.panes.append((cx - 9, y - 6, 18, 4, "#bff0ff"))
+    return q
+
+
+def house_enchanter(s, W, H):
+    q = House(W, H, (14, 26, 38, 54)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r; glow = ("#a8c4ff", "#a8c4ff", "#cbb0ff", "#ffc8f0")[s]
+    q.wall(l + 5, b - 30, q.fw - 10, 30, "rune").hip(l + 5, b - 62, q.fw - 10, 32, "violet", inset=12)
+    h = 46 + 12 * s; w = 24 + 2 * s; q.wall(cx - w // 2, b - h, w, h, "rune", eaves=False)
+    q.spire(cx, b - h - 22 - 2 * s, w + 8, 22 + 2 * s, "violet", glow)
+    q.rose(cx, b - h + 11, 5 + s // 2, [glow, "#6a5ab8", "#8fb0ff"])
+    for side in (-1, 1): q.window(cx + side * (w // 2 + 9), b - 24, 6, 11, "#8fa0e8", "#3f3a5c", lit=glow)
+    q.door(11, 17, "#5a4c8a", frame="#a8acd0")
+    # standing stones with words that glow
+    for i in range(1 + (s > 0) + (s > 2)):
+        for side in (-1, 1):
+            x = cx + side * (q.fw // 2 - 5 - i * 1) ; hh = 24 + 6 * s - 8 * i; x -= side * i * 10
+            if i and abs(x - cx) < w // 2 + 15: continue
+            q.p.rect(x - 4, b - hh, 8, hh, "#686c8c").rect(x - 4, b - hh, 2, hh, "#9094b8").rect(x + 2, b - hh, 2, hh, "#50547a").rect(x - 3, b - hh - 2, 6, 2, "#8084a8").rect(x - 5, b - hh, 1, hh, INK).rect(x + 4, b - hh, 1, hh, INK).rect(x - 3, b - hh - 3, 6, 1, INK)
+            for j in range(b - hh + 4, b - 5, 7): q.p.rect(x - 1, j, 3, 1, glow).rect(x - 1 + j % 3, j + 1, 1, 3, glow); q.panes.append((x - 1, j, 3, 4, glow))
+    if s == 3:
+        for k in range(9): a = k / 9 * 2 * math.pi; q.p.rect(int(cx + 21 * math.cos(a)), int(b - h - 4 + 8 * math.sin(a)), 3, 2, glow)
+    return q
+
+
+def house_inn(s, W, H):
+    q = House(W, H, (10, 22, 36, 48)[s]); cx, b, l, r = q.cx, q.b, q.l, q.r
+    q.wall(l + 4, b - 27, q.fw - 8, 27, "stone")
+    f = 1 + (s >= 1) + (s >= 3)
+    y = b - 27
+    for k in range(f):
+        y -= 21; q.wall(l + 1, y, q.fw - 2, 21, "plaster", foot=False).beams(l + 1, y, q.fw - 2, 21, 14)
+        q.p.rect(l - 1, y + 20, q.fw + 2, 2, "#5a3c2a").rect(l - 1, y + 22, q.fw + 2, 1, INK, .6)
+        for i in range(l + 11, r - 6, 14): q.window(i, y + 6, 6, 8, "#8fb0c0", arch=False)
+    hh = 34 if s < 2 else 32; q.hip(l + 1, y - hh, q.fw - 2, hh, "red", inset=12, over=5)
+    for k in range(-(s >= 1), 1 + (s >= 1)): x = cx + k * 26; q.wall(x - 7, y - 17, 14, 13, "plaster", foot=False, eaves=False).gable(x, y - 28, 20, 12, "plaster", "red", 3); q.window(x, y - 14, 6, 7, "#8fb0c0", arch=False)
+    q.chimney(r - 20, y - hh - 8, 20)
+    for side in (-1, 1): q.window(cx + side * 21, b - 19, 12, 9, "#d8b070", arch=False); q.p.rect(cx + side * 21 - 8, b - 8, 16, 3, "#7a5338").rect(cx + side * 21 - 7, b - 11, 14, 3, "#5f8a4a"); [q.p.px(cx + side * 21 - 6 + i * 3, b - 11, ("#e0605c", "#f0d060")[i % 2]) for i in range(5)]
+    q.door(12, 17, "#8a5a38"); q.torch(cx - 13, b - 18).torch(cx + 11, b - 18)
+    x = r - 13; q.p.rect(x - 8, b - 30, 16, 2, "#5a4032"); q.board(x, b - 26, ".ooo..\n.wwwo.\n.yyy.o\n.yyy.o\n.yyyo.\n.yyy..\n", {"o": "#d8d0c0", "w": "#fff8e8", "y": "#e0a83c"}, "#6a4632", 14, 11)
+    if s >= 2: q.p.rect(l + 1, b - 50, q.fw - 2, 2, "#8a6242"); [q.p.rect(i, b - 48, 1, 5, "#8a6242") for i in range(l + 2, r - 2, 4)]
+    return q
+
+
+def house_guild(s, W, H):
+    q = House(W, H, 22); cx, b, l, r = q.cx, q.b, q.l, q.r
+    q.wall(l + 3, b - 36, q.fw - 6, 36, "stone").hip(l + 3, b - 36 - H * 9, q.fw - 6, H * 9, "blue", inset=16)
+    gw = 52; q.wall(cx - gw // 2, b - 40, gw, 40, "stone", eaves=False).gable(cx, b - 72, gw + 8, 32, "white", "blue", 5)
+    q.board(cx, b - 59, "o.......o\noo.....oo\n.oo...oo.\n..oo.oo..\n...ooo...\n.b.ooo.b.\n..bb.bb..\n.bb...bb.\n", {"o": "#e4e8f0", "b": "#c89a48"}, "#5a3a3a", 17, 14)
+    q.door(18, 23, "#7a5038"); q.torch(cx - 17, b - 25).torch(cx + 15, b - 25)
+    for x in range(cx + gw // 2 + 9, r - 6, 15):
+        for xx in (x, 2 * cx - x): q.window(xx, b - 28, 7, 12, "#8fb0c0")
+    for side in (-1, 1): q.banner(cx + side * 19 - 4, b - 38, "#3f5ca0", 8, 13); q.p.rect(cx + side * (gw // 2 + 1) - 1, b - 40, 3, 40, "#c8c0b2")
+    q.p.rect(cx, b - 88, 1, 14, INK).rect(cx + 1, b - 88, 11, 7, "#3f5ca0").rect(cx + 1, b - 88, 11, 1, "#7a94d8").rect(cx + 4, b - 86, 4, 3, "#f0d878")
+    return q
+
+
+def house_market(s, W, H):
+    q = House(W, H, 12); cx, b, l, r = q.cx, q.b, q.l, q.r
+    q.wall(l + 3, b - 34, q.fw - 6, 34, "plaster").beams(l + 3, b - 34, q.fw - 6, 30, 16).hip(l + 3, b - 34 - H * 8, q.fw - 6, H * 8, "gold", inset=14)
+    cols = ("#c8503c", "#f0e8d4", "#3f7a9a", "#f0e8d4")
+    for x in range(cx + 21, r - 8, 25):
+        for n, xx in enumerate((x, 2 * cx - x)):
+            q.p.rect(xx - 11, b - 13, 22, 9, "#8a6242").rect(xx - 11, b - 13, 22, 2, "#b48a64").rect(xx - 11, b - 5, 22, 1, INK, .5)
+            for i in range(5): c = ["#d8543c", "#e8b83c", "#7aa84c", "#c87a3c", "#a05ab0"][(i + n) % 5]; q.p.rect(xx - 9 + i * 4, b - 17, 3, 4, c).px(xx - 9 + i * 4, b - 17, shift(c, .5))
+            for i in range(-13, 13, 4): c = cols[(i + 13) // 4 % 2 + 2 * n]; q.p.rect(xx + i, b - 30, 4, 7, c).rect(xx + i, b - 30, 4, 1, shift(c, .3)).rect(xx + i, b - 23, 4, 2, shift(c, -.2)); 
+            q.p.rect(xx - 13, b - 21, 26, 1, INK, .5).rect(xx - 12, b - 21, 1, 18, "#6e4a34").rect(xx + 11, b - 21, 1, 18, "#6e4a34")
+    q.door(13, 18, "#7a5038"); q.board(cx, b - 34 - H * 3, "..ooo..\n.ooooo.\nooOyOoo\nooyyyoo\nooOyOoo\n.ooooo.\n..ooo..\n", {"o": "#ecc04c", "O": "#c8963c", "y": "#fff0b0"}, "#5a4032", 15, 13)
+    return q
+
+
+def house_bakery(s, W, H):
+    q = House(W, H, 16); cx, b, l, r = q.cx, q.b, q.l, q.r
+    q.chimney(r - 22, b - 82, 36, "#b0705a").chimney(r - 23, b - 58, 14, "#b0705a")
+    q.wall(l + 4, b - 30, q.fw - 8, 30, "plaster").hip(l + 4, b - 62, q.fw - 8, 32, "thatch", inset=11)
+    for side in (-1, 1):
+        x = cx + side * 25; q.p.rect(x - 10, b - 23, 20, 14, "#6e4a34").rect(x - 9, b - 22, 18, 12, "#4a3430").rect(x - 9, b - 16, 18, 1, "#a67a56")
+        for k in range(4): q.p.rect(x - 8 + k * 4, b - 20, 4, 3, ["#d89a54", "#c8843c"][k % 2]).px(x - 8 + k * 4, b - 20, "#f0c888").rect(x - 8 + k * 4, b - 14, 4, 4, ["#c8843c", "#e0aa64"][k % 2]).px(x - 7 + k * 4, b - 14, "#f8dca0")
+        for i in range(-12, 12, 4): q.p.rect(x + i, b - 29, 4, 5, "#d8a848" if (i + 12) % 8 else "#fff4dc").rect(x + i, b - 24, 4, 1, INK, .4)
+    q.door(11, 17, "#8a5a38"); q.board(cx, b - 50, "..hhhhh..\n.hyhyhyh.\nhhhhhhhhh\nhhhhhhhhH\n.HHHHHHH.\n", {"h": "#d89a54", "y": "#f8dca0", "H": "#a86c34"}, "#6a4632", 17, 11)
+    return q
+
+
+def house_carpenter(s, W, H):
+    q = House(W, H, 6); cx, b, l, r = q.cx, q.b, q.l, q.r
+    q.wall(l + 4, b - 30, q.fw - 8, 30, "log").hip(l + 4, b - 62, q.fw - 8, 32, "brown", inset=9)
+    x = l + 9; q.p.rect(x - 1, b - 26, 26, 26, "#5a3c2a").rect(x, b - 25, 24, 25, "#382822"); [q.p.rect(x + 2 + k * 5, b - 23 + k, 4, 22 - k, ("#c89a64", "#b0824c", "#d8b07c", "#a87848")[k]).rect(x + 2 + k * 5, b - 23 + k, 1, 22 - k, "#ecc898") for k in range(4)]
+    q.panes.append((x, b - 25, 24, 24, "#ffc878"))
+    q.window(r - 18, b - 22, 10, 9, "#8fb0c0", arch=False); q.door(11, 17, "#a87848")
+    for k in range(3): q.p.rect(r - 30 + k, b - 3 - k * 3, 24 - 2 * k, 3, "#c89a64").rect(r - 30 + k, b - 3 - k * 3, 24 - 2 * k, 1, "#ecc898").rect(r - 7 - k, b - 3 - k * 3, 1, 3, "#8a6242")
+    q.p.rect(cx - 13, b - 50, 24, 7, "#c8ccd6").rect(cx - 13, b - 50, 24, 1, "#f0f4fa").rect(cx + 9, b - 53, 8, 11, "#8a5a38").rect(cx + 11, b - 51, 4, 6, "#5a3c2a"); [q.p.px(cx - 13 + i, b - 43, "#c8ccd6") for i in range(0, 22, 2)]
+    return q
+
+
+def house_school(s, W, H):
+    q = House(W, H, 20); cx, b, l, r = q.cx, q.b, q.l, q.r
+    q.wall(l + 3, b - 33, q.fw - 6, 33, "red").hip(l + 3, b - 33 - H * 7, q.fw - 6, H * 7, "slate", inset=13)
+    q.wall(cx - 15, b - 38, 30, 38, "red", eaves=False).gable(cx, b - 58, 36, 20, "red", "slate", 4)
+    q.wall(cx - 7, b - 78, 14, 20, "white", foot=False, eaves=False).spire(cx, b - 92, 20, 14, "slate"); q.p.rect(cx - 4, b - 74, 8, 9, INK).rect(cx - 2, b - 72, 5, 5, "#d8a848").rect(cx - 3, b - 67, 7, 1, "#f0cc6c")
+    q.p.rect(cx - 5, b - 47, 10, 10, INK).rect(cx - 4, b - 46, 8, 8, "#fff8e4").rect(cx, b - 45, 1, 4, INK).rect(cx, b - 42, 3, 1, INK)
+    for k in range(2):
+        for side in (-1, 1): q.window(cx + side * (24 + k * 11), b - 25, 7, 12, "#8fb0c0", "#f0eadc", arch=False)
+    q.door(12, 18, "#4c6a8a"); return q
+
+
+HOUSES = {"temple": (range(0, 5), (5, 7, 9)), "smithy": (range(0, 4), (5, 7)), "enchanter": (range(0, 4), (5, 7)), "inn": (range(0, 4), (7, 9)), "apothecary": (range(0, 4), (5, 7)),
+          "wizard_tower": (range(1, 6), (5, 7)), "warriors_hall": (range(1, 6), (5, 7)), "hunters_lodge": (range(1, 5), (5, 7)), "quiet_house": (range(1, 5), (5, 7)), "music_hall": (range(1, 6), (5, 7)), "cloister": (range(1, 5), (5, 7)), "menagerie": (range(1, 5), (5, 7)),
+          "guild": ((0,), (7, 9)), "market": ((0,), (5, 7)), "bakery": ((0,), (5,)), "carpenter": ((0,), (5,)), "school": ((0,), (5, 7))}
+for kind_, (stages_, sizes_) in HOUSES.items():
+    for stage_ in stages_:
+        for w_ in sizes_: globals()[f"house_{kind_}"](stage_, w_, min(6, 4 + (w_ > 5) + (w_ > 7))).done(f"house_{kind_}_{stage_}_{w_}")
+
+
+def house_home(style, floors, v, W):
+    """Where people live. style 0 to 3 as in Building.Style, v is one of three tastes."""
+    q = House(W, 4, 20); b, l, r, w = q.b, q.l, q.r, q.fw
+    q.cx = q.m + (W // 2) * 16 + 8                                       # where the door is
+    roof = (("thatch", "thatch", "thatch"), ("brown", "green", "brown"), ("red", "red", "brown"), ("slate", "teal", "red"))[style][v]
+    low = (("log", "plaster", "log"), ("plaster", "log", "stone"), ("brick", "plaster", "stone"), ("stone", "white", "sand"))[style][v]
+    up = (("log", "plaster", "plaster"), ("plaster", "plaster", "log"), ("plaster", "brick", "plaster"), ("white", "stone", "plaster"))[style][v]
+    beam = ("#6e4a34", "#5a4032", "#7a4a3c")[v]; door = (("#7a5038", "#6a7a4c", "#8a5a38"), ("#56728a", "#80483c", "#64784c"), ("#4a6a5c", "#8a5a38", "#7a5468"), ("#4a5a7c", "#7c443c", "#54605a"))[style][v]
+    glass = "#8fb0c0"; frame = "#5a4032" if up != "brick" else "#e8dcc4"
+    q.wall(l + 3, b - 27, w - 6, 27, low)
+    if low == "plaster": q.beams(l + 3, b - 27, w - 6, 23, 14, beam)
+    y, spots = b - 27, [x for x in range(l + 12, r - 8, 14)]
+    for k in range(floors - 1):
+        out = 1 if k == 0 else 0
+        y -= 20; q.wall(l + 3 - out, y, w - 6 + 2 * out, 20, up, foot=False)
+        if up == "plaster": q.beams(l + 3 - out, y, w - 6 + 2 * out, 20, 14, beam)
+        q.p.rect(l + 1, y + 19, w - 2, 2, shift(beam, -.1) if up != "white" else "#c4bba8").rect(l + 1, y + 21, w - 2, 1, INK, .55)
+        for x in range(l + 12, r - 8, 14): q.window(x, y + 6, 6, 8, glass, frame, arch=style == 3 and v == 1)
+        if style >= 2 and (k + v) % 2 == 0: [q.p.rect(x - 4, y + 15, 8, 2, "#7a5338").rect(x - 4, y + 13, 8, 2, "#5f8a4a").px(x - 3, y + 13, "#e0605c").px(x, y + 13, "#f0d060").px(x + 2, y + 13, "#e0605c") for x in range(l + 12, r - 8, 28)]
+    hh = 34 - 2 * (floors - 1) + (2 if style == 0 else 0)
+    q.chimney(r - 19, y - hh - 9, 20, ("#8a8078", "#94604c", "#a06a54", "#8b847b")[style])
+    if v == 1 and W > 4:
+        # one with its gable to the street
+        q.hip(l + 3, y - hh + 3, w - 6, hh - 3, roof, inset=8); gw = 34; gx = q.cx; q.wall(gx - gw // 2 + 3, y - 1, gw - 6, 3, up, foot=False, eaves=False).gable(gx, y - 25, gw, 25, up, roof, 4); q.window(gx, y - 12, 6, 8, glass, frame)
+    else:
+        q.hip(l + 3, y - hh, w - 6, hh, roof, inset=(10, 0, 13)[v])
+        if style >= 1 or v == 2:
+            for x in ((l + w // 3, r - w // 3) if W == 6 and v != 2 else (l + w // 3,)): q.wall(x - 6, y - 17, 12, 12, up, foot=False, eaves=False).gable(x, y - 26, 18, 10, up, roof, 3); q.window(x, y - 14, 6, 6, glass, frame, arch=False)
+    for x in range(l + 12, r - 8, 14):
+        if abs(x - q.cx) > 13: q.window(x, b - 20, 7, 8, glass, "#5a4032" if low != "brick" else "#e8dcc4", arch=style == 3); q.p.rect(x - 7, b - 20, 2, 9, door).rect(x + 5, b - 20, 2, 9, shift(door, -.15)) if style and abs(x - q.cx) > 17 else None
+    q.door(11, 16, door, arch=style == 3, frame=("#6a4834", "#6a4834", None, None)[style])
+    if style == 0: q.p.rect(l + 5, b - 6, 8, 6, "#8a6242"); [q.p.rect(l + 5 + i * 3, b - 6 + j * 3, 2, 2, "#c49a6c") for i in range(3) for j in range(2)]
+    elif style == 1: q.p.rect(r - 13, b - 9, 8, 9, "#8a6242").rect(r - 13, b - 7, 8, 1, "#5f646e").rect(r - 13, b - 3, 8, 1, "#5f646e").rect(r - 12, b - 9, 2, 9, "#a87c54")
+    elif style == 3: [q.p.rect(q.cx + s * 9 - 2, b - 5, 5, 5, "#a8644c").rect(q.cx + s * 9 - 3, b - 11, 7, 6, "#4f7a3c").rect(q.cx + s * 9 - 2, b - 11, 4, 2, "#7ba05a") for s in (-1, 1)]
+    return q
+
+
+for style_, most_ in enumerate((1, 2, 3, 4)):
+    for floors_ in range(1, most_ + 1):
+        for v_ in range(3):
+            for w_ in (4, 5, 6): house_home(style_, floors_, v_, w_).done(f"house_home_{style_}_{floors_}_{v_}_{w_}")
 
 # ================================================================ sheets for looking at the result, and writing the files
 def board(cells, per_row, cell, scale, back=(33, 29, 29)):
@@ -9761,6 +14026,23 @@ def sheet8(path):
     board([(i, compose(i)) for i in ids], 10, 40, 5, (70, 66, 64)).convert("RGB").save(path)
 
 
+def sheet9(path):
+    """Kobolds, gargoyles, basilisks, fae and shadows: large, as they vary, and as small as they are seen in the game."""
+    import random
+    rnd = random.Random(9)
+    ids = [i for i in SPRITES if (SPRITES[i]["layers"][0].get("file") or "").startswith("vault/")]
+    mats = ["mat_" + i for i in "kobold_scale gargoyle_claw lizard_skin basilisk_eye fae_button shadow_cloth".split()]
+    look = lambda i: (rnd.random(), rnd.random(), rnd.randrange(999), list(ELEMENTS.values())[rnd.randrange(6)], rnd.choice((0, 0, .5, 1)))
+    small = [(i, compose(i).resize((24, 24), Image.BOX)) for i in ids]
+    rows = [board([(i, compose(i)) for i in ids], 8, 40, 5, (70, 66, 64)), board([(i, compose(i, look(i))) for i in ids for _ in range(2)], 16, 40, 2, (70, 66, 64)), board(small, 20, 24, 2, (70, 66, 64)), board([(i, compose(i)) for i in mats], 12, 16, 4, (70, 66, 64))]
+    im = Image.new("RGB", (max(p.width for p in rows), sum(p.height + 10 for p in rows)), (70, 66, 64))
+    y = 0
+    for p in rows:
+        im.paste(p.convert("RGB"), (0, y))
+        y += p.height + 10
+    im.save(path)
+
+
 def main():
     # Only the folders this script fills are emptied. Pictures and manifests added by hand elsewhere stay.
     for section in {name.split("/")[0] for name in FILES}: shutil.rmtree(os.path.join(OUT, section), ignore_errors=True)
@@ -9775,6 +14057,7 @@ def main():
     with open(os.path.join(OUT, "sprites.json"), "w", newline="\n") as f: f.write('{\n  "sprites": ' + lines(SPRITES) + "\n}\n")
     print(f"{len(SPRITES)} sprites, {len(FILES)} images")
     if "--biomes" in sys.argv: sheet_biomes(sys.argv[sys.argv.index("--biomes") + 1])
+    if "--sheet9" in sys.argv: sheet9(sys.argv[sys.argv.index("--sheet9") + 1])
     if "--sheet8" in sys.argv: sheet8(sys.argv[sys.argv.index("--sheet8") + 1])
     if "--sheet7" in sys.argv: sheet7(sys.argv[sys.argv.index("--sheet7") + 1])
     if "--sheet6" in sys.argv: sheet6(sys.argv[sys.argv.index("--sheet6") + 1])

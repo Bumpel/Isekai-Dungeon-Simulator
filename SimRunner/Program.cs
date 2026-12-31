@@ -2,8 +2,8 @@ using System.Diagnostics;
 using IsekaiSim;
 
 // Usage:
-//   SimRunner run  [--seeds 1-8] [--years 10] [--mods <dir>] [--jobs 8] [--world cave] [--skills] [--trace] [--story]
-//   SimRunner test [core|stories|god]
+//   SimRunner run  [--seeds 1-8] [--years 10] [--mods <dir>] [--jobs 8] [--world cave] [--skills] [--rules] [--trace] [--story]
+//   SimRunner test [core|stories|god|town|depth|places|rules]
 string root = AppContext.BaseDirectory;
 while (!Directory.Exists(Path.Combine(root, "data", "species")))
     root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException("data folder not found");
@@ -16,7 +16,10 @@ string Arg(string name, string fallback)
 }
 
 try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch { /* optional */ }
+if (args.FirstOrDefault() == "inn") return InnTests.Show(Content.Load(dataDir, Arg("--mods", Path.Combine(root, "mods"))), Arg, args.Contains("--lives"));
 if (args.FirstOrDefault() == "town") return TownTests.Show(Content.Load(dataDir, Arg("--mods", Path.Combine(root, "mods"))), Arg, args.Contains("--map"), args.Contains("--story"));
+if (args.FirstOrDefault() == "faith") return FaithTests.Show(Content.Load(dataDir, Path.Combine(root, "mods")), Arg);
+if (args.FirstOrDefault() == "chair") return FaithTests.Decrees(Content.Load(dataDir, Path.Combine(root, "mods")), Arg);
 if (args.FirstOrDefault() == "load")
 {
     // For checking that old saves still work: load a world, let it run for ten days, save and load it again.
@@ -48,6 +51,8 @@ int RunMany()
     {
         var watch = Stopwatch.StartNew();
         var w = new World(content, (ulong)seeds[i], Arg("--world", "cave"), new WorldRules { Kinds = Enum.Parse<Variety>(Arg("--kinds", "All"), true), Newcomers = Arg("--newcomers", "") == "yes", SystemBalance = int.Parse(Arg("--balance", "0")), Size = Enum.Parse<FloorSize>(Arg("--size", "Normal"), true) });
+        var told = new List<string>();
+        if (args.Contains("--rules")) w.RuleTold = (rule, text) => told.Add($"{w.DateText(w.TickCount)} {rule}: {text}");
         long ticks = (long)years * w.Def.DaysPerYear * w.Def.TicksPerDay;
         long updates = 0;
         while (w.TickCount < ticks) { w.Tick(); updates += w.Creatures.Count; }
@@ -78,6 +83,10 @@ int RunMany()
         sb.Append($"\n     attuned now: {string.Join(", ", w.Creatures.Where(c => c.Attunement != null).GroupBy(c => c.Attunement!.Id).Select(g => $"{g.Key} {g.Count()}"))} | made {w.ItemsCrafted}, repaired {w.ItemsRepaired}, broken {w.ItemsBroken}, enchanted {w.Creatures.SelectMany(c => c.Items).Count(i => i.Enchantments.Count > 0)}");
         if (args.Contains("--skills"))
             sb.Append($"\n     skills: {string.Join(", ", w.SkillStats.Where(e => e.Key.Source != SkillSource.Species).OrderByDescending(e => e.Value).Select(e => $"{e.Key.Skill}/{e.Key.Source} {e.Value}"))}");
+        if (args.Contains("--skills"))
+            sb.Append($"\n     named weapons {w.NamedItems}\n     rules: {string.Join(", ", w.RuleUses.OrderByDescending(e => e.Value).Select(e => $"{e.Key} {e.Value}"))} | known: {string.Join(", ", w.Creatures.SelectMany(c => c.Skills).Where(s => s.Def.Rule != SkillRule.None).GroupBy(s => s.Def.Rule).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}");
+        if (args.Contains("--rules"))
+            foreach (var line in told) sb.Append($"\n     {line}");
         if (args.Contains("--trace"))
             for (int d = 0; d < w.History.Count; d += Math.Max(1, w.History.Count / 40))
                 sb.Append($"\n     day {d,4}: {string.Join(" / ", w.History[d])}");

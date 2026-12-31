@@ -1,8 +1,8 @@
 [
   { "id": "hollow_to_many", "from": "hollowface", "to": "many_face", "level": 7, "bravery": -0.6 },
-  { "id": "hollow_to_copy", "from": "hollowface", "to": "perfect_copy", "level": 7, "bravery": 0.6, "deeds": { "kills": 25 } },
+  { "id": "hollow_to_copy", "from": "hollowface", "to": "perfect_copy", "level": 7, "weight": 0.6, "bravery": 0.6 },
   { "id": "many_to_household", "from": "many_face", "to": "household", "level": 14, "min_mind": 40 },
-  { "id": "rust_to_rune", "from": "rust_moth", "to": "rune_moth", "level": 4, "tolls": { "runes": 2 } },
-  { "id": "moth_to_relic", "from_any": ["rust_moth", "rune_moth"], "to": "relic_moth", "level": 4, "tolls": { "names": 1 } },
-  { "id": "thing_to_weapon", "from": "whispering_thing", "to": "walking_weapon", "level": 9, "deeds": { "kills": 30 } }
+  { "id": "rust_to_rune", "from": "rust_moth", "to": "rune_moth", "level": 3, "tolls": { "runes": 1 } },
+  { "id": "moth_to_relic", "from_any": ["rust_moth", "rune_moth"], "to": "relic_moth", "level": 4, "tolls": { "steel": 14 } },
+  { "id": "thing_to_weapon", "from": "whispering_thing", "to": "walking_weapon", "level": 6, "days": 0.15 }
 ]

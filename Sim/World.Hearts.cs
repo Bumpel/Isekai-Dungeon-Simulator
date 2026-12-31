@@ -176,6 +176,7 @@ public sealed partial class World
         w.LifespanTicks = Def.TicksPerDay * 3 / 4;
         w.Guest = p; // it carries its own story with it
         w.Level = Math.Min(w.LevelCap, p.Hosts);
+        w.Stray = InTown(w); // the streets are no place for it
         UpdateAge(w);
         w.Maturity = 1;
         w.Refresh();
@@ -230,7 +231,7 @@ public sealed partial class World
         if (Core == null) { if (Rival != null) CrownRival(); return; }
         if (Rival == null)
         {
-            if (Floors.Count - FirstDungeonFloor < 4 || TickCount < 2L * Def.DaysPerYear * Def.TicksPerDay || !Rng.Chance(0.02)) return;
+            if (Floors.Count - FirstDungeonFloor < 4 || TickCount < 2L * Def.DaysPerYear * Def.TicksPerDay || !Rng.Chance(0.02 * Law.Hearts)) return;
             var c = Creatures.Where(c => c.Alive && c.Person == null && c.CoreRank >= 4 && c.Species.Tier >= 2 && !c.IsGuardian && c.Colony == null && c.Master == null && !c.Species.Undead && IsNative(c.Species) && c.Raid == null && c.Shop == null && FloorOf(c.Y) != FloorOf(Core.Y) && FloorOf(c.Y) >= FirstDungeonFloor).MaxBy(c => c.CoreSize);
             if (c == null) return;
             int z = FloorOf(c.Y);
@@ -267,11 +268,13 @@ public sealed partial class World
     /// <summary>Each side sends its best to the stairs between them. The winner takes a floor.</summary>
     private void BorderFight(RivalHeart r)
     {
-        bool Can(Creature c) => c.Alive && c.Person == null && c.Adult && !c.IsGuardian && c != r.Body && c.EvolvingTo == null && c.Colony == null && !c.Species.Rooted && IsNative(c.Species) && c.Hp > c.MaxHp * 0.6;
+        bool Can(Creature c) => c.Alive && c.SealedUntil == 0 && c.Captor == null && c.Person == null && c.Adult && !c.IsGuardian && c != r.Body && c.EvolvingTo == null && c.Colony == null && !c.Species.Rooted && IsNative(c.Species) && c.Hp > c.MaxHp * 0.6;
         var ours = Creatures.Where(c => Can(c) && FloorOf(c.Y) >= FirstDungeonFloor && !r.Floors.Contains(FloorOf(c.Y))).MaxBy(c => c.Threat0);
         var theirs = Creatures.Where(c => Can(c) && r.Floors.Contains(FloorOf(c.Y))).MaxBy(c => c.Threat0) ?? r.Body;
         if (ours == null) return;
-        double a = ours.Threat0 * Rng.Range(0.6, 1.4), b = theirs.Threat0 * Rng.Range(0.6, 1.4) * 1.1;
+        // The closer it comes to the old core, the harder that defends what is left.
+        double held = r.Floors.Count / (double)Math.Max(1, Floors.Count - FirstDungeonFloor), pressed = 1 + 1.5 * held * held;
+        double a = ours.Threat0 * Rng.Range(0.6, 1.4) * pressed, b = theirs.Threat0 * Rng.Range(0.6, 1.4) * 1.1;
         var (winner, loser) = a > b ? (ours, theirs) : (theirs, ours);
         loser.Hp = Math.Max(1, loser.Hp * 0.15);
         loser.LastHurt = TickCount;
